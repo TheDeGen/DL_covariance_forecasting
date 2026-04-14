@@ -1,0 +1,124 @@
+\documentclass[12pt,a4paper]{report}
+
+% --- Geometry ---
+\usepackage[margin=2.5cm]{geometry}
+
+% --- Encoding and Fonts ---
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+
+% --- Mathematics ---
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{mathtools}
+
+% --- Tables ---
+\usepackage{booktabs}
+\usepackage{longtable}
+
+% --- Graphics ---
+\usepackage{graphicx}
+
+% --- Hyperlinks ---
+\usepackage{hyperref}
+
+% --- Bibliography ---
+\usepackage[authoryear,round]{natbib}
+\bibliographystyle{plainnat}
+
+% --- Spacing ---
+\usepackage{setspace}
+\onehalfspacing
+\usepackage{parskip}
+
+% --- Colour ---
+\usepackage{xcolor}
+
+% --- Draft Watermark ---
+\usepackage[text=DRAFT,scale=1,color=gray!20]{draftwatermark}
+
+% --- To-do Notes ---
+\usepackage{todonotes}
+
+% --- Title ---
+\title{Deep Learning Covariance Forecasting with Hierarchical Quasi-Diagonalisation: A CNN-LSTM-Attention Pipeline for Cross-Asset Portfolios}
+\author{Nicolas Alioth}
+\date{\today \\ \textsc{DRAFT}}
+
+\begin{document}
+
+\maketitle
+\tableofcontents
+\newpage
+
+%% =============================================================
+%%  Chapter 1 – Introduction
+%% =============================================================
+\chapter{Introduction}
+
+\section{Background and Context}
+
+\subsection{The Centrality of Covariance Estimation in Portfolio Construction}
+
+The construction of well-diversified investment portfolios has been a central preoccupation of financial economics since \citet{markowitz1952} formalised the notion of mean-variance optimisation. In that seminal framework, the optimal portfolio is determined by two inputs: expected returns and the covariance matrix of asset returns. Whilst much subsequent literature has focused on the difficulty of estimating expected returns reliably, the covariance matrix has attracted comparably intense scrutiny, for it governs the risk structure of the portfolio and is equally susceptible to estimation error. \todo{Add additional source for covariance matrix estimation error sensitivity}
+
+\citet{chopraZiemba1993} demonstrated quantitatively that errors in the covariance matrix, though second in magnitude to errors in expected returns, translate into substantial departures from the true optimal portfolio. For large asset universes, in which the number of parameters in the covariance matrix grows quadratically with the number of assets, this sensitivity becomes particularly acute.
+
+A substantial body of evidence, beginning with \citet{brinsonEtAl1986} and corroborated by \citet{ibbotsonKaplan2000}, establishes that asset allocation policy is the dominant driver of portfolio returns over time. Since allocation decisions depend fundamentally on the covariance structure among asset classes, accurate covariance modelling is essential to the construction of well-performing portfolios. Moreover, covariance estimation governs not only return outcomes but the risk structure of the portfolio itself, connecting directly to Markowitz's original variance-minimisation objective, in which the covariance matrix is the sole determinant of portfolio risk.
+
+Accurate covariance modelling is therefore central to the asset allocation decision, and errors in the estimated covariance matrix propagate directly into suboptimal risk exposures. The challenge is not merely academic. It has direct consequences for risk budgeting, factor-based investing, and liability-driven allocation strategies pursued by institutional investors worldwide.
+
+\subsection{Limitations of Traditional Econometric Approaches}
+
+Classical approaches to covariance estimation fall into two broad families: sample-based estimators and parametric time-series models. The sample covariance matrix, whilst unbiased in the limit, is notoriously ill-conditioned in high-dimensional settings where the number of assets is large relative to the number of observations. \citet{michaud1989} described this fragility as the ``Markowitz optimisation enigma,'' observing that mean-variance optimisation amplifies estimation error rather than diversifying it away. \citet{ledoitWolf2004} proposed shrinkage estimators as a remedy, regularising the sample covariance matrix by pulling it towards a structured target. Shrinkage estimators remain widely used and represent a significant advance; however, they are inherently static, producing a single point estimate rather than a dynamic forecast.
+
+Parametric time-series models address the dynamic dimension. The GARCH family, comprising the Constant Conditional Correlation model of \citet{bollerslev1990}, the Dynamic Conditional Correlation model of \citet{engle2002}, and the BEKK parameterisation of \citet{engleKroner1995}, represents the dominant paradigm for dynamic covariance modelling. The Heterogeneous Autoregressive (HAR) model of \citet{corsi2009} offers an alternative that exploits the multi-scale temporal structure of financial volatility.
+
+Despite their theoretical appeal, these econometric models share several structural limitations. They assume fixed functional forms for covariance dynamics, which may be misspecified during structural breaks or regime changes. Their computational complexity scales poorly with the number of assets, rendering fully parameterised specifications infeasible for large portfolios. They exploit only the time-series dimension of the data and do not incorporate cross-sectional structural information about the relationships among assets, even though volatility spillover networks across asset classes suggest that the spatial structure of the covariance matrix carries additional predictive information \citep{dieboldYilmaz2012}.
+
+\subsection{The Rise of Deep Learning in Financial Forecasting}
+
+The past decade has witnessed a rapid diffusion of deep learning methods into financial forecasting, motivated by their capacity to learn complex, non-linear mappings from high-dimensional inputs without explicit model specification. Convolutional Neural Networks (CNNs) have proven effective at extracting local spatial features from structured inputs \todo{Add foundational CNN reference, e.g., LeCun et al., 1998 or Krizhevsky et al., 2012}. Long Short-Term Memory (LSTM) networks \citep{hochreiterSchmidhuber1997} are well suited to modelling long-range temporal dependencies in financial time series, and attention mechanisms \citep{vaswaniEtAl2017} allow models to selectively weight different time steps and features.
+
+\citet{fangEtAl2021} applied a ConvLSTM architecture to covariance matrix forecasting, treating the time-varying covariance matrix as a spatially structured object analogous to an image sequence \todo{Verify that Fang et al.\ (2021) were the first to apply ConvLSTM to covariance forecasting, and that Reis et al.\ (2026) explicitly build upon their work}. Their results demonstrated that treating the covariance matrix as a two-dimensional spatial input yields measurable improvements in forecast accuracy. \citet{reisEtAl2026} proposed a composite CNN-LSTM-Attention pipeline that applies convolutional filters for cross-sectional feature extraction, an LSTM for temporal dynamics, and an attention mechanism to identify the most informative historical observations. Their pipeline demonstrated approximately a 20\% reduction in Frobenius distance relative to DCC-GARCH benchmarks and produced minimum-variance portfolios with lower realised variance.
+
+The insight shared by both studies is that the covariance matrix, when treated as a two-dimensional spatial object, contains structural information that CNNs are naturally equipped to exploit. However, the spatial arrangement of assets in the covariance matrix is not fixed by any economic principle; it is determined by the arbitrary ordering in which assets are listed. An economically or statistically motivated reordering of assets could improve the spatial coherence of the input and thereby enhance the representational capacity of the convolutional layers.
+
+\subsection{Hierarchical Preprocessing as Spatial Structure}
+
+The concept of reordering a matrix to reveal its latent cluster structure has a long history in the field of matrix seriation \citep{liiv2010}. In portfolio construction, \citet{lopezDePrado2016} introduced the Hierarchical Risk Parity (HRP) algorithm, which constructs a dendrogram over assets based on their correlation structure and uses quasi-diagonalisation to reorder the covariance matrix so that similar assets are placed adjacent to one another. The quasi-diagonalised matrix has a block-like structure in which the strongest correlations are concentrated near the main diagonal, and cross-cluster correlations are pushed towards the off-diagonal extremities.
+
+The relevance of this reordering for convolutional architectures is supported by a growing body of literature on feature organisation in CNNs applied to non-image data. \citet{sharmaEtAl2019} and \citet{zhuEtAl2021} demonstrate that the spatial arrangement of input features has a significant effect on CNN performance when the input is not a natural image; arranging correlated features in spatial proximity substantially improves model accuracy. In the context of covariance forecasting, it is plausible that presenting the network with a quasi-diagonalised input, in which the cluster structure is spatially manifest, facilitates the extraction of within-cluster and cross-cluster covariance dynamics.
+
+\section{Literature Gap and Research Motivation}
+
+The literatures surveyed in Chapter~2 converge on several well-established findings. Parametric covariance models, whilst theoretically principled, suffer from the curse of dimensionality, restrictive functional form assumptions, and limited capacity to capture non-linear dynamics (Section~2.1). Deep learning architectures, particularly CNN-LSTM-Attention frameworks, have demonstrated substantial empirical improvements over these parametric benchmarks by treating the covariance matrix as a spatially structured object amenable to convolutional feature extraction (Section~2.2). Separately, hierarchical clustering and quasi-diagonalisation have been shown to reveal genuine block structure in cross-asset covariance matrices, and the broader literature on feature ordering in CNNs confirms that spatial arrangement of inputs materially affects model performance when the data are not natural images (Section~2.3). Finally, cross-asset co-movement dynamics are rich and time-varying, with important implications for model evaluation across different market conditions (Section~2.4).
+
+Despite this convergence, a notable gap persists at the intersection of these research streams. No prior study has examined whether reordering the assets within the input covariance matrix, using hierarchical clustering and quasi-diagonalisation, affects the performance of CNN-based covariance forecasting models. Existing CNN-LSTM-Attention pipelines treat the ordering of assets as arbitrary, arranging them by ticker or data ingestion order. Yet the locality assumption underpinning convolutional architectures directly implies that the spatial arrangement of inputs matters: a convolutional filter's receptive field will capture co-movement patterns among whichever assets happen to be spatially adjacent, and an economically motivated ordering could improve the informativeness of these local patterns. The quasi-diagonalisation technique of \citet{lopezDePrado2016}, which places highly correlated assets in spatial proximity, has been employed extensively in hierarchical portfolio construction but has not been applied as a spatial preprocessing step for predictive covariance modelling.
+
+Two further limitations merit attention. First, the most directly relevant precedent, \citet{reisEtAl2026}, is confined to a universe of 14 ETFs covering a limited cross-section of asset classes; whether the reported performance gains generalise to larger, more heterogeneous universes remains untested. Second, the existing deep learning literature on covariance forecasting has focused primarily on one-step-ahead horizons, leaving the model's behaviour at longer forecast horizons, relevant for strategic allocation and risk budgeting, largely unexamined.
+
+These gaps motivate the central inquiry of this thesis: whether hierarchical quasi-diagonalisation constitutes an effective spatial preprocessing step for the CNN-LSTM-Attention pipeline, tested on a broader cross-asset universe across multiple forecast horizons.
+
+\section{Research Question}
+
+The central research question of this thesis is:
+
+\begin{quote}
+\textbf{Does hierarchical quasi-diagonalisation of input covariance matrices improve the forecast accuracy and portfolio performance of CNN-LSTM-Attention architectures for cross-asset covariance forecasting, and how does the resulting pipeline compare against traditional econometric benchmarks across multiple forecast horizons?}
+\end{quote}
+
+This question is operationalised along two complementary dimensions. Statistical accuracy is assessed via matrix-distance metrics between predicted and realised covariance matrices. Economic value is evaluated through the realised variance of minimum-variance portfolios constructed from the forecasted covariance matrix, benchmarked against an equally weighted portfolio. These evaluation dimensions are formalised in Chapter~3.
+
+\section{Thesis Contributions}
+
+This thesis makes two contributions to the literature on covariance forecasting and financial machine learning.
+
+\textbf{Contribution 1: Hierarchical Quasi-Diagonalisation as Spatial Preprocessing for CNN-Based Covariance Forecasting.}
+
+This thesis provides a controlled empirical test of whether hierarchical quasi-diagonalisation, following \citet{lopezDePrado2016}, improves the forecast accuracy of a CNN-LSTM-Attention pipeline when applied as a spatial preprocessing step to the input covariance matrix. The hypothesis draws on the hierarchical portfolio construction literature \citep{lopezDePrado2016,raffinot2017} and the feature ordering literature \citep{sharmaEtAl2019,zhuEtAl2021}, both of which suggest that spatially informed arrangement of inputs affects CNN performance. Despite this motivation, no prior study has tested whether asset reordering within a covariance matrix input affects the performance of CNN-based forecasting models. A controlled ablation study isolates this effect by comparing otherwise identical architectures with and without the preprocessing step.
+
+\textbf{Contribution 2: Replication and Extension of Reis et al.\ (2026) to a Broader Cross-Asset Universe.}
+
+This thesis replicates the CNN-LSTM-Attention pipeline of \citet{reisEtAl2026} and extends it to a universe of approximately 26 ETFs spanning equities, fixed income, commodities, and real estate, over an 18-year sample from January 2007 to December 2025. This extension increases the cross-sectional and temporal scope of evaluation relative to the original study, which was confined to 14 ETFs, and introduces a richer set of cross-asset dynamics, including the time-varying stock-bond correlations documented by \citet{baeleEtAl2010}. Independent replication on a broader dataset contributes to the assessment of generalisability in financial machine learning \citep{lopezDePrado2018}.

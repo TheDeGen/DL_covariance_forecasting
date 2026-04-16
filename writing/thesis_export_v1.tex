@@ -42,25 +42,42 @@
 \usepackage{todonotes}
 
 \author{Nicolas Alioth}
-\date{February 2026}
+\date{April 2026}
 
 \begin{document}
 
+\begin{titlepage}
 \begin{center}
-\rule{\textwidth}{1pt}
-\vspace{0.5em}
 
-{\LARGE \textbf{Deep Learning Covariance Forecasting with Hierarchical Quasi-Diagonalisation: A CNN-LSTM-Attention Pipeline for Cross-Asset Portfolios}}
+\vspace*{1cm}
 
-\vspace{0.5em}
-\rule{\textwidth}{1pt}
+{\large Zürich School of Applied Science}\\[0.3em]
+{\large Master Thesis}
 
-\vspace{1em}
-{\large Nicolas Alioth}\\[0.5em]
-{February 2026}
+\vspace{3cm}
+
+\rule{\textwidth}{1.2pt}
+\vspace{0.8em}
+
+{\LARGE \textbf{Hierarchical Quasi-Diagonalisation for Deep Covariance Forecasting:\\[0.4em] A CNN-LSTM-Attention Pipeline for Cross-Asset Portfolios}}
+
+\vspace{0.8em}
+\rule{\textwidth}{1.2pt}
+
+\vspace{3cm}
+
+{\large Nicolas Alioth}
+
+\vspace{2cm}
+
+\begin{tabular}{rl}
+Supervisor: & Dr.\ Peter Schwendner \\
+Date:       & April 2026 \\
+\end{tabular}
+
+\vfill
 \end{center}
-
-\vspace{2em}
+\end{titlepage}
 
 % === THESIS BODY START ===
 \section{Introduction}
@@ -524,7 +541,7 @@ The primary training loss is the Frobenius norm between the predicted and realis
 \mathcal{L}_F(\hat{L}, L^*) = \|\hat{L} - L^*\|_F = \sqrt{\sum_{i=1}^{N}\sum_{j=1}^{N}(\hat{l}_{ij} - l^*_{ij})^2}
 \]
 
-This loss is differentiable everywhere, computationally cheap to evaluate, and well suited to gradient-based optimisation. Three secondary loss functions are evaluated to assess whether the choice of loss materially influences out-of-sample performance. The log-Euclidean distance \citep{arsigny2007spdgeometry} operates directly in log-matrix space and is equivalent to the Frobenius norm when applied to the logarithmic representations. The QLIKE loss \citep{patton2011volproxy}, commonly employed in the volatility forecasting literature, is:
+This loss is differentiable everywhere, computationally cheap to evaluate, and well suited to gradient-based optimisation. Because training proceeds on log-covariance matrices, the Frobenius loss defined above is identical to the log-Euclidean geodesic distance \citep{arsigny2007spdgeometry} between the underlying covariance matrices, so the primary objective already operates natively within the log-Euclidean manifold framework. Two secondary loss functions are evaluated to assess whether the choice of loss materially influences out-of-sample performance. The QLIKE loss \citep{patton2011volproxy}, commonly employed in the volatility forecasting literature, is:
 
 \[
 \mathcal{L}_Q(\hat{\Sigma}, \Sigma^*) = \text{tr}(\hat{\Sigma}^{-1}\Sigma^*) - \log|\hat{\Sigma}^{-1}\Sigma^*| - N
@@ -693,6 +710,7 @@ A candid assessment of statistical power is warranted. With annual test folds, e
 % --- INSERT NEXT SECTION HERE ---
 % === THESIS BODY END ===
 
+\clearpage
 \bibliography{references}
 
 \end{document}

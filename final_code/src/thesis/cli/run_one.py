@@ -105,17 +105,6 @@ def main(
     S_pred_orig = np.stack([undo_permutation(s, bundle.perm) for s in S_pred])
     S_true_orig = np.stack([undo_permutation(s, bundle.perm) for s in S_true])
 
-    # ---- global variance calibration from validation --------------------
-    # Scale S_pred so its mean trace matches the val-set true mean trace — catches any
-    # residual total-variance bias the per-asset log-diag correction left behind.
-    with torch.no_grad():
-        L_pred_va = model(torch.from_numpy(bundle.X_va).to(device)).cpu().numpy()
-    S_pred_va = np.stack([sym_expm(torch.from_numpy(l)).numpy() for l in L_pred_va])
-    S_true_va = np.stack([sym_expm(torch.from_numpy(l)).numpy() for l in bundle.Y_va])
-    trace_scale = float(np.mean([np.trace(s) for s in S_true_va]) /
-                        max(np.mean([np.trace(s) for s in S_pred_va]), 1e-12))
-    S_pred_orig = trace_scale * S_pred_orig
-
     # ---- post-hoc ensemble with trailing sample covariance ---------------
     # Sample cov over the last W=cov_window days is a strong persistence baseline for
     # forward-window cov; convex blend reduces variance relative to the model alone.

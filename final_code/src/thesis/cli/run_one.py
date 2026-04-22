@@ -97,7 +97,6 @@ def main(
     diag_pred_va = np.diagonal(L_pred_va, axis1=-2, axis2=-1)
     diag_true_va = np.diagonal(bundle.Y_va, axis1=-2, axis2=-1)
     delta = 3.0 * (diag_true_va - diag_pred_va).mean(axis=0)
-    delta = np.clip(delta, -0.5, 0.5)
     N = L_pred.shape[-1]
     L_pred = L_pred + (np.eye(N, dtype=L_pred.dtype) * delta[None, :])
 

@@ -16,7 +16,7 @@ from thesis.features.cluster import alphabetical_permutation, fit_training_permu
 from thesis.features.cov import build_cov_stack
 from thesis.features.quasidiag import apply_permutation
 from thesis.features.scaling import PerEntryScaler, make_scaler
-from thesis.features.target import build_target_logcov
+from thesis.features.target import build_target_logcov, safe_logm
 from thesis.features.tensor import stack_temporal
 from thesis.logging import get_logger
 from thesis.walkforward.folds import Fold
@@ -49,7 +49,7 @@ def build_features(cfg: Run, fold: Fold, returns: pd.DataFrame) -> FeatureBundle
     S = build_cov_stack(R, W, shrinkage=cfg.features.cov_shrinkage)       # (D-W+1, N, N)
     cov_dates = returns.index[W - 1:]                                      # date for each cov row
 
-    # ---- permutation ---------------------------------------------------------------
+    # ---- permutation (computed from linear-space correlations) -------------------
     if cfg.features.ordering == "alphabetical":
         perm = alphabetical_permutation(N)
     elif cfg.features.ordering == "quasi_diag":
@@ -61,6 +61,11 @@ def build_features(cfg: Run, fold: Fold, returns: pd.DataFrame) -> FeatureBundle
     else:
         raise ValueError(f"unknown ordering: {cfg.features.ordering}")
 
+    # Lift inputs to log-covariance space so the model sees the same parametrisation as the
+    # target. Per-entry scaling downstream renormalises the new value range. Done after
+    # clustering (which needs linear correlations); logm and permutation commute so order is
+    # fine for X.
+    S = np.stack([safe_logm(s, floor=cfg.target.eigen_floor) for s in S])
     S_qd = apply_permutation(S, perm)
 
     # ---- per-sample tensor + forward-window target --------------------------------

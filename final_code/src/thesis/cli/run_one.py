@@ -79,15 +79,9 @@ def main(
                       rebuild=False)
 
     # ---- train ----
-    # Train on train ∪ val to fight the val/test distribution shift observed in cycle 2
-    # (val_frob² 25 → test_frob² 40); val still used for early-stop and for downstream
-    # calibration delta. Trade-off: model has seen val labels at fit time, so the
-    # early-stopping signal is biased optimistic — patience absorbs that.
-    X_tv = np.concatenate([bundle.X_tr, bundle.X_va], axis=0)
-    Y_tv = np.concatenate([bundle.Y_tr, bundle.Y_va], axis=0)
     ckpt_path = rdir / "ckpt.pt"
     model, hist = train_one_run(
-        cfg, X_tv, Y_tv, bundle.X_va, bundle.Y_va,
+        cfg, bundle.X_tr, bundle.Y_tr, bundle.X_va, bundle.Y_va,
         ckpt_path=ckpt_path, epochs_override=epochs,
     )
 

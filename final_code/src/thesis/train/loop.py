@@ -80,7 +80,6 @@ def train_one_run(
     since_best = 0
     best_state: dict | None = None
 
-    mixup_gen = torch.Generator(device="cpu").manual_seed(cfg.train.seed)
     for epoch in range(epochs):
         model.train()
         losses: list[float] = []
@@ -89,14 +88,6 @@ def train_one_run(
             # so a fixed additive sigma perturbs each feature channel proportionally. Fights
             # the overfit seen in cycle 1 (best val at epoch 4 of 25).
             xb = xb + 0.05 * torch.randn_like(xb)
-            # Mixup: linearly interpolate pairs of samples and their targets. lam ~ Beta(0.4,
-            # 0.4) which concentrates near 0 and 1 (gentle mixing) while still sometimes
-            # putting the model on interpolated regimes. Complementary to input noise.
-            alpha = 0.4
-            lam = float(torch.distributions.Beta(alpha, alpha).sample().item())
-            idx = torch.randperm(xb.shape[0], generator=mixup_gen).to(xb.device)
-            xb = lam * xb + (1.0 - lam) * xb[idx]
-            yb = lam * yb + (1.0 - lam) * yb[idx]
             opt.zero_grad(set_to_none=True)
             loss = loss_fn(model(xb), yb)
             loss.backward()

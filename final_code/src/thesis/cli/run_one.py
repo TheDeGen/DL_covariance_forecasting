@@ -96,7 +96,7 @@ def main(
     # than the training set is). Damping 0.5 combined with iter-9 blend downstream.
     diag_pred_va = np.diagonal(L_pred_va, axis1=-2, axis2=-1)
     diag_true_va = np.diagonal(bundle.Y_va, axis1=-2, axis2=-1)
-    delta = 2.0 * (diag_true_va - diag_pred_va).mean(axis=0)
+    delta = 3.0 * (diag_true_va - diag_pred_va).mean(axis=0)
     N = L_pred.shape[-1]
     L_pred = L_pred + (np.eye(N, dtype=L_pred.dtype) * delta[None, :])
 

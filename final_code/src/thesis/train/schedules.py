@@ -10,7 +10,7 @@ def make_optimizer(model: torch.nn.Module, cfg: TrainCfg) -> torch.optim.Optimiz
     # 3x multiplier on weight_decay — fights the overfit observed in cycle 1 (best val at
     # epoch 4 of 25) by pulling the 8M-param model harder toward small-weight solutions.
     return torch.optim.AdamW(model.parameters(), lr=cfg.lr0,
-                              weight_decay=cfg.weight_decay * 5.0)
+                              weight_decay=cfg.weight_decay * 8.0)
 
 
 def make_scheduler(opt: torch.optim.Optimizer, cfg: TrainCfg, t_max: int

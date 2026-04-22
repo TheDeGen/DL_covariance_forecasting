@@ -78,5 +78,5 @@ class CNNLSTMAttn(nn.Module):
         h, _ = self.lstm(h)
         a, _ = self.attn(h, h, h, need_weights=False)
         h = self.layernorm(h + a)                            # residual + pre-head LN
-        z = h[:, -1, :]                                      # last time step
+        z = h.mean(dim=1)                                    # mean-pool over time
         return self.head(z)                                  # (B, N, N), symmetric

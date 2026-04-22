@@ -56,5 +56,5 @@ def load_features(cfg_hash: str, fold_id: int) -> dict:
     if (d / "test_forward_returns.npy").exists():
         out["test_forward_returns"] = np.load(d / "test_forward_returns.npy")
     if (d / "sample_dates_te.npy").exists():
-        out["sample_dates_te"] = np.load(d / "sample_dates_te.npy")
+        out["sample_dates_te"] = np.load(d / "sample_dates_te.npy", allow_pickle=True)
     return out

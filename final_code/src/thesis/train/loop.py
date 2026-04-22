@@ -87,7 +87,7 @@ def train_one_run(
             # Input-noise augmentation: per-entry scaler already normalises xb to unit std,
             # so a fixed additive sigma perturbs each feature channel proportionally. Fights
             # the overfit seen in cycle 1 (best val at epoch 4 of 25).
-            xb = xb + 0.05 * torch.randn_like(xb)
+            xb = xb + 0.02 * torch.randn_like(xb)
             opt.zero_grad(set_to_none=True)
             loss = loss_fn(model(xb), yb)
             loss.backward()

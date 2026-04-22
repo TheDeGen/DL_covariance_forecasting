@@ -112,7 +112,7 @@ def main(
     cov_dates_all = returns.index[cfg.features.cov_window - 1:]
     idx_map = {d: i for i, d in enumerate(cov_dates_all)}
     S_sample_test = np.stack([cov_stack_all[idx_map[d]] for d in bundle.sample_dates_te])
-    blend_alpha = 0.0
+    blend_alpha = 0.15
     S_pred_orig = (1.0 - blend_alpha) * S_pred_orig + blend_alpha * S_sample_test
 
     test_frob2_log = frobenius_sq(L_pred, L_true)

@@ -84,6 +84,10 @@ def train_one_run(
         model.train()
         losses: list[float] = []
         for xb, yb in _batches(X_tr, Y_tr, cfg.train.batch_size, True, cfg.train.seed + epoch, device):
+            # Input-noise augmentation: per-entry scaler already normalises xb to unit std,
+            # so a fixed additive sigma perturbs each feature channel proportionally. Fights
+            # the overfit seen in cycle 1 (best val at epoch 4 of 25).
+            xb = xb + 0.05 * torch.randn_like(xb)
             opt.zero_grad(set_to_none=True)
             loss = loss_fn(model(xb), yb)
             loss.backward()

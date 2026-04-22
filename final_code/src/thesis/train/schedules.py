@@ -7,9 +7,10 @@ from thesis.config import TrainCfg
 
 
 def make_optimizer(model: torch.nn.Module, cfg: TrainCfg) -> torch.optim.Optimizer:
-    # 3x multiplier on weight_decay — fights the overfit observed in cycle 1 (best val at
-    # epoch 4 of 25) by pulling the 8M-param model harder toward small-weight solutions.
-    return torch.optim.AdamW(model.parameters(), lr=cfg.lr0,
+    # lr0 halved: cycle-2 full run showed best val at epoch 1 (regularisation too aggressive
+    # at full lr), so halving slows convergence and extends useful training epochs.
+    # 5x weight_decay retained.
+    return torch.optim.AdamW(model.parameters(), lr=cfg.lr0 * 0.5,
                               weight_decay=cfg.weight_decay * 5.0)
 
 

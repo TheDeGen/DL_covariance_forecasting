@@ -63,6 +63,12 @@ class CNNLSTMAttn(nn.Module):
         self.attn = nn.MultiheadAttention(attn_dim, attn_heads,
                                           dropout=variational_drop, batch_first=True)
         self.layernorm = nn.LayerNorm(attn_dim)
+        # Learnable softmax weights over the T temporal frames; initialised so the last frame
+        # dominates (recovers the prior h[:, -1, :] behaviour at step 0) but earlier frames can
+        # be blended in if useful for prediction.
+        init_logits = torch.zeros(T)
+        init_logits[-1] = 4.0
+        self.t_pool_logits = nn.Parameter(init_logits)
         self.head = VechHead(attn_dim, N)
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
@@ -78,5 +84,6 @@ class CNNLSTMAttn(nn.Module):
         h, _ = self.lstm(h)
         a, _ = self.attn(h, h, h, need_weights=False)
         h = self.layernorm(h + a)                            # residual + pre-head LN
-        z = h[:, -1, :]                                      # last time step
+        w = F.softmax(self.t_pool_logits, dim=0)             # (T,)
+        z = (h * w[None, :, None]).sum(dim=1)                # learnable temporal pooling
         return self.head(z)                                  # (B, N, N), symmetric

@@ -86,22 +86,11 @@ def main(
     )
 
     # ---- test-set matrix metrics ------------------------------------------
-    device = next(model.parameters()).device
     model.eval()
     with torch.no_grad():
-        L_pred_tr = model(torch.from_numpy(bundle.X_tr).to(device)).cpu().numpy()
-        L_pred = model(torch.from_numpy(bundle.X_te).to(device)).cpu().numpy()
+        L_pred = model(torch.from_numpy(bundle.X_te).to(next(model.parameters()).device)
+                       ).cpu().numpy()
     L_true = bundle.Y_te
-    # Damped per-asset diagonal calibration: cycle-1 diagnostics showed every ETF carrying a
-    # negative diag_bias. Full-strength correction overshoots when stacked with the iter-9
-    # sample-cov blend; damping by 0.3 keeps the bias-correction net positive without exploding
-    # the Frobenius distance.
-    diag_pred_tr = np.diagonal(L_pred_tr, axis1=-2, axis2=-1)
-    diag_true_tr = np.diagonal(bundle.Y_tr, axis1=-2, axis2=-1)
-    delta = 0.3 * (diag_true_tr - diag_pred_tr).mean(axis=0)
-    N = L_pred.shape[-1]
-    L_pred = L_pred + (np.eye(N, dtype=L_pred.dtype) * delta[None, :])
-
     S_pred = np.stack([sym_expm(torch.from_numpy(l)).numpy() for l in L_pred])
     S_true = np.stack([sym_expm(torch.from_numpy(l)).numpy() for l in L_true])
     S_pred_orig = np.stack([undo_permutation(s, bundle.perm) for s in S_pred])

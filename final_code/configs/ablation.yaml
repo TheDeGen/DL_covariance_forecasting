@@ -1,0 +1,11 @@
+# Focused ablation (Sec 3.5.5) on top of the best primary-grid configuration.
+# Supply the best run's cfg as `base` via the CLI; this file only lists the ablation knobs.
+
+base: {}  # provide via `thesis-sweep-ablation --base-run <run_id>`
+
+grid:
+  train.loss:                [frobenius_sq, qlike]
+  features.cluster_regime:   [fold_frozen, static]
+  features.cluster_linkage:  [ward, average]
+  model.lstm_bidirectional:  [false, true]
+  model.arch:                [cnn_lstm_attn, cnn_only]

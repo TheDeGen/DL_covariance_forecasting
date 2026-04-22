@@ -1,0 +1,56 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "thesis"
+version = "0.1.0"
+description = "Hierarchical Quasi-Diagonalisation for Deep Covariance Forecasting"
+requires-python = ">=3.11"
+authors = [{name = "Nicolas Alioth"}]
+dependencies = [
+    "numpy>=2.0",
+    "pandas>=2.0",
+    "scipy>=1.13",
+    "scikit-learn>=1.4",
+    "matplotlib>=3.8",
+    "torch>=2.3",
+    "pydantic>=2.6",
+    "pyyaml>=6.0",
+    "typer>=0.12",
+    "optuna>=3.6",
+    "arch>=7.0",
+    "requests>=2.31",
+    "python-dotenv>=1.0",
+    "pyarrow>=15",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0", "pytest-cov", "ruff", "mypy"]
+
+[project.scripts]
+thesis-run             = "thesis.cli.run_one:app"
+thesis-build-features  = "thesis.cli.build_features:app"
+thesis-sweep           = "thesis.cli.sweep_primary:app"
+thesis-sweep-ablation  = "thesis.cli.sweep_ablation:app"
+thesis-eval            = "thesis.cli.eval_one:app"
+thesis-backtest        = "thesis.cli.backtest:app"
+thesis-diagnose        = "thesis.cli.diagnose:app"
+thesis-report          = "thesis.cli.report:app"
+thesis-smoke           = "thesis.cli.smoke:app"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W", "UP", "B", "SIM"]
+ignore = ["E501"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+addopts = "-v --tb=short"

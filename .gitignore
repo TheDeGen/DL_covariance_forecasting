@@ -1,2 +1,26 @@
 .env
 .conda
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+*.egg
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+dist/
+build/
+
+# Thesis pipeline
+final_code/runs/
+final_code/feature_cache/
+final_code/.cache/
+final_code/.data_cache/
+testing/.cache/
+
+# Local-only
+.claude/
+testing/
+autoresearch-results.tsv
+/runs/

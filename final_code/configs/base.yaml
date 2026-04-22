@@ -1,0 +1,51 @@
+# Default single-run config. Load via `thesis-run --cfg configs/base.yaml`.
+# Every field has a default in `thesis.config.Run`; YAML only needs to carry overrides.
+
+data:
+  universe: etf26
+  vendor:   fmp
+  start:    2007-01-01
+  end:      2025-12-31
+  qc_sigma: 4.0
+  cache_version: 1
+
+features:
+  cov_window: 60
+  cov_shrinkage: none
+  cluster_linkage: ward
+  cluster_regime: fold_frozen
+  ordering: quasi_diag
+  tensor_T: 10
+  input_scaling: per_entry_train_fit
+
+target:
+  horizon_F: 20
+  shrink_alpha: 0.05
+
+model:
+  arch: cnn_lstm_attn
+  cnn_kernel: [3, 3, 3]
+  cnn_filters: [32, 64]
+  proj_dim: 256
+  lstm_hidden: 128
+  lstm_bidirectional: false
+  attn_heads: 4
+  variational_drop: 0.2
+
+train:
+  loss: frobenius_sq
+  lr0: 1.0e-3
+  weight_decay: 1.0e-4
+  batch_size: 32
+  epochs_max: 200
+  patience: 20
+  grad_clip: 1.0
+  seed: 0
+
+eval:
+  portfolios: [gmv, hrp, invvol, rp, oneN, sample_gmv]
+  weight_cap: 0.15
+  tc_bps: 10.0
+  benchmarks: [dcc_garch, dcc_nl, lw_nl]
+
+fold_id: 6

@@ -92,13 +92,13 @@ def main(
         L_pred_va = model(torch.from_numpy(bundle.X_va).to(device)).cpu().numpy()
         L_pred = model(torch.from_numpy(bundle.X_te).to(device)).cpu().numpy()
     L_true = bundle.Y_te
-    # Damped per-asset diagonal calibration from the VALIDATION set (closer to test in time
-    # than the training set is). Damping 0.5 combined with iter-9 blend downstream.
-    diag_pred_va = np.diagonal(L_pred_va, axis1=-2, axis2=-1)
-    diag_true_va = np.diagonal(bundle.Y_va, axis1=-2, axis2=-1)
-    delta = 3.0 * (diag_true_va - diag_pred_va).mean(axis=0)
-    N = L_pred.shape[-1]
-    L_pred = L_pred + (np.eye(N, dtype=L_pred.dtype) * delta[None, :])
+    # Full-matrix additive calibration from the VALIDATION set: fits a single (N, N) bias
+    # matrix to the mean residual and adds it to every test L_pred. Multiplier retained at
+    # 3.0 from the diagonal-only sweep; off-diagonal entries are usually small so the
+    # correction is close to diagonal-only but catches cross-asset biases too.
+    delta_mat = 3.0 * (bundle.Y_va - L_pred_va).mean(axis=0)              # (N, N)
+    delta_mat = 0.5 * (delta_mat + delta_mat.T)                            # symmetrise
+    L_pred = L_pred + delta_mat[None]
 
     S_pred = np.stack([sym_expm(torch.from_numpy(l)).numpy() for l in L_pred])
     S_true = np.stack([sym_expm(torch.from_numpy(l)).numpy() for l in L_true])

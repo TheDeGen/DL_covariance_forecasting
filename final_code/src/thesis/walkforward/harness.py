@@ -93,12 +93,7 @@ def build_features(cfg: Run, fold: Fold, returns: pd.DataFrame) -> FeatureBundle
     fwd_arr = np.stack(fwd_list).astype(np.float32)
 
     # ---- train / val / test masks based on the FOLD ------------------------------
-    # Rolling 5-year training window: drop samples older than (train_end - 5y) to keep the
-    # training distribution closer to the test regime. Addresses fold 7 (2021) catastrophe
-    # where 2007-2010 GFC data diluted the distribution the model actually needs to generalise
-    # to. Samples still start at `sample_start` but only the recent slice is used for fitting.
-    tr_cutoff = fold.train_end - pd.DateOffset(years=5)
-    tr_mask = (sample_dates >= tr_cutoff) & (sample_dates < fold.train_end)
+    tr_mask = (sample_dates <  fold.train_end)
     va_mask = (sample_dates >= fold.val_start) & (sample_dates < fold.val_end)
     te_mask = (sample_dates >= fold.test_start) & (sample_dates < fold.test_end)
     log.info("fold %d: n_tr=%d n_va=%d n_te=%d", fold.fold_id,

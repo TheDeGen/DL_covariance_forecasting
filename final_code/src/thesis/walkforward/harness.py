@@ -36,12 +36,6 @@ class FeatureBundle:
     test_forward_returns: np.ndarray     # (S_te, F, N) in ORIGINAL ordering
     returns_flat_index: pd.DatetimeIndex
     N: int; T: int; F: int
-    # Per-sample log-cov baseline (last input frame, permuted, unscaled). Y_* is stored as
-    # residual against the baseline; inference must add baseline back to recover the full
-    # predicted log-covariance.
-    baseline_tr: np.ndarray | None = None
-    baseline_va: np.ndarray | None = None
-    baseline_te: np.ndarray | None = None
 
 
 def build_features(cfg: Run, fold: Fold, returns: pd.DataFrame) -> FeatureBundle:
@@ -77,7 +71,7 @@ def build_features(cfg: Run, fold: Fold, returns: pd.DataFrame) -> FeatureBundle
     # ---- per-sample tensor + forward-window target --------------------------------
     ret_idx_of_cov = np.arange(W - 1, D)        # returns-row index for cov_dates[i]
     S_te_orig_list: list[np.ndarray] = []       # trailing sample covs in original ordering
-    X_list, Y_list, date_list, fwd_list, base_list = [], [], [], [], []
+    X_list, Y_list, date_list, fwd_list = [], [], [], []
     for t in range(T - 1, len(cov_dates)):
         ret_end = ret_idx_of_cov[t]
         if ret_end + F + 1 > D:
@@ -87,17 +81,14 @@ def build_features(cfg: Run, fold: Fold, returns: pd.DataFrame) -> FeatureBundle
                                        floor=cfg.target.eigen_floor)
         # permute target to match model space
         L_target_qd = L_target[np.ix_(perm, perm)]
-        baseline_qd = S_qd[t]                            # most recent input log-cov, permuted
         X_list.append(S_qd[t - T + 1: t + 1])           # (T, N, N)
-        Y_list.append(L_target_qd - baseline_qd)         # residual against baseline
-        base_list.append(baseline_qd)
+        Y_list.append(L_target_qd)                       # (N, N)
         date_list.append(cov_dates[t])
         fwd_list.append(fwd)                             # (F, N)
         S_te_orig_list.append(S[t])                      # (N, N) trailing-W sample cov
 
     X = np.stack(X_list).astype(np.float32)
     Y = np.stack(Y_list).astype(np.float32)
-    B = np.stack(base_list).astype(np.float32)
     sample_dates = pd.DatetimeIndex(date_list)
     fwd_arr = np.stack(fwd_list).astype(np.float32)
 
@@ -122,7 +113,4 @@ def build_features(cfg: Run, fold: Fold, returns: pd.DataFrame) -> FeatureBundle
         test_forward_returns=fwd_arr[te_mask],
         returns_flat_index=returns.index,
         N=N, T=T, F=F,
-        baseline_tr=B[tr_mask],
-        baseline_va=B[va_mask],
-        baseline_te=B[te_mask],
     )

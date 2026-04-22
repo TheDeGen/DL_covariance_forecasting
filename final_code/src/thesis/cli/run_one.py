@@ -91,11 +91,6 @@ def main(
         L_pred = model(torch.from_numpy(bundle.X_te).to(next(model.parameters()).device)
                        ).cpu().numpy()
     L_true = bundle.Y_te
-    # Bundle stores Y as a residual against per-sample baseline_*; add the baseline back
-    # before recovering covariance and computing absolute matrix-level metrics.
-    if bundle.baseline_te is not None:
-        L_pred = L_pred + bundle.baseline_te
-        L_true = L_true + bundle.baseline_te
     S_pred = np.stack([sym_expm(torch.from_numpy(l)).numpy() for l in L_pred])
     S_true = np.stack([sym_expm(torch.from_numpy(l)).numpy() for l in L_true])
     S_pred_orig = np.stack([undo_permutation(s, bundle.perm) for s in S_pred])

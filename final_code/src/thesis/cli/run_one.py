@@ -24,7 +24,7 @@ from thesis.features.cov import build_cov_stack
 from thesis.features.quasidiag import undo_permutation
 from thesis.logging import get_logger
 from thesis.models import build_model
-from thesis.models.psd import clip_max_eig, sym_expm
+from thesis.models.psd import sym_expm
 from thesis.paths import run_dir
 from thesis.train.loop import train_one_run
 from thesis.walkforward.folds import build_folds
@@ -93,9 +93,6 @@ def main(
     L_true = bundle.Y_te
     S_pred = np.stack([sym_expm(torch.from_numpy(l)).numpy() for l in L_pred])
     S_true = np.stack([sym_expm(torch.from_numpy(l)).numpy() for l in L_true])
-    # Cap S_pred eigenvalues at 1.0 (= 100% daily variance, well above any realistic ETF cov);
-    # bounds outlier predictions whose largest eigenvalue would otherwise dominate Frobenius.
-    S_pred = clip_max_eig(S_pred, max_eig=1.0)
     S_pred_orig = np.stack([undo_permutation(s, bundle.perm) for s in S_pred])
     S_true_orig = np.stack([undo_permutation(s, bundle.perm) for s in S_true])
 

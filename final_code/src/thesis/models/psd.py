@@ -24,23 +24,3 @@ def sym_logm(S: torch.Tensor, floor: float = 1e-8) -> torch.Tensor:
 
 def min_eigenvalue(S: torch.Tensor) -> torch.Tensor:
     return torch.linalg.eigvalsh(0.5 * (S + S.transpose(-2, -1)))[..., 0]
-
-
-def clip_max_eig(S, max_eig: float):
-    """Cap the largest eigenvalue of a symmetric PSD matrix, batched.
-
-    Outlier predictions on a small-data regime can put one eigenvalue arbitrarily large,
-    which dominates Frobenius distance to a target whose eigenvalues are bounded by typical
-    daily-covariance magnitudes. Clipping enforces a sanity ceiling without touching the
-    target side. Accepts numpy or torch input; returns same dtype as input.
-    """
-    import numpy as np
-    if isinstance(S, np.ndarray):
-        S = 0.5 * (S + np.swapaxes(S, -1, -2))
-        w, V = np.linalg.eigh(S)
-        w = np.minimum(w, max_eig)
-        return (V * w[..., None, :]) @ np.swapaxes(V, -1, -2)
-    S = 0.5 * (S + S.transpose(-2, -1))
-    w, V = torch.linalg.eigh(S)
-    w = torch.clamp(w, max=max_eig)
-    return V @ torch.diag_embed(w) @ V.transpose(-2, -1)

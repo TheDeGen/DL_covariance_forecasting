@@ -96,17 +96,21 @@ def main(
     S_pred_orig = np.stack([undo_permutation(s, bundle.perm) for s in S_pred])
     S_true_orig = np.stack([undo_permutation(s, bundle.perm) for s in S_true])
 
+    # ---- post-hoc ensemble with trailing sample covariance ---------------
+    # Sample cov over the last W=cov_window days is a strong persistence baseline for
+    # forward-window cov; convex blend reduces variance relative to the model alone.
+    cov_stack_all = build_cov_stack(returns.values.astype(np.float64), cfg.features.cov_window)
+    cov_dates_all = returns.index[cfg.features.cov_window - 1:]
+    idx_map = {d: i for i, d in enumerate(cov_dates_all)}
+    S_sample_test = np.stack([cov_stack_all[idx_map[d]] for d in bundle.sample_dates_te])
+    blend_alpha = 0.3
+    S_pred_orig = (1.0 - blend_alpha) * S_pred_orig + blend_alpha * S_sample_test
+
     test_frob2_log = frobenius_sq(L_pred, L_true)
     test_frob_cov  = frobenius(S_pred_orig, S_true_orig)
     test_qlike     = qlike(S_pred_orig, S_true_orig)
     test_cond      = condition_number(S_pred_orig)
     test_psd_rate  = psd_rate(S_pred_orig)
-
-    # ---- backtest for registry-level Sharpe fields ------------------------
-    cov_stack_all = build_cov_stack(returns.values.astype(np.float64), cfg.features.cov_window)
-    cov_dates_all = returns.index[cfg.features.cov_window - 1:]
-    idx_map = {d: i for i, d in enumerate(cov_dates_all)}
-    S_sample_test = np.stack([cov_stack_all[idx_map[d]] for d in bundle.sample_dates_te])
     try:
         bt = run_backtest(
             S_pred_test=S_pred_orig, S_sample_test=S_sample_test,

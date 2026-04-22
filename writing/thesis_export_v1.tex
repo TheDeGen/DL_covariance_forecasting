@@ -20,6 +20,10 @@
 % --- Graphics ---
 \usepackage{graphicx}
 
+% --- TikZ for schematic figures ---
+\usepackage{tikz}
+\usetikzlibrary{positioning, arrows.meta, shapes.geometric, fit, calc, backgrounds}
+
 % --- Hyperlinks ---
 \usepackage{hyperref}
 
@@ -253,28 +257,85 @@ The methodology proceeds through five sequential stages, illustrated below.
 
 \begin{figure}[ht]
 \centering
-\fbox{\parbox{0.95\textwidth}{\centering\vspace{2em}%
-\textbf{Pipeline Flowchart}\\[1em]
-\textbf{Stage 1 --- Data (Section 3.2):} 26 ETF Adjusted Close Prices (Jan 2007--Dec 2025) $\rightarrow$ Log Returns $\rightarrow$ Quality Control\\[0.5em]
-$\downarrow$\\[0.5em]
-\textbf{Stage 2 --- Input Construction (Section 3.3):} Rolling Sample Covariance $\rightarrow$ Correlation / Distance Matrix $\rightarrow$ Hierarchical Clustering (Ward's linkage) $\rightarrow$ Quasi-Diagonalisation $\rightarrow$ Temporal Tensor Stacking $(T \times N \times N)$\\[0.5em]
-$\downarrow$\\[0.5em]
-\textbf{Stage 3 --- Target \& Loss (Section 3.4):} $F$-Day Realised Covariance $\rightarrow$ Shrinkage Regularisation $\rightarrow$ Matrix Logarithm $\rightarrow$ Loss (Frobenius / QLIKE / Huber)\\[0.5em]
-$\downarrow$\\[0.5em]
-\textbf{Stage 4 --- Model (Section 3.5):} 3D CNN $\rightarrow$ Linear Projection $\rightarrow$ LSTM $\rightarrow$ Multi-Head Self-Attention $\rightarrow$ Output Layer $(N(N+1)/2)$ $\rightarrow$ Symmetrise $\rightarrow$ Matrix Exponential $\rightarrow$ Inverse Permutation\\[0.5em]
-$\downarrow$\\[0.5em]
-\textbf{Stage 5 --- Portfolio \& Evaluation (Section 3.6):} Portfolio Construction (GMV / HRP / RP / Inv-Vol) $\rightarrow$ Benchmarks $\rightarrow$ Rebalancing with Transaction Costs $\rightarrow$ Performance Metrics\vspace{2em}}}
+\begin{tikzpicture}[
+  node distance=0.55cm,
+  stage/.style={rectangle, rounded corners=3pt, draw=black!70, thick,
+                text width=0.90\textwidth, inner sep=7pt, align=left,
+                font=\small},
+  s1/.style={stage, fill=blue!6},
+  s2/.style={stage, fill=blue!10},
+  s3/.style={stage, fill=orange!10},
+  s4/.style={stage, fill=green!10},
+  s5/.style={stage, fill=red!8},
+  arr/.style={-{Latex[length=2.5mm]}, thick, black!70}
+]
+\node[s1] (st1) {\textbf{Stage 1 --- Data (Section~3.2):} 26 ETF adjusted close prices (Jan 2007--Dec 2025) $\to$ log returns $\to$ quality control};
+\node[s2, below=of st1] (st2) {\textbf{Stage 2 --- Input Construction (Section~3.3):} rolling sample covariance $\to$ correlation / distance matrix $\to$ hierarchical clustering (Ward's linkage) $\to$ quasi-diagonalisation $\to$ temporal tensor stacking $(T \times N \times N)$};
+\node[s3, below=of st2] (st3) {\textbf{Stage 3 --- Target \& Loss (Section~3.4):} $F$-day realised covariance $\to$ shrinkage regularisation $\to$ matrix logarithm $\to$ loss (Frobenius / QLIKE / Huber)};
+\node[s4, below=of st3] (st4) {\textbf{Stage 4 --- Model (Section~3.5):} 3D CNN $\to$ linear projection $\to$ LSTM $\to$ multi-head self-attention $\to$ output layer $(N(N+1)/2)$ $\to$ symmetrise $\to$ matrix exponential $\to$ inverse permutation};
+\node[s5, below=of st4] (st5) {\textbf{Stage 5 --- Portfolio \& Evaluation (Section~3.6):} portfolio construction (GMV / HRP / RP / Inv-Vol) $\to$ benchmarks $\to$ rebalancing with transaction costs $\to$ performance metrics};
+\draw[arr] (st1) -- (st2);
+\draw[arr] (st2) -- (st3);
+\draw[arr] (st3) -- (st4);
+\draw[arr] (st4) -- (st5);
+\end{tikzpicture}
 \caption{End-to-end pipeline from raw price data to evaluated portfolio outcomes. Arrows indicate sequential data flow; the model is trained via AdamW with cosine annealing under walk-forward validation.}
 \label{fig:pipeline}
 \end{figure}
 
 \begin{figure}[ht]
 \centering
-\fbox{\parbox{0.95\textwidth}{\centering\vspace{4em}%
-\textbf{Architecture Diagram Placeholder}\\[1em]
-Detailed architecture of the CNN-LSTM-Attention model showing the 3D CNN feature extractor, LSTM temporal encoder, multi-head self-attention, and output layer with matrix exponential PSD guarantee.%
-\vspace{4em}}}
-\caption{Detailed architecture of the CNN-LSTM-Attention model. The input tensor $\mathcal{X}_t \in \mathbb{R}^{T \times N \times N \times C}$ passes through 3D convolutional layers, an LSTM encoder, multi-head self-attention, and a linear projection to $N(N+1)/2$ upper-triangular elements, followed by symmetrisation and matrix exponentiation.}
+\resizebox{\textwidth}{!}{%
+\begin{tikzpicture}[
+  node distance=0.35cm,
+  block/.style={rectangle, rounded corners=2pt, draw=black!70, thick,
+                minimum height=1.5cm, minimum width=1.9cm, align=center,
+                font=\footnotesize},
+  conv/.style={block, fill=blue!10},
+  proj/.style={block, fill=blue!5},
+  rec/.style={block, fill=orange!15},
+  att/.style={block, fill=green!15},
+  out/.style={block, fill=red!10},
+  io/.style={font=\footnotesize\itshape, align=center},
+  arr/.style={-{Latex[length=2mm]}, thick, black!70}
+]
+\node[io] (in) {Input tensor\\$\mathcal{X}_t \in \mathbb{R}^{T \times N \times N}$};
+\node[conv, right=of in] (c1) {3D Conv\\$3{\times}3{\times}3$\\32 filters};
+\node[conv, right=of c1] (c2) {3D Conv\\$3{\times}3{\times}3$\\64 filters};
+\node[proj, right=of c2] (lp) {Linear\\projection\\$d_{\text{proj}}{=}256$};
+\node[rec, right=of lp] (lstm) {LSTM\\full seq.\\$\{h_1{,}\ldots{,}h_T\}$};
+\node[att, right=of lstm] (attn) {Multi-Head\\Self-Attn\\$H$ heads};
+
+\node[out, below=1.4cm of attn] (fc) {Linear\\$N(N{+}1)/2$};
+\node[out, left=of fc] (sym) {Symmetrise\\$\hat M + \hat M^\top - \mathrm{diag}$};
+\node[out, left=of sym] (expm) {Matrix exp\\$\hat\Sigma = \exp(\hat L)$};
+\node[out, left=of expm] (invp) {Inverse\\permutation\\$P^\top(\cdot)P$};
+\node[io, left=of invp] (outp) {Forecast\\$\hat\Sigma_{t+1:t+F}$};
+
+\draw[arr] (in) -- (c1);
+\draw[arr] (c1) -- (c2);
+\draw[arr] (c2) -- (lp);
+\draw[arr] (lp) -- (lstm);
+\draw[arr] (lstm) -- (attn);
+\draw[arr] (attn) -- (fc);
+\draw[arr] (fc) -- (sym);
+\draw[arr] (sym) -- (expm);
+\draw[arr] (expm) -- (invp);
+\draw[arr] (invp) -- (outp);
+
+\begin{scope}[on background layer]
+  \node[draw=blue!55, thick, dashed, rounded corners, inner sep=5pt,
+        fit=(c1)(c2), label={[font=\scriptsize\bfseries]above:3D CNN feature extractor}] {};
+  \node[draw=orange!65, thick, dashed, rounded corners, inner sep=5pt,
+        fit=(lstm), label={[font=\scriptsize\bfseries]above:Temporal encoder}] {};
+  \node[draw=green!55!black, thick, dashed, rounded corners, inner sep=5pt,
+        fit=(attn), label={[font=\scriptsize\bfseries]above:Attention}] {};
+  \node[draw=red!55, thick, dashed, rounded corners, inner sep=5pt,
+        fit=(fc)(sym)(expm)(invp), label={[font=\scriptsize\bfseries]below:Output decoder \& PSD guarantee}] {};
+\end{scope}
+\end{tikzpicture}%
+}
+\caption{Detailed architecture of the CNN-LSTM-Attention model. The input tensor $\mathcal{X}_t \in \mathbb{R}^{T \times N \times N}$ passes through two 3D convolutional layers (valid spatial padding, same temporal padding, batch normalisation and ReLU after each layer), a linear projection to dimension $d_{\text{proj}}$, a unidirectional LSTM returning the full hidden-state sequence, and a multi-head self-attention layer. A final linear layer predicts the $N(N+1)/2$ upper-triangular entries of the log-covariance matrix; symmetrisation and matrix exponentiation guarantee positive definiteness, and the inverse permutation restores the original asset ordering.}
 \label{fig:architecture}
 \end{figure}
 
@@ -591,11 +652,42 @@ Fold & Training Period & Validation (last 6 months) & Test Period & Approx. Trai
 
 \begin{figure}[ht]
 \centering
-\fbox{\parbox{0.95\textwidth}{\centering\vspace{4em}%
-\textbf{Walk-Forward Timeline Placeholder}\\[1em]
-Timeline visualisation showing the expanding training windows (dark), validation periods (medium), and annual test folds (light) across the January 2007 to December 2025 sample.%
-\vspace{4em}}}
-\caption{Walk-forward validation timeline. Training windows (dark) expand monotonically from January 2007; the validation set (medium) comprises the final six months of each training period; test folds (light) are non-overlapping annual periods from 2015 to 2025. A buffer of $W = 120$ trading days separates training and validation windows.}
+\begin{tikzpicture}[
+  x=0.62cm, y=0.45cm,
+  train/.style={fill=blue!55, draw=blue!70!black, thin},
+  val/.style={fill=orange!70, draw=orange!80!black, thin},
+  test/.style={fill=green!45!black!70, draw=green!30!black, thin},
+  lbl/.style={font=\scriptsize},
+  yrlbl/.style={font=\scriptsize, anchor=north}
+]
+% x=0 corresponds to Jan 2007, x=19 to Jan 2026
+% year grid lines and labels
+\foreach \x/\lab in {0/2007, 3/2010, 8/2015, 13/2020, 18/2025}{
+  \draw[gray!40, very thin] (\x,0.2) -- (\x,12.0);
+  \node[yrlbl] at (\x,0.1) {\lab};
+}
+% horizontal baseline
+\draw[gray!60] (0,0.5) -- (19,0.5);
+
+% Fold k: train [0, 6.5+k], val [6.5+k, 7+k], test [7+k, 8+k]
+\foreach \k/\foldy in {1/11, 2/10, 3/9, 4/8, 5/7, 6/6, 7/5, 8/4, 9/3, 10/2, 11/1}{
+  \pgfmathsetmacro{\trainend}{6.5+\k}
+  \pgfmathsetmacro{\valend}{7+\k}
+  \pgfmathsetmacro{\testend}{8+\k}
+  \draw[train] (0,\foldy-0.35) rectangle (\trainend, \foldy+0.35);
+  \draw[val]   (\trainend,\foldy-0.35) rectangle (\valend, \foldy+0.35);
+  \draw[test]  (\valend,\foldy-0.35) rectangle (\testend, \foldy+0.35);
+  \node[lbl, anchor=east] at (-0.15,\foldy) {Fold \k};
+}
+% legend
+\node[train, minimum width=0.5cm, minimum height=0.25cm] at (1.5,-0.8) {};
+\node[lbl, anchor=west] at (1.9,-0.8) {Training};
+\node[val, minimum width=0.5cm, minimum height=0.25cm] at (5.5,-0.8) {};
+\node[lbl, anchor=west] at (5.9,-0.8) {Validation (last 6 months)};
+\node[test, minimum width=0.5cm, minimum height=0.25cm] at (12.5,-0.8) {};
+\node[lbl, anchor=west] at (12.9,-0.8) {Test fold (annual)};
+\end{tikzpicture}
+\caption{Walk-forward validation timeline. Training windows (blue) expand monotonically from January 2007; the validation set (orange) comprises the final six months of each training period; test folds (green) are non-overlapping annual periods from 2015 to 2025. A buffer of $W = 120$ trading days separates training and validation windows.}
 \label{fig:walkforward-timeline}
 \end{figure}
 

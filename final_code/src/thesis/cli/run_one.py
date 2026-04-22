@@ -86,11 +86,20 @@ def main(
     )
 
     # ---- test-set matrix metrics ------------------------------------------
+    device = next(model.parameters()).device
     model.eval()
     with torch.no_grad():
-        L_pred = model(torch.from_numpy(bundle.X_te).to(next(model.parameters()).device)
-                       ).cpu().numpy()
+        L_pred_va = model(torch.from_numpy(bundle.X_va).to(device)).cpu().numpy()
+        L_pred = model(torch.from_numpy(bundle.X_te).to(device)).cpu().numpy()
     L_true = bundle.Y_te
+    # Damped per-asset diagonal calibration from the VALIDATION set (closer to test in time
+    # than the training set is). Damping 0.5 combined with iter-9 blend downstream.
+    diag_pred_va = np.diagonal(L_pred_va, axis1=-2, axis2=-1)
+    diag_true_va = np.diagonal(bundle.Y_va, axis1=-2, axis2=-1)
+    delta = 0.5 * (diag_true_va - diag_pred_va).mean(axis=0)
+    N = L_pred.shape[-1]
+    L_pred = L_pred + (np.eye(N, dtype=L_pred.dtype) * delta[None, :])
+
     S_pred = np.stack([sym_expm(torch.from_numpy(l)).numpy() for l in L_pred])
     S_true = np.stack([sym_expm(torch.from_numpy(l)).numpy() for l in L_true])
     S_pred_orig = np.stack([undo_permutation(s, bundle.perm) for s in S_pred])

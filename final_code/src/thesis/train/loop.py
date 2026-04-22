@@ -70,7 +70,10 @@ def train_one_run(
     model = build_model(cfg.model, N=N, T=T).to(device)
     opt   = make_optimizer(model, cfg.train)
     epochs = int(epochs_override if epochs_override is not None else cfg.train.epochs_max)
-    sched = make_scheduler(opt, cfg.train, t_max=epochs)
+    # Cosine T_max is tied to cfg.train.epochs_max, not the (possibly shortened) actual epoch
+    # budget, so a --epochs smoke override does not collapse lr toward lr_min before the model
+    # has trained meaningfully. Early stopping (via patience) still bounds the real training.
+    sched = make_scheduler(opt, cfg.train, t_max=cfg.train.epochs_max)
     loss_fn = get_loss(cfg.train.loss)
 
     hist = TrainHistory()

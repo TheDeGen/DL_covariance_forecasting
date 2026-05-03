@@ -1,17 +1,19 @@
 """CLI: train one model for (cfg, fold, seed); persist ckpt + test metrics + registry row."""
 from __future__ import annotations
 
+import json
 import time
 from pathlib import Path
 
 import numpy as np
-import torch
 import typer
 
 from thesis.autoresearch.registry import append_row, save_metrics_json
 from thesis.cli._common import load_returns
 from thesis.config import load_run
+from thesis.data.universe import GROUPS
 from thesis.eval.backtest import perf_table, run_backtest
+from thesis.eval.block_metrics import block_metrics, economic_block_labels
 from thesis.eval.matrix_metrics import (
     condition_number,
     frobenius,
@@ -19,12 +21,12 @@ from thesis.eval.matrix_metrics import (
     psd_rate,
     qlike,
 )
+from thesis.eval.predictions import compute_eval_arrays
 from thesis.features.cache import cache_hit, load_features, save_features
+from thesis.features.cluster import fit_training_hrp_labels
 from thesis.features.cov import build_cov_stack
-from thesis.features.quasidiag import undo_permutation
 from thesis.logging import get_logger
 from thesis.models import build_model
-from thesis.models.psd import sym_expm
 from thesis.paths import run_dir
 from thesis.train.loop import train_one_run
 from thesis.walkforward.folds import build_folds
@@ -85,48 +87,48 @@ def main(
         ckpt_path=ckpt_path, epochs_override=epochs,
     )
 
-    # ---- test-set matrix metrics ------------------------------------------
-    device = next(model.parameters()).device
-    model.eval()
-    with torch.no_grad():
-        L_pred_va = model(torch.from_numpy(bundle.X_va).to(device)).cpu().numpy()
-        L_pred = model(torch.from_numpy(bundle.X_te).to(device)).cpu().numpy()
-    L_true = bundle.Y_te
-    # Damped per-asset diagonal calibration from the VALIDATION set (closer to test in time
-    # than the training set is). Damping 0.5 combined with iter-9 blend downstream.
-    diag_pred_va = np.diagonal(L_pred_va, axis1=-2, axis2=-1)
-    diag_true_va = np.diagonal(bundle.Y_va, axis1=-2, axis2=-1)
-    delta = 3.0 * (diag_true_va - diag_pred_va).mean(axis=0)
-    # Clip per-asset delta to +-0.3 in log-space: shields against outlier val residuals
-    # (e.g. fold 7 val_frob² = 43 vs typical 25-28) where the 3× multiplier would otherwise
-    # amplify noise into a huge per-asset correction.
-    delta = np.clip(delta, -0.3, 0.3)
-    N = L_pred.shape[-1]
-    L_pred = L_pred + (np.eye(N, dtype=L_pred.dtype) * delta[None, :])
+    # ---- test-set predictions: shared post-processing helper ----------------
+    ea = compute_eval_arrays(
+        model,
+        X_va=bundle.X_va, Y_va=bundle.Y_va,
+        X_te=bundle.X_te, Y_te=bundle.Y_te,
+        perm=bundle.perm,
+        returns=returns,
+        sample_dates_te=bundle.sample_dates_te,
+        cov_window=cfg.features.cov_window,
+    )
+    (rdir / "eval_metadata.json").write_text(json.dumps(ea.metadata_dict(), indent=2))
 
-    S_pred = np.stack([sym_expm(torch.from_numpy(l)).numpy() for l in L_pred])
-    S_true = np.stack([sym_expm(torch.from_numpy(l)).numpy() for l in L_true])
-    S_pred_orig = np.stack([undo_permutation(s, bundle.perm) for s in S_pred])
-    S_true_orig = np.stack([undo_permutation(s, bundle.perm) for s in S_true])
+    # ---- aggregate matrix metrics -------------------------------------------
+    test_frob2_log = frobenius_sq(ea.L_pred_calibrated, ea.L_true)
+    test_frob_cov  = frobenius(ea.S_pred_orig, ea.S_true_orig)
+    test_qlike     = qlike(ea.S_pred_orig, ea.S_true_orig)
+    test_cond      = condition_number(ea.S_pred_orig)
+    test_psd_rate  = psd_rate(ea.S_pred_orig)
 
-    # ---- post-hoc ensemble with trailing sample covariance ---------------
-    # Sample cov over the last W=cov_window days is a strong persistence baseline for
-    # forward-window cov; convex blend reduces variance relative to the model alone.
-    cov_stack_all = build_cov_stack(returns.values.astype(np.float64), cfg.features.cov_window)
-    cov_dates_all = returns.index[cfg.features.cov_window - 1:]
-    idx_map = {d: i for i, d in enumerate(cov_dates_all)}
-    S_sample_test = np.stack([cov_stack_all[idx_map[d]] for d in bundle.sample_dates_te])
-    blend_alpha = 0.15
-    S_pred_orig = (1.0 - blend_alpha) * S_pred_orig + blend_alpha * S_sample_test
+    # ---- block-aware diagnostics --------------------------------------------
+    econ_labels = economic_block_labels(list(returns.columns))
+    econ_block = block_metrics(ea.S_pred_orig, ea.S_true_orig, econ_labels)
+    block_kv = econ_block.as_flat_dict("econ")
+    if cfg.features.ordering == "quasi_diag":
+        cov_stack_features = build_cov_stack(
+            returns.values.astype(np.float64), cfg.features.cov_window,
+            shrinkage=cfg.features.cov_shrinkage,
+        )
+        cov_dates_features = returns.index[cfg.features.cov_window - 1:]
+        n_econ_groups = len(set(GROUPS.values()))
+        hrp_labels = fit_training_hrp_labels(
+            cov_stack_features, cov_dates_features, train_end=f.train_end,
+            n_clusters=n_econ_groups,
+            linkage_method=cfg.features.cluster_linkage,
+            distance=cfg.features.cluster_distance,
+        )
+        hrp_block = block_metrics(ea.S_pred_orig, ea.S_true_orig, hrp_labels)
+        block_kv.update(hrp_block.as_flat_dict("hrp"))
 
-    test_frob2_log = frobenius_sq(L_pred, L_true)
-    test_frob_cov  = frobenius(S_pred_orig, S_true_orig)
-    test_qlike     = qlike(S_pred_orig, S_true_orig)
-    test_cond      = condition_number(S_pred_orig)
-    test_psd_rate  = psd_rate(S_pred_orig)
     try:
         bt = run_backtest(
-            S_pred_test=S_pred_orig, S_sample_test=S_sample_test,
+            S_pred_test=ea.S_pred_orig, S_sample_test=ea.S_sample_test,
             test_sample_dates=bundle.sample_dates_te,
             test_forward_returns=bundle.test_forward_returns,
             rebalance_days=cfg.eval.rebalance_days or cfg.target.horizon_F,
@@ -163,6 +165,7 @@ def main(
         "test_qlike":        float(test_qlike),
         "test_log10_cond":   float(test_cond),
         "test_psd_rate":     float(test_psd_rate),
+        **block_kv,
         **port_metrics,
         "wall_s": wall,
     }

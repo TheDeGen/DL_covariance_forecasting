@@ -29,14 +29,15 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-import torch
 import typer
 
 from thesis.cli._common import load_returns
 from thesis.config import Run
 from thesis.data.universe import GROUP_COLORS, GROUPS
 from thesis.eval.backtest import perf_table, run_backtest
+from thesis.eval.block_metrics import block_metrics, economic_block_labels
 from thesis.eval.matrix_metrics import condition_number, frobenius, frobenius_sq, psd_rate, qlike
+from thesis.eval.predictions import compute_eval_arrays
 from thesis.eval.plots import (
     plot_block_diagonality,
     plot_cond_number_hist,
@@ -57,11 +58,10 @@ from thesis.eval.plots import (
     plot_weight_heatmap_over_time,
     plot_weight_stacked_area,
 )
+from thesis.features.cluster import fit_training_hrp_labels
 from thesis.features.cov import build_cov_stack, cov_to_corr
-from thesis.features.quasidiag import apply_permutation, undo_permutation
 from thesis.logging import get_logger
 from thesis.models import build_model
-from thesis.models.psd import sym_expm
 from thesis.paths import run_dir
 from thesis.train.checkpoint import load as ckpt_load
 from thesis.walkforward.folds import build_folds
@@ -91,14 +91,21 @@ def main(
     ck = ckpt_load(rdir / "ckpt.pt", map_location="cpu")
     model = build_model(cfg.model, N=bundle.N, T=bundle.T); model.load_state_dict(ck["state_dict"])
     model.eval()
-    with torch.no_grad():
-        L_pred = model(torch.from_numpy(bundle.X_te)).numpy()
-    L_true = bundle.Y_te
-    # PSD-safe exponentiation via the torch helper
-    S_pred = np.stack([sym_expm(torch.from_numpy(l)).numpy() for l in L_pred])
-    S_true = np.stack([sym_expm(torch.from_numpy(l)).numpy() for l in L_true])
-    S_pred_orig = np.stack([undo_permutation(s, bundle.perm) for s in S_pred])
-    S_true_orig = np.stack([undo_permutation(s, bundle.perm) for s in S_true])
+
+    # Shared post-processing helper: identical numbers to thesis-run / thesis-eval.
+    ea = compute_eval_arrays(
+        model,
+        X_va=bundle.X_va, Y_va=bundle.Y_va,
+        X_te=bundle.X_te, Y_te=bundle.Y_te,
+        perm=bundle.perm,
+        returns=returns,
+        sample_dates_te=bundle.sample_dates_te,
+        cov_window=cfg.features.cov_window,
+    )
+    L_pred = ea.L_pred_calibrated
+    L_true = ea.L_true
+    S_pred_orig = ea.S_pred_orig
+    S_true_orig = ea.S_true_orig
 
     tickers = list(returns.columns)
     inv_perm = np.empty_like(bundle.perm); inv_perm[bundle.perm] = np.arange(len(bundle.perm))
@@ -113,14 +120,38 @@ def main(
                          diag_dir / "loss_curves")
 
     # ---- matrix metrics ------------------------------------------------------
-    matrix_metrics = {
-        "frob2_logcov": frobenius_sq(L_pred, L_true),
-        "frob_cov":     frobenius(S_pred_orig, S_true_orig),
-        "qlike":        qlike(S_pred_orig, S_true_orig),
-        "log10_cond_median": condition_number(S_pred_orig),
-        "psd_rate":     psd_rate(S_pred_orig),
+    matrix_metrics: dict[str, float | int | dict] = {
+        "test_frob2_logcov": frobenius_sq(L_pred, L_true),
+        "test_frob_cov":     frobenius(S_pred_orig, S_true_orig),
+        "test_qlike":        qlike(S_pred_orig, S_true_orig),
+        "test_log10_cond":   condition_number(S_pred_orig),
+        "test_psd_rate":     psd_rate(S_pred_orig),
     }
+
+    # ---- block-aware diagnostics --------------------------------------------
+    econ_labels = economic_block_labels(tickers)
+    econ_block = block_metrics(S_pred_orig, S_true_orig, econ_labels)
+    matrix_metrics.update(econ_block.as_flat_dict("econ"))
+    block_nested = {"econ": econ_block.as_nested_dict()}
+    if cfg.features.ordering == "quasi_diag":
+        cov_stack_features = build_cov_stack(
+            returns.values.astype(np.float64), cfg.features.cov_window,
+            shrinkage=cfg.features.cov_shrinkage,
+        )
+        cov_dates_features = returns.index[cfg.features.cov_window - 1:]
+        n_econ_groups = len(set(GROUPS.values()))
+        hrp_labels = fit_training_hrp_labels(
+            cov_stack_features, cov_dates_features, train_end=f.train_end,
+            n_clusters=n_econ_groups,
+            linkage_method=cfg.features.cluster_linkage,
+            distance=cfg.features.cluster_distance,
+        )
+        hrp_block = block_metrics(S_pred_orig, S_true_orig, hrp_labels)
+        matrix_metrics.update(hrp_block.as_flat_dict("hrp"))
+        block_nested["hrp"] = hrp_block.as_nested_dict()
+    matrix_metrics["block_metrics"] = block_nested
     (diag_dir / "matrix_metrics.json").write_text(json.dumps(matrix_metrics, indent=2))
+    (diag_dir / "eval_metadata.json").write_text(json.dumps(ea.metadata_dict(), indent=2))
 
     # ---- pred/target plots ---------------------------------------------------
     plot_pred_target_scatter(L_pred, L_true, diag_dir / "pred_target_scatter")
@@ -154,11 +185,8 @@ def main(
     plot_block_diagonality(C_raw, C_qd, diag_dir / "block_diagonality")
 
     # ---- backtest ------------------------------------------------------------
-    cov_dates_all = returns.index[cfg.features.cov_window - 1:]
-    idx_map = {d: i for i, d in enumerate(cov_dates_all)}
-    S_sample_test = np.stack([cov_stack_all[idx_map[d]] for d in bundle.sample_dates_te])
     results = run_backtest(
-        S_pred_test=S_pred_orig, S_sample_test=S_sample_test,
+        S_pred_test=S_pred_orig, S_sample_test=ea.S_sample_test,
         test_sample_dates=bundle.sample_dates_te,
         test_forward_returns=bundle.test_forward_returns,
         rebalance_days=cfg.eval.rebalance_days or cfg.target.horizon_F,
@@ -204,7 +232,8 @@ def main(
         f"N test samples:  {len(L_pred)}",
         "",
         "matrix metrics:",
-        *[f"  {k:>20s}: {v:.6g}" for k, v in matrix_metrics.items()],
+        *[f"  {k:>40s}: {v:.6g}" for k, v in matrix_metrics.items()
+          if isinstance(v, (int, float))],
         "",
         "portfolio performance:",
         tbl.round(3).to_string(),

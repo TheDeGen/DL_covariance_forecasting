@@ -56,12 +56,38 @@ need to re-train to investigate a run.
 
 **Tables (CSV + TXT):**
 * `summary.txt` — one-screen human summary (config + matrix metrics + perf table)
-* `matrix_metrics.json` — Frobenius², Frobenius(cov), QLIKE, log₁₀-cond median, PSD rate
+* `matrix_metrics.json` — aggregate matrix metrics + block-aware decomposition (see below)
+* `eval_metadata.json` — diagonal-calibration + sample-blend settings used for this run
 * `perf_table_tc{N}bps.csv/.txt` — Sharpe, Sortino, Calmar, MaxDD, CVaR95, turnover
 * `train_history.csv` — train / val loss per epoch
 * `per_asset_diag_rmse.csv` — worst-predicted assets
 * `eigenvalues_mean.csv` — predicted vs realised top-k eigenvalues
 * `rebalance_weights_{strategy}.csv` + `turnover_{strategy}.csv` per strategy
+
+**Matrix-level metrics** (in `matrix_metrics.json`, `eval_matrix.json`, and the registry):
+
+Aggregate (unchanged keys):
+* `test_frob2_logcov`, `test_frob_cov`, `test_qlike`, `test_log10_cond`, `test_psd_rate`
+
+Block-aware decomposition (Sec 3.6.4) — squared-error MSE on unique upper-triangular
+entries with block-averaged normalisation (large blocks do not dominate):
+* `test_block_diag_mse_econ` — diagonal variance MSE
+* `test_block_within_mse_econ` — within-block MSE (averaged across blocks)
+* `test_block_between_mse_econ` — between-block MSE (averaged across block pairs)
+* `test_block_loss_econ` — equal-weighted combined diagnostic
+* `test_block_within_blocks_used_econ`, `test_block_between_pairs_used_econ` — counts
+
+Economic blocks come from `thesis.data.universe.GROUPS` and are applied identically to
+every model variant; this is the **fair comparison metric** (`quasi_diag` vs
+`alphabetical`). For runs with `features.ordering=quasi_diag`, an additional set of
+keys with suffix `_hrp` reports the same decomposition under cluster labels cut from
+the fold-training HRP dendrogram (model-specific diagnostic only — *not* directly
+comparable across orderings). Note: this is distinct from the `block_diagonality` plot,
+which measures correlation mass near the diagonal rather than forecast error.
+
+`thesis-run`, `thesis-eval`, and `thesis-diagnose` share one post-processing helper
+(`thesis.eval.predictions.compute_eval_arrays`); the three outputs are now directly
+comparable for the same run.
 
 **Plots (PNG, 20+ figures):**
 * `loss_curves` — training curve with best-epoch marker

@@ -8,7 +8,7 @@ from datetime import date
 
 import numpy as np
 import pandas as pd
-from scipy.cluster.hierarchy import leaves_list, linkage
+from scipy.cluster.hierarchy import cut_tree, leaves_list, linkage
 from scipy.spatial.distance import squareform
 
 from thesis.features.cov import cov_to_corr
@@ -47,6 +47,46 @@ def fit_training_permutation(
     D = mantegna_distance(corr)
     Z = linkage(squareform(D, checks=False), method=linkage_method)
     return leaves_list(Z).astype(np.int64)
+
+
+def fit_training_hrp_labels(
+    cov_stack: np.ndarray,
+    cov_dates: pd.DatetimeIndex,
+    train_end: date | pd.Timestamp,
+    n_clusters: int,
+    linkage_method: str = "ward",
+    distance: str = "mantegna",
+) -> np.ndarray:
+    """Return cluster labels (length N, original ticker order) cut from the training-period
+    HRP dendrogram, for use as model-specific block diagnostics on quasi-diagonalised runs.
+
+    Reuses the same training mask + leakage assertion as
+    :func:`fit_training_permutation` so labels and the feature permutation see exactly the
+    same training information. Raises if the dendrogram cannot produce ``n_clusters``
+    distinct labels.
+    """
+    if distance != "mantegna":
+        raise ValueError(f"unknown distance: {distance}")
+    if n_clusters < 1:
+        raise ValueError(f"n_clusters must be >= 1, got {n_clusters}")
+    train_end = pd.Timestamp(train_end)
+    mask = cov_dates < train_end
+    if not mask.any():
+        raise ValueError("no training observations strictly before train_end")
+    if cov_dates[mask].max() >= train_end:
+        raise AssertionError("leakage: training mask includes train_end or later")
+
+    corr = cov_to_corr(cov_stack[mask]).mean(axis=0)
+    np.fill_diagonal(corr, 1.0)
+    D = mantegna_distance(corr)
+    Z = linkage(squareform(D, checks=False), method=linkage_method)
+    labels = cut_tree(Z, n_clusters=n_clusters).reshape(-1).astype(np.int64)
+    if np.unique(labels).size != n_clusters:
+        raise ValueError(
+            f"cut_tree produced {np.unique(labels).size} distinct labels, "
+            f"requested {n_clusters}"
+        )
+    return labels
 
 
 def alphabetical_permutation(n: int) -> np.ndarray:

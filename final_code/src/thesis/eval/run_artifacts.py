@@ -34,6 +34,7 @@ from thesis.eval.matrix_metrics import (
 from thesis.eval.predictions import EvalArrays, EvalPostProcessing, compute_eval_arrays
 from thesis.features.cluster import fit_training_hrp_labels
 from thesis.features.cov import build_cov_stack
+from thesis.features.quasidiag import undo_permutation
 from thesis.logging import get_logger
 
 if TYPE_CHECKING:
@@ -49,31 +50,61 @@ log = get_logger(__name__)
 # Canonical port-metric column set extracted from the registry row produced by
 # the historical thesis-run path. Order matters for byte-identical comparison
 # against pre-consolidation registry parquet outputs.
-_PORT_SHARPE_STRATS  = ("gmv", "hrp", "invvol", "rp", "oneN", "sample_gmv")
-_PORT_ANN_VOL_STRATS = ("gmv", "hrp", "oneN", "sample_gmv")
-_PORT_MAXDD_STRATS   = ("gmv", "hrp")
+#
+# Phase 5 of the double-compute-kill refactor expands the port-metric columns
+# from the historic 2-strategy maxDD subset to all four strategies and adds
+# Sortino, CVaR95, and turnover (already computed by `eval/backtest._perf_row`
+# but previously dropped on the floor).
+_PORT_SHARPE_STRATS   = ("gmv", "hrp", "rp", "oneN")
+_PORT_ANN_VOL_STRATS  = ("gmv", "hrp", "rp", "oneN")
+_PORT_MAXDD_STRATS    = ("gmv", "hrp", "rp", "oneN")
+_PORT_SORTINO_STRATS  = ("gmv", "hrp", "rp", "oneN")
+_PORT_CVAR_STRATS     = ("gmv", "hrp", "rp", "oneN")
+_PORT_TURNOVER_STRATS = ("gmv", "hrp", "rp", "oneN")
 
 
 # REGISTRY_COLS is the canonical key list every CLI's flat_kv must produce.
 # Used as the source of truth for: registry parquet columns, metrics.json keys,
-# and `summary.txt` ordering. ordering=quasi_diag adds the *_hrp keys at runtime.
+# and `summary.txt` ordering. HRP block diagnostics (cov-space and log-cov-space)
+# are emitted for both orderings; the cluster labels are derived from the
+# fold-training dendrogram independently of cfg.features.ordering.
 REGISTRY_COLS: tuple[str, ...] = (
     # matrix metrics
     "test_frob2_logcov", "test_frob_cov", "test_qlike",
     "test_log10_cond", "test_psd_rate",
-    # block-aware diagnostics (econ)
+    # block-aware diagnostics (econ; covariance space)
     "test_block_diag_mse_econ", "test_block_within_mse_econ",
     "test_block_between_mse_econ", "test_block_loss_econ",
+    "test_block_diag_rmse_econ", "test_block_within_rmse_econ",
+    "test_block_between_rmse_econ", "test_block_loss_rmse_econ",
     "test_block_within_blocks_used_econ", "test_block_between_pairs_used_econ",
-    # block-aware diagnostics (hrp; only emitted for ordering=quasi_diag)
+    # block-aware diagnostics (econ; log-covariance space — secondary diagnostic)
+    "test_block_diag_mse_econ_logcov", "test_block_within_mse_econ_logcov",
+    "test_block_between_mse_econ_logcov", "test_block_loss_econ_logcov",
+    "test_block_diag_rmse_econ_logcov", "test_block_within_rmse_econ_logcov",
+    "test_block_between_rmse_econ_logcov", "test_block_loss_rmse_econ_logcov",
+    "test_block_within_blocks_used_econ_logcov",
+    "test_block_between_pairs_used_econ_logcov",
+    # block-aware diagnostics (hrp; covariance space)
     "test_block_diag_mse_hrp", "test_block_within_mse_hrp",
     "test_block_between_mse_hrp", "test_block_loss_hrp",
+    "test_block_diag_rmse_hrp", "test_block_within_rmse_hrp",
+    "test_block_between_rmse_hrp", "test_block_loss_rmse_hrp",
     "test_block_within_blocks_used_hrp", "test_block_between_pairs_used_hrp",
+    # block-aware diagnostics (hrp; log-covariance space — secondary diagnostic)
+    "test_block_diag_mse_hrp_logcov", "test_block_within_mse_hrp_logcov",
+    "test_block_between_mse_hrp_logcov", "test_block_loss_hrp_logcov",
+    "test_block_diag_rmse_hrp_logcov", "test_block_within_rmse_hrp_logcov",
+    "test_block_between_rmse_hrp_logcov", "test_block_loss_rmse_hrp_logcov",
+    "test_block_within_blocks_used_hrp_logcov",
+    "test_block_between_pairs_used_hrp_logcov",
     # portfolio metrics
-    "gmv_sharpe", "hrp_sharpe", "invvol_sharpe", "rp_sharpe",
-    "oneN_sharpe", "sample_gmv_sharpe",
-    "gmv_ann_vol", "hrp_ann_vol", "oneN_ann_vol", "sample_gmv_ann_vol",
-    "gmv_maxDD", "hrp_maxDD",
+    "gmv_sharpe", "hrp_sharpe", "rp_sharpe", "oneN_sharpe",
+    "gmv_ann_vol", "hrp_ann_vol", "rp_ann_vol", "oneN_ann_vol",
+    "gmv_maxDD", "hrp_maxDD", "rp_maxDD", "oneN_maxDD",
+    "gmv_sortino", "hrp_sortino", "rp_sortino", "oneN_sortino",
+    "gmv_cvar95", "hrp_cvar95", "rp_cvar95", "oneN_cvar95",
+    "gmv_turnover", "hrp_turnover", "rp_turnover", "oneN_turnover",
 )
 
 
@@ -84,8 +115,14 @@ class RunArtifacts:
 
     ea: EvalArrays
     matrix_metrics: dict[str, float]                  # frob2_log, frob_cov, qlike, log10_cond, psd_rate
-    block_metrics_econ: BlockMetricResult
-    block_metrics_hrp:  BlockMetricResult | None      # only when cfg.features.ordering=="quasi_diag"
+    # Block-aware diagnostics. Each label set (econ / hrp) is computed in both
+    # covariance-space (primary, used by the thesis tables) and log-cov-space
+    # (secondary, surfaced as `_logcov` keys in flat_kv). HRP labels are derived
+    # from the fold-training dendrogram and are populated for both orderings.
+    block_metrics_econ:        BlockMetricResult
+    block_metrics_econ_logcov: BlockMetricResult
+    block_metrics_hrp:         BlockMetricResult
+    block_metrics_hrp_logcov:  BlockMetricResult
     backtest:           dict[str, BacktestResult] | None
     perf_table:         pd.DataFrame | None
     port_metrics:       dict[str, float]              # flat sharpe/vol/maxDD per strategy
@@ -103,6 +140,7 @@ def compute_run_artifacts(
     tc_bps: float | None = None,
     with_backtest: bool = True,
     post: EvalPostProcessing | None = None,
+    hrp_labels: np.ndarray | None = None,
 ) -> RunArtifacts:
     """Run the full test-time post-processing pipeline + matrix/block/portfolio metrics.
 
@@ -133,10 +171,26 @@ def compute_run_artifacts(
         Override for the post-processing knobs (diag calibration, sample blend).
         ``None`` uses :class:`EvalPostProcessing` defaults — matches the historical
         behaviour exactly.
+    hrp_labels
+        Optional pre-fitted HRP cluster labels (length ``N``, original ticker
+        order). When supplied, the per-run dendrogram fit is skipped — used by
+        the in-process sweep (Phase 2) to share one fold-level fit across the
+        ~36 runs that target that fold. Numerically identical to a fresh
+        :func:`_fit_hrp_labels` call provided the same fold + cfg cluster knobs.
     """
     tc = tc_bps if tc_bps is not None else cfg.eval.tc_bps
 
     # ---- shared post-processing helper (forward pass + calibration + blend) ---
+    # If the caller did not pass an explicit `post`, derive it from cfg.eval so
+    # the YAML-configurable knobs (diag_calibration_*, sample_blend_*) take
+    # effect. Explicit overrides still win for diagnose / sensitivity work.
+    if post is None:
+        post = EvalPostProcessing(
+            diag_calibration_multiplier=cfg.eval.diag_calibration_multiplier,
+            diag_calibration_clip=cfg.eval.diag_calibration_clip,
+            sample_blend_alpha=cfg.eval.sample_blend_alpha,
+            sample_blend_shrinkage=cfg.eval.sample_blend_shrinkage,
+        )
     ea = compute_eval_arrays(
         model,
         X_va=bundle.X_va, Y_va=bundle.Y_va,
@@ -158,16 +212,33 @@ def compute_run_artifacts(
     }
 
     # ---- block-aware diagnostics ---------------------------------------------
-    econ_labels = economic_block_labels(list(returns.columns))
-    block_econ = block_metrics(ea.S_pred_orig, ea.S_true_orig, econ_labels)
-    block_kv: dict[str, float] = dict(block_econ.as_flat_dict("econ"))
-    block_nested: dict[str, dict] = {"econ": block_econ.as_nested_dict()}
+    # Primary diagnostic: block decomposition on covariance-space matrices.
+    # Secondary diagnostic: same decomposition on log-cov-space matrices
+    # (residuals in the parametrisation the model is actually trained on).
+    # HRP labels are derived from the fold-training dendrogram and are computed
+    # for both orderings — the labels live in the original ticker order so they
+    # apply equally to alphabetical and quasi_diag runs.
+    L_pred_orig = np.stack([undo_permutation(l, bundle.perm) for l in ea.L_pred_calibrated])
+    L_true_orig = np.stack([undo_permutation(l, bundle.perm) for l in ea.L_true])
 
-    block_hrp: BlockMetricResult | None = None
-    if cfg.features.ordering == "quasi_diag":
-        block_hrp = _hrp_block_metrics(cfg, fold, returns, ea.S_pred_orig, ea.S_true_orig)
-        block_kv.update(block_hrp.as_flat_dict("hrp"))
-        block_nested["hrp"] = block_hrp.as_nested_dict()
+    econ_labels = economic_block_labels(list(returns.columns))
+    block_econ        = block_metrics(ea.S_pred_orig, ea.S_true_orig, econ_labels)
+    block_econ_logcov = block_metrics(L_pred_orig,    L_true_orig,    econ_labels)
+    block_kv: dict[str, float] = dict(block_econ.as_flat_dict("econ"))
+    block_kv.update(block_econ_logcov.as_flat_dict("econ_logcov"))
+    block_nested: dict[str, dict] = {
+        "econ":        block_econ.as_nested_dict(),
+        "econ_logcov": block_econ_logcov.as_nested_dict(),
+    }
+
+    if hrp_labels is None:
+        hrp_labels = _fit_hrp_labels(cfg, fold, returns)
+    block_hrp        = block_metrics(ea.S_pred_orig, ea.S_true_orig, hrp_labels)
+    block_hrp_logcov = block_metrics(L_pred_orig,    L_true_orig,    hrp_labels)
+    block_kv.update(block_hrp.as_flat_dict("hrp"))
+    block_kv.update(block_hrp_logcov.as_flat_dict("hrp_logcov"))
+    block_nested["hrp"]        = block_hrp.as_nested_dict()
+    block_nested["hrp_logcov"] = block_hrp_logcov.as_nested_dict()
 
     # ---- backtest + perf_table -----------------------------------------------
     bt: dict[str, BacktestResult] | None = None
@@ -200,7 +271,9 @@ def compute_run_artifacts(
         ea=ea,
         matrix_metrics=matrix_metrics,
         block_metrics_econ=block_econ,
+        block_metrics_econ_logcov=block_econ_logcov,
         block_metrics_hrp=block_hrp,
+        block_metrics_hrp_logcov=block_hrp_logcov,
         backtest=bt,
         perf_table=tbl,
         port_metrics=port_metrics,
@@ -209,16 +282,17 @@ def compute_run_artifacts(
     )
 
 
-def _hrp_block_metrics(
+def _fit_hrp_labels(
     cfg: "Run",
     fold: "Fold",
     returns: pd.DataFrame,
-    S_pred_orig: np.ndarray,
-    S_true_orig: np.ndarray,
-) -> BlockMetricResult:
-    """Cluster on the fold-training dendrogram and report block metrics under
-    HRP labels. Identical computation to the duplicated stretches it replaces.
-    Singleton-block guard is in :func:`block_metrics`."""
+) -> np.ndarray:
+    """Cluster on the fold-training dendrogram and return HRP cluster labels in
+    the original ticker order. Used for the ``_hrp`` and ``_hrp_logcov`` block
+    diagnostics. The returned labels are independent of
+    ``cfg.features.ordering`` — the dendrogram cuts the same training data
+    regardless of the feature-side permutation, so HRP-block metrics are
+    available for both the alphabetical and quasi_diag runs."""
     cov_stack_features = build_cov_stack(
         returns.values.astype(np.float64),
         cfg.features.cov_window,
@@ -226,7 +300,7 @@ def _hrp_block_metrics(
     )
     cov_dates_features = returns.index[cfg.features.cov_window - 1:]
     n_econ_groups = len(set(GROUPS.values()))
-    hrp_labels = fit_training_hrp_labels(
+    return fit_training_hrp_labels(
         cov_stack_features,
         cov_dates_features,
         train_end=fold.train_end,
@@ -234,15 +308,20 @@ def _hrp_block_metrics(
         linkage_method=cfg.features.cluster_linkage,
         distance=cfg.features.cluster_distance,
     )
-    return block_metrics(S_pred_orig, S_true_orig, hrp_labels)
 
 
 def _extract_port_metrics(tbl: pd.DataFrame) -> dict[str, float]:
     """Extract the canonical {strategy}_{metric} flat keys from a perf_table.
 
-    Matches the exact key set previously emitted by ``cli/run_one.py``: per-strategy
-    Sharpe for six strategies, ann_vol for four, maxDD for two. Keys missing from
-    ``tbl.index`` (e.g. an ablation that disables a strategy) get NaN.
+    Per-strategy Sharpe / ann_vol / maxDD / Sortino / CVaR95 / avg_turnover for
+    the four supported strategies (gmv, hrp, rp, oneN). Phase 5 of the
+    double-compute-kill refactor expanded this from Sharpe + ann_vol +
+    (gmv/hrp) maxDD to the full six-metric × four-strategy grid; the underlying
+    numbers were already computed by ``eval.backtest._perf_row`` but were
+    being dropped before they reached the registry.
+
+    Keys missing from ``tbl.index`` (e.g. an ablation that disables a
+    strategy) get NaN.
     """
     pm: dict[str, float] = {}
     pm.update({
@@ -257,9 +336,33 @@ def _extract_port_metrics(tbl: pd.DataFrame) -> dict[str, float]:
         f"{name}_maxDD": float(tbl.loc[name, "maxDD_pct"]) if name in tbl.index else float("nan")
         for name in _PORT_MAXDD_STRATS
     })
+    pm.update({
+        f"{name}_sortino": float(tbl.loc[name, "sortino"]) if name in tbl.index else float("nan")
+        for name in _PORT_SORTINO_STRATS
+    })
+    pm.update({
+        f"{name}_cvar95": float(tbl.loc[name, "CVaR95_pct"]) if name in tbl.index else float("nan")
+        for name in _PORT_CVAR_STRATS
+    })
+    pm.update({
+        f"{name}_turnover": float(tbl.loc[name, "avg_turnover"]) if name in tbl.index else float("nan")
+        for name in _PORT_TURNOVER_STRATS
+    })
     return pm
 
 
 def _empty_port_metrics() -> dict[str, float]:
-    """Backtest-failed / disabled fallback. Matches the run_one.py except branch."""
-    return {f"{n}_sharpe": float("nan") for n in _PORT_SHARPE_STRATS}
+    """Backtest-failed / disabled fallback. Matches the run_one.py except branch.
+
+    Mirrors the full key set produced by :func:`_extract_port_metrics` so
+    ``flat_kv`` always contains every registry column even when the backtest
+    is unavailable — keeps the registry parquet schema stable across runs.
+    """
+    pm: dict[str, float] = {}
+    pm.update({f"{n}_sharpe":   float("nan") for n in _PORT_SHARPE_STRATS})
+    pm.update({f"{n}_ann_vol":  float("nan") for n in _PORT_ANN_VOL_STRATS})
+    pm.update({f"{n}_maxDD":    float("nan") for n in _PORT_MAXDD_STRATS})
+    pm.update({f"{n}_sortino":  float("nan") for n in _PORT_SORTINO_STRATS})
+    pm.update({f"{n}_cvar95":   float("nan") for n in _PORT_CVAR_STRATS})
+    pm.update({f"{n}_turnover": float("nan") for n in _PORT_TURNOVER_STRATS})
+    return pm

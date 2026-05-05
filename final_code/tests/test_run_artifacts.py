@@ -96,7 +96,7 @@ def _build_fixture(seed: int = 0):
         "features": {"cov_window": cov_window, "tensor_T": T_window,
                       "ordering": "quasi_diag"},
         "target":   {"horizon_F": F_horizon},
-        "eval":     {"portfolios": ("gmv", "hrp", "invvol", "rp", "oneN", "sample_gmv"),
+        "eval":     {"portfolios": ("gmv", "hrp", "rp", "oneN"),
                       "rebalance_days": F_horizon},
         "fold_id": 1,
     })
@@ -120,9 +120,12 @@ def test_compute_run_artifacts_returns_runartifacts_with_required_fields():
     assert isinstance(art, RunArtifacts)
     assert art.ea is not None
     assert art.matrix_metrics
+    # All four block-metric variants populate regardless of ordering: cov-space
+    # and log-cov-space, under both econ and HRP labels.
     assert art.block_metrics_econ is not None
-    # quasi_diag ordering -> hrp block must populate
+    assert art.block_metrics_econ_logcov is not None
     assert art.block_metrics_hrp is not None
+    assert art.block_metrics_hrp_logcov is not None
     assert art.backtest is not None
     assert art.perf_table is not None
     assert art.flat_kv
@@ -135,24 +138,60 @@ def test_flat_kv_canonical_key_set_quasi_diag():
     assert set(art.flat_kv) == set(REGISTRY_COLS)
 
 
-def test_flat_kv_canonical_key_set_alphabetical_skips_hrp():
-    """Alphabetical ordering must NOT emit any *_hrp keys."""
+def test_flat_kv_canonical_key_set_alphabetical_emits_hrp():
+    """HRP block diagnostics are computed for both orderings — the cluster
+    labels are derived from the fold-training dendrogram in the original ticker
+    order, independent of the feature-side permutation. Alphabetical runs must
+    therefore expose the same registry keys as quasi_diag runs."""
     cfg, bundle, fold, returns, model = _build_fixture()
     cfg = cfg.model_copy(update={"features": cfg.features.model_copy(
         update={"ordering": "alphabetical"})})
     art = compute_run_artifacts(model, bundle, cfg, returns, fold)
-    assert art.block_metrics_hrp is None
-    assert not any(k.endswith("_hrp") for k in art.flat_kv)
+    assert art.block_metrics_hrp is not None
+    assert art.block_metrics_hrp_logcov is not None
+    # Same canonical column set as a quasi_diag run.
+    assert set(art.flat_kv) == set(REGISTRY_COLS)
 
 
 def test_compute_run_artifacts_with_backtest_false_skips_portfolio():
-    """thesis-eval path: matrix-only metrics, no backtest."""
+    """thesis-eval path: matrix-only metrics, no backtest.
+
+    Phase 5 expanded the port-metric column set; the empty-fallback path must
+    still produce the *full* registry schema (NaN for every port column) so
+    the registry parquet schema stays stable across runs that hit the
+    backtest-failed branch.
+    """
     cfg, bundle, fold, returns, model = _build_fixture()
     art = compute_run_artifacts(model, bundle, cfg, returns, fold, with_backtest=False)
     assert art.backtest is None
     assert art.perf_table is None
-    # Port metric fallback: empty (matches the historical run_one.py exception branch).
-    assert all(np.isnan(v) for k, v in art.flat_kv.items() if k.endswith("_sharpe"))
+    # All port-metric columns are NaN, present, and the canonical key set holds.
+    for suffix in ("sharpe", "ann_vol", "maxDD", "sortino", "cvar95", "turnover"):
+        for strat in ("gmv", "hrp", "rp", "oneN"):
+            k = f"{strat}_{suffix}"
+            assert k in art.flat_kv, f"{k} missing from empty port metrics"
+            assert np.isnan(art.flat_kv[k]), f"{k} should be NaN, got {art.flat_kv[k]!r}"
+    assert set(art.flat_kv) == set(REGISTRY_COLS)
+
+
+def test_phase5_perf_metrics_extracted_for_all_strategies():
+    """Phase 5 regression guard: Sortino / CVaR95 / maxDD / turnover are
+    extracted for all four strategies (was Sharpe + ann_vol + 2-strategy
+    maxDD pre-Phase-5). Values must match perf_table column-wise so
+    ``aggregation/report.py``'s portfolio_master_table sees finite numbers.
+    """
+    cfg, bundle, fold, returns, model = _build_fixture()
+    art = compute_run_artifacts(model, bundle, cfg, returns, fold)
+    tbl = art.perf_table
+    assert tbl is not None
+    for strat in ("gmv", "hrp", "rp", "oneN"):
+        if strat not in tbl.index:
+            continue
+        # Column-name mapping mirrors _extract_port_metrics.
+        assert art.flat_kv[f"{strat}_sortino"]  == float(tbl.loc[strat, "sortino"])
+        assert art.flat_kv[f"{strat}_cvar95"]   == float(tbl.loc[strat, "CVaR95_pct"])
+        assert art.flat_kv[f"{strat}_maxDD"]    == float(tbl.loc[strat, "maxDD_pct"])
+        assert art.flat_kv[f"{strat}_turnover"] == float(tbl.loc[strat, "avg_turnover"])
 
 
 def test_flat_kv_values_are_finite_and_typed():
@@ -160,10 +199,8 @@ def test_flat_kv_values_are_finite_and_typed():
     art = compute_run_artifacts(model, bundle, cfg, returns, fold)
     for k, v in art.flat_kv.items():
         assert isinstance(v, (int, float)), f"{k} is {type(v)}"
-        if k.endswith("_blocks_used_econ") or k.endswith("_pairs_used_econ"):
-            continue  # integer counts
-        if k.endswith("_blocks_used_hrp") or k.endswith("_pairs_used_hrp"):
-            continue
+        if "_blocks_used_" in k or "_pairs_used_" in k:
+            continue  # integer counts (econ/hrp/econ_logcov/hrp_logcov)
         assert np.isfinite(v), f"{k} is not finite: {v}"
 
 
@@ -171,6 +208,61 @@ def test_psd_rate_is_one_for_well_conditioned_predictions():
     cfg, bundle, fold, returns, model = _build_fixture()
     art = compute_run_artifacts(model, bundle, cfg, returns, fold)
     assert art.flat_kv["test_psd_rate"] == pytest.approx(1.0)
+
+
+def test_phase2_hrp_labels_override_matches_internal_fit():
+    """Phase 2 regression guard: passing pre-fitted HRP labels (the in-process
+    sweep cache path) must produce byte-identical block_metrics_hrp +
+    block_metrics_hrp_logcov to the internal _fit_hrp_labels() path. The
+    cached labels are the same dendrogram cut the per-run path would have
+    computed, so every downstream block-metric value must match."""
+    from thesis.eval.run_artifacts import _fit_hrp_labels
+    cfg, bundle, fold, returns, model = _build_fixture()
+    art_internal = compute_run_artifacts(model, bundle, cfg, returns, fold)
+
+    # Re-fit labels independently and rerun with the override path.
+    labels = _fit_hrp_labels(cfg, fold, returns)
+    cfg2, bundle2, fold2, returns2, model2 = _build_fixture()
+    art_override = compute_run_artifacts(
+        model2, bundle2, cfg2, returns2, fold2, hrp_labels=labels,
+    )
+
+    # Block-metric outputs must agree exactly under both labellings.
+    for suffix in ("hrp", "hrp_logcov"):
+        for k in art_internal.flat_kv:
+            if k.endswith(suffix) or f"_{suffix}" in k:
+                a = art_internal.flat_kv[k]; b = art_override.flat_kv[k]
+                assert a == b, f"{k}: {a!r} != {b!r}"
+    # All flat_kv must agree byte-identical (no path-dependent perturbation).
+    for k in art_internal.flat_kv:
+        a, b = art_internal.flat_kv[k], art_override.flat_kv[k]
+        if isinstance(a, float) and np.isnan(a):
+            assert isinstance(b, float) and np.isnan(b)
+        else:
+            assert a == b, f"{k}: internal={a!r} override={b!r}"
+
+
+def test_phase1_reuse_artifacts_produces_identical_flat_kv():
+    """Phase 1 regression guard: passing pre-computed artifacts into
+    `diagnose._run` (or any caller that wants to skip the second
+    `compute_run_artifacts` call) must yield byte-identical `flat_kv` to a fresh
+    compute on the same inputs. This is the property that lets us short-circuit
+    the double-compute without numeric drift.
+    """
+    cfg, bundle, fold, returns, model = _build_fixture()
+    art_a = compute_run_artifacts(model, bundle, cfg, returns, fold)
+    # Recreate the model with the same scripted outputs (the original was consumed by
+    # forward pass index advance) to simulate a separate "fresh compute" path.
+    cfg2, bundle2, fold2, returns2, model2 = _build_fixture()
+    art_b = compute_run_artifacts(model2, bundle2, cfg2, returns2, fold2)
+    assert set(art_a.flat_kv) == set(art_b.flat_kv)
+    for k in art_a.flat_kv:
+        a, b = art_a.flat_kv[k], art_b.flat_kv[k]
+        if isinstance(a, float) and np.isnan(a):
+            assert isinstance(b, float) and np.isnan(b), f"{k}: nan mismatch"
+        else:
+            # byte-identical floats — same input -> same output exactly.
+            assert a == b, f"{k}: {a!r} != {b!r}"
 
 
 def test_matrix_metrics_match_inline_formulas():

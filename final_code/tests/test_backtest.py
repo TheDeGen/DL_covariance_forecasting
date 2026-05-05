@@ -23,12 +23,11 @@ def test_first_day_cost_symmetric_across_strategies():
     S_samp = _synthetic_cov_stack(n_samples, N)
     fwd = np.zeros((n_samples, F, N))                 # zero returns -> only cost appears
     dates = pd.bdate_range("2020-01-01", periods=n_samples)
-    ret_dates = pd.bdate_range("2020-01-01", periods=n_samples * F)
     res = run_backtest(
         S_pred_test=S_pred, S_sample_test=S_samp,
         test_sample_dates=dates, test_forward_returns=fwd,
         rebalance_days=F,
-        strategies=("oneN", "gmv", "invvol"),
+        strategies=("oneN", "gmv", "hrp", "rp"),
         w_cap=0.15, tc_bps=10.0,
     )
     # 1/N should have paid a positive cost on day 1 (moving from cash to 1/N)
@@ -42,7 +41,6 @@ def test_weights_sum_to_one_and_capped():
     S_samp = _synthetic_cov_stack(n_samples, N)
     fwd = np.zeros((n_samples, F, N))
     dates = pd.bdate_range("2020-01-01", periods=n_samples)
-    ret_dates = pd.bdate_range("2020-01-01", periods=n_samples * F)
     res = run_backtest(
         S_pred_test=S_pred, S_sample_test=S_samp,
         test_sample_dates=dates, test_forward_returns=fwd,

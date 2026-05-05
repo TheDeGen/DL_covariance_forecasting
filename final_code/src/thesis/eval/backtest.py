@@ -61,7 +61,7 @@ def run_backtest(
                                           # (n_samples_test * F,) flat dates aligned with forward returns;
                                           # optional — a RangeIndex is used when omitted
     rebalance_days: int = 20,
-    strategies: tuple[str, ...] = ("gmv", "hrp", "invvol", "rp", "oneN", "sample_gmv"),
+    strategies: tuple[str, ...] = ("gmv", "hrp", "rp", "oneN"),
     w_cap: float = 0.15,
     tc_bps: float = 10.0,
 ) -> dict[str, BacktestResult]:

@@ -1,10 +1,10 @@
-"""Wired-stats smoke: Friedman-Nemenyi + Diebold-Mariano in autoresearch.report."""
+"""Wired-stats smoke: Friedman-Nemenyi + Diebold-Mariano in aggregation.report."""
 from __future__ import annotations
 
 import numpy as np
 import pandas as pd
 
-from thesis.autoresearch.report import dm_pairwise_table, friedman_nemenyi_table
+from thesis.aggregation.report import dm_pairwise_table, friedman_nemenyi_table
 from thesis.eval.stats import diebold_mariano
 
 

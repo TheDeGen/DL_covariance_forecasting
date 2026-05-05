@@ -16,7 +16,7 @@ from __future__ import annotations
 
 import itertools
 from collections.abc import Sequence
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 
 import numpy as np
 
@@ -33,15 +33,45 @@ class BlockMetricResult:
     n_within_blocks_used: int
     n_between_pairs_used: int
 
+    @property
+    def L_D_rmse(self) -> float:
+        """Human-readable RMSE companion of the diagonal MSE (sqrt of L_D)."""
+        return float(np.sqrt(self.L_D))
+
+    @property
+    def L_W_rmse(self) -> float:
+        """Human-readable RMSE companion of the within-block MSE."""
+        return float(np.sqrt(self.L_W))
+
+    @property
+    def L_B_rmse(self) -> float:
+        """Human-readable RMSE companion of the between-block MSE."""
+        return float(np.sqrt(self.L_B))
+
+    @property
+    def L_block_rmse(self) -> float:
+        """Human-readable RMSE companion of the aggregate block loss."""
+        return float(np.sqrt(self.L_block))
+
     def as_flat_dict(self, suffix: str) -> dict[str, float]:
-        """Map to flat registry keys with the given block-source suffix (``econ`` or ``hrp``)."""
+        """Map to flat registry keys with the given block-source suffix
+        (``econ``, ``hrp``, ``econ_logcov``, ``hrp_logcov``).
+
+        Surfaces both MSE (``test_block_*_mse_{suffix}``) and the RMSE companion
+        (``test_block_*_rmse_{suffix}``) so thesis tables can quote whichever is
+        more readable. RMSE is the square root of the corresponding MSE.
+        """
         return {
-            f"test_block_diag_mse_{suffix}":           float(self.L_D),
-            f"test_block_within_mse_{suffix}":         float(self.L_W),
-            f"test_block_between_mse_{suffix}":        float(self.L_B),
-            f"test_block_loss_{suffix}":               float(self.L_block),
-            f"test_block_within_blocks_used_{suffix}": int(self.n_within_blocks_used),
-            f"test_block_between_pairs_used_{suffix}": int(self.n_between_pairs_used),
+            f"test_block_diag_mse_{suffix}":            float(self.L_D),
+            f"test_block_within_mse_{suffix}":          float(self.L_W),
+            f"test_block_between_mse_{suffix}":         float(self.L_B),
+            f"test_block_loss_{suffix}":                float(self.L_block),
+            f"test_block_diag_rmse_{suffix}":           self.L_D_rmse,
+            f"test_block_within_rmse_{suffix}":         self.L_W_rmse,
+            f"test_block_between_rmse_{suffix}":        self.L_B_rmse,
+            f"test_block_loss_rmse_{suffix}":           self.L_block_rmse,
+            f"test_block_within_blocks_used_{suffix}":  int(self.n_within_blocks_used),
+            f"test_block_between_pairs_used_{suffix}":  int(self.n_between_pairs_used),
         }
 
     def as_nested_dict(self) -> dict[str, float | int]:
@@ -51,6 +81,10 @@ class BlockMetricResult:
             "test_block_within_mse":         self.L_W,
             "test_block_between_mse":        self.L_B,
             "test_block_loss":               self.L_block,
+            "test_block_diag_rmse":          self.L_D_rmse,
+            "test_block_within_rmse":        self.L_W_rmse,
+            "test_block_between_rmse":       self.L_B_rmse,
+            "test_block_loss_rmse":          self.L_block_rmse,
             "test_block_within_blocks_used": self.n_within_blocks_used,
             "test_block_between_pairs_used": self.n_between_pairs_used,
         }.items()}

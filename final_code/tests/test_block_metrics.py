@@ -124,8 +124,53 @@ def test_as_flat_dict_keys():
         "test_block_within_mse_econ",
         "test_block_between_mse_econ",
         "test_block_loss_econ",
+        "test_block_diag_rmse_econ",
+        "test_block_within_rmse_econ",
+        "test_block_between_rmse_econ",
+        "test_block_loss_rmse_econ",
         "test_block_within_blocks_used_econ",
         "test_block_between_pairs_used_econ",
     }
     flat_hrp = res.as_flat_dict("hrp")
     assert all(k.endswith("_hrp") for k in flat_hrp)
+
+
+def test_block_metrics_rmse_is_sqrt_of_mse():
+    """Each `*_rmse_*` key in the flat dict must equal sqrt of the corresponding
+    `*_mse_*` key, so thesis tables can quote either without re-deriving."""
+    S_pred, S_true = _toy_4x4_pair()
+    res = block_metrics(S_pred, S_true, ["A", "A", "B", "B"])
+    flat = res.as_flat_dict("econ")
+    pairs = [
+        ("test_block_diag_mse_econ",    "test_block_diag_rmse_econ"),
+        ("test_block_within_mse_econ",  "test_block_within_rmse_econ"),
+        ("test_block_between_mse_econ", "test_block_between_rmse_econ"),
+        ("test_block_loss_econ",        "test_block_loss_rmse_econ"),
+    ]
+    for mse_key, rmse_key in pairs:
+        assert flat[rmse_key] == pytest.approx(np.sqrt(flat[mse_key]))
+
+
+def test_block_metrics_rmse_properties_match_flat_dict():
+    """`L_*_rmse` properties on the result object track the flat-dict outputs."""
+    S_pred, S_true = _toy_4x4_pair()
+    res = block_metrics(S_pred, S_true, ["A", "A", "B", "B"])
+    assert res.L_D_rmse == pytest.approx(np.sqrt(res.L_D))
+    assert res.L_W_rmse == pytest.approx(np.sqrt(res.L_W))
+    assert res.L_B_rmse == pytest.approx(np.sqrt(res.L_B))
+    assert res.L_block_rmse == pytest.approx(np.sqrt(res.L_block))
+
+
+def test_block_metrics_logcov_suffix_routes_through_as_flat_dict():
+    """The flat-dict suffix is opaque to ``block_metrics`` itself: the same
+    function powers cov-space (`econ`) and log-cov-space (`econ_logcov`)
+    diagnostics, so a `_logcov` suffix produces a parallel set of keys."""
+    S_pred, S_true = _toy_4x4_pair()
+    res = block_metrics(S_pred, S_true, ["A", "A", "B", "B"])
+    flat_logcov = res.as_flat_dict("econ_logcov")
+    assert "test_block_diag_mse_econ_logcov" in flat_logcov
+    assert "test_block_loss_rmse_econ_logcov" in flat_logcov
+    # MSE/RMSE relationship preserved under the alternate suffix.
+    assert flat_logcov["test_block_loss_rmse_econ_logcov"] == pytest.approx(
+        np.sqrt(flat_logcov["test_block_loss_econ_logcov"])
+    )

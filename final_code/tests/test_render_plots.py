@@ -27,7 +27,7 @@ def _seed_runs(tmp_path, n_runs: int = 3, T: int = 60, seed: int = 0):
         rdir.mkdir(parents=True)
         # daily_returns
         cols = {strat: rng.normal(0, 0.005, size=T)
-                for strat in ("gmv", "hrp", "invvol", "rp", "oneN", "sample_gmv")}
+                for strat in ("gmv", "hrp", "rp", "oneN")}
         dr = pd.DataFrame(cols, index=pd.bdate_range("2020-01-01", periods=T))
         dr.to_parquet(rdir / "daily_returns.parquet")
         # samples

@@ -1,27 +1,24 @@
-"""Per-run diagnostic plots.
+"""Per-run diagnostic plot primitives.
 
 Every plot function is pure: takes arrays + an output path. Designed so CI /
-autoresearch can call them without touching the training pipeline. All figures
+aggregation can call them without touching the training pipeline. All figures
 saved as PNG for fast inspection.
 
-The :data:`REGISTRY` near the bottom of the module is the consolidation
-entry point: it maps each plot's filename key to a thin wrapper that pulls the
-right arrays from a :class:`RunArtifacts` + :class:`PlotContext`. Diagnose CLI
-loops over it instead of importing 18 plot symbols and hand-wiring each call.
+A previous version of this module wrapped each primitive in a registry that
+``cli/diagnose.py`` looped over. The thesis only references a handful of the
+~18 emitted PNGs, so the registry was deleted (Phase 4 of the
+double-compute-kill refactor); ``cli/diagnose.py`` now invokes a curated
+six-plot list directly. The primitives themselves are kept verbatim — they
+are still useful for ad-hoc exploration and for sweep-level reuse from
+``aggregation/report.py`` (notably :func:`plot_correlation_heatmap`).
 """
 from __future__ import annotations
 
-from collections.abc import Callable
-from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING
 
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
-
-if TYPE_CHECKING:
-    from thesis.eval.run_artifacts import RunArtifacts
 
 
 def _save(fig: plt.Figure, path: Path) -> None:
@@ -255,209 +252,3 @@ def plot_block_diagonality(C_raw: np.ndarray, C_qd: np.ndarray, out: Path) -> No
     _save(fig, out)
 
 
-# --- registry --------------------------------------------------------------
-#
-# REGISTRY is the single dispatch table consumed by `cli/diagnose.py`. Each
-# entry's render function takes the canonical (artifacts, ctx, diag_dir) triple
-# and is responsible for emitting one or more PNG files into diag_dir. Skipping
-# is local: a renderer that needs data the context does not have (e.g. no
-# training history) returns silently. Adding a new plot is one append here, not
-# a two-file edit.
-
-
-@dataclass
-class PlotContext:
-    """Per-run inputs that are not in :class:`RunArtifacts` but the plotting
-    layer needs (tickers, inverse permutation, training-window correlation
-    heatmaps, group colours, transaction-cost setting)."""
-
-    tickers: list[str]
-    inv_perm: np.ndarray
-    history: dict | None
-    train_corr_raw: np.ndarray | None
-    train_corr_qd: np.ndarray | None
-    qd_tickers: list[str]
-    groups: dict[str, str]
-    group_colors: dict[str, str]
-    tc_bps: float
-    sample_dates_te: pd.DatetimeIndex
-
-
-PlotFn = Callable[["RunArtifacts", PlotContext, Path], None]
-
-
-def _render_loss_curves(art, ctx, diag_dir):
-    if not ctx.history:
-        return
-    train = ctx.history.get("train_loss", [])
-    val   = ctx.history.get("val_loss",   [])
-    if not train or not val:
-        return
-    plot_loss_curves(train, val, diag_dir / "loss_curves")
-
-
-def _render_pred_target_scatter(art, ctx, diag_dir):
-    plot_pred_target_scatter(art.ea.L_pred_calibrated, art.ea.L_true,
-                              diag_dir / "pred_target_scatter")
-
-
-def _render_residual_histograms(art, ctx, diag_dir):
-    plot_residual_histograms(art.ea.L_pred_calibrated, art.ea.L_true,
-                              diag_dir / "residual_histograms")
-
-
-def _render_per_asset_rmse(art, ctx, diag_dir):
-    df = plot_per_asset_rmse(art.ea.L_pred_calibrated, art.ea.L_true,
-                              ctx.tickers, ctx.inv_perm,
-                              diag_dir / "per_asset_rmse")
-    df.to_csv(diag_dir / "per_asset_diag_rmse.csv", index=False)
-
-
-def _render_eigenvalue_spectrum(art, ctx, diag_dir):
-    plot_eigenvalue_spectrum(art.ea.S_pred_orig, art.ea.S_true_orig,
-                              diag_dir / "eigenvalue_spectrum")
-
-
-def _render_leading_eig_series(art, ctx, diag_dir):
-    plot_leading_eig_series(art.ea.S_pred_orig, art.ea.S_true_orig,
-                             ctx.sample_dates_te, diag_dir / "leading_eig_series")
-
-
-def _render_cond_number_hist(art, ctx, diag_dir):
-    plot_cond_number_hist(art.ea.S_pred_orig, diag_dir / "cond_number_hist")
-
-
-def _render_matrix_heatmap_pair(art, ctx, diag_dir):
-    plot_matrix_heatmap_pair(art.ea.S_pred_orig, art.ea.S_true_orig,
-                              diag_dir / "matrix_heatmap_pair")
-
-
-def _render_correlation_heatmap_alphabetical(art, ctx, diag_dir):
-    if ctx.train_corr_raw is None:
-        return
-    plot_correlation_heatmap(ctx.train_corr_raw, ctx.tickers,
-                              "training avg correlation (alphabetical)",
-                              diag_dir / "corr_train_alphabetical")
-
-
-def _render_correlation_heatmap_quasidiag(art, ctx, diag_dir):
-    if ctx.train_corr_qd is None:
-        return
-    plot_correlation_heatmap(ctx.train_corr_qd, ctx.qd_tickers,
-                              "training avg correlation (quasi-diag)",
-                              diag_dir / "corr_train_quasidiag")
-
-
-def _render_block_diagonality(art, ctx, diag_dir):
-    if ctx.train_corr_raw is None or ctx.train_corr_qd is None:
-        return
-    plot_block_diagonality(ctx.train_corr_raw, ctx.train_corr_qd,
-                            diag_dir / "block_diagonality")
-
-
-def _render_equity_curves(art, ctx, diag_dir):
-    if art.backtest is None:
-        return
-    rets = {k: r.daily_returns for k, r in art.backtest.items()}
-    plot_equity_curves(rets, diag_dir / "equity_curves", tc_bps=ctx.tc_bps)
-
-
-def _render_drawdown(art, ctx, diag_dir):
-    if art.backtest is None:
-        return
-    rets = {k: r.daily_returns for k, r in art.backtest.items()}
-    plot_drawdown(rets, diag_dir / "drawdown")
-
-
-def _render_rolling_sharpe(art, ctx, diag_dir):
-    if art.backtest is None:
-        return
-    rets = {k: r.daily_returns for k, r in art.backtest.items()}
-    plot_rolling_sharpe(rets, 252, diag_dir / "rolling_sharpe_252d")
-
-
-def _render_turnover_boxplot(art, ctx, diag_dir):
-    if art.backtest is None:
-        return
-    tov = {k: r.turnover for k, r in art.backtest.items()}
-    plot_turnover_boxplot(tov, diag_dir / "turnover_boxplot")
-
-
-def _render_turnover_timeseries(art, ctx, diag_dir):
-    if art.backtest is None:
-        return
-    tov = {k: r.turnover for k, r in art.backtest.items()}
-    plot_turnover_timeseries(tov, diag_dir / "turnover_timeseries")
-
-
-def _render_sharpe_bars(art, ctx, diag_dir):
-    if art.perf_table is None:
-        return
-    plot_sharpe_bars(art.perf_table, diag_dir / "sharpe_bars")
-
-
-def _render_weights_stacked(art, ctx, diag_dir):
-    """Stacked-area weight composition for {gmv, sample_gmv, hrp}."""
-    if art.backtest is None:
-        return
-    for name in ("gmv", "sample_gmv", "hrp"):
-        res = art.backtest.get(name)
-        if res is None:
-            continue
-        plot_weight_stacked_area(
-            res.weights, ctx.tickers, ctx.groups, ctx.group_colors,
-            title=f"{name} weight composition",
-            out=diag_dir / f"weights_stacked_{name}",
-        )
-
-
-def _render_weights_heatmap(art, ctx, diag_dir):
-    """Per-strategy weight heatmap for {gmv, sample_gmv, hrp}."""
-    if art.backtest is None:
-        return
-    for name in ("gmv", "sample_gmv", "hrp"):
-        res = art.backtest.get(name)
-        if res is None:
-            continue
-        plot_weight_heatmap_over_time(
-            res.weights, ctx.tickers, name,
-            out=diag_dir / f"weights_heatmap_{name}",
-        )
-
-
-REGISTRY: dict[str, PlotFn] = {
-    "loss_curves":                       _render_loss_curves,
-    "pred_target_scatter":               _render_pred_target_scatter,
-    "residual_histograms":               _render_residual_histograms,
-    "per_asset_rmse":                    _render_per_asset_rmse,
-    "eigenvalue_spectrum":               _render_eigenvalue_spectrum,
-    "leading_eig_series":                _render_leading_eig_series,
-    "cond_number_hist":                  _render_cond_number_hist,
-    "matrix_heatmap_pair":               _render_matrix_heatmap_pair,
-    "corr_train_alphabetical":           _render_correlation_heatmap_alphabetical,
-    "corr_train_quasidiag":              _render_correlation_heatmap_quasidiag,
-    "block_diagonality":                 _render_block_diagonality,
-    "equity_curves":                     _render_equity_curves,
-    "drawdown":                          _render_drawdown,
-    "rolling_sharpe_252d":               _render_rolling_sharpe,
-    "turnover_boxplot":                  _render_turnover_boxplot,
-    "turnover_timeseries":               _render_turnover_timeseries,
-    "sharpe_bars":                       _render_sharpe_bars,
-    "weights_stacked":                   _render_weights_stacked,
-    "weights_heatmap":                   _render_weights_heatmap,
-}
-
-
-def render_all(art: "RunArtifacts", ctx: PlotContext, diag_dir: Path) -> list[str]:
-    """Iterate :data:`REGISTRY` and render every applicable plot. Returns the
-    list of registry keys that produced output (some renderers no-op when their
-    inputs are absent — e.g. no training history)."""
-    diag_dir.mkdir(parents=True, exist_ok=True)
-    rendered: list[str] = []
-    for name, fn in REGISTRY.items():
-        before = set(diag_dir.iterdir())
-        fn(art, ctx, diag_dir)
-        after = set(diag_dir.iterdir())
-        if after - before:
-            rendered.append(name)
-    return rendered

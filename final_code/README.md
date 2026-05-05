@@ -29,18 +29,20 @@ thesis-run       --cfg final_code/configs/base.yaml --fold 6 --seed 0
 thesis-eval      --run-id <printed_id>
 thesis-backtest  --run-id <printed_id> --tc-bps 10
 
-# full per-run diagnostics folder (~60 files) — auto-run by thesis-run;
-# invoke standalone to refresh or change tc_bps
-thesis-diagnose  --run-id <printed_id> [--tc-bps 25]
+# per-run diagnostics + curated six-plot debug set; invoke standalone to refresh or
+# change tc_bps. Sweep does NOT call this — it writes the parquet/json bundle only.
+thesis-diagnose  --run-id <printed_id> [--tc-bps 25] [--no-plots]
 
 # build feature cache for a fold (idempotent)
 thesis-build-features --cfg final_code/configs/base.yaml --fold 6
 
-# mini-sweep (subset of grid)
+# mini-sweep (subset of grid). Default: in-process driver with per-fold HRP cache
+# and fold-parallel multiprocessing. Pass --out-of-process for the legacy subprocess
+# shape. --workers N controls fold-parallel pool size (default min(11, cpu//2)).
 thesis-sweep --grid final_code/configs/primary_grid.yaml --folds 6 --seeds 0-1
 
 # full primary grid (Sec 3.5.5: 18 configs × 11 folds × 5 seeds ≈ 990 runs)
-thesis-sweep --grid final_code/configs/primary_grid.yaml
+thesis-sweep --grid final_code/configs/primary_grid.yaml --workers 8
 
 # ablation on top of the best primary run
 thesis-sweep-ablation --grid final_code/configs/ablation.yaml --base-run <id>
@@ -51,8 +53,12 @@ thesis-report --out writing/figures/
 
 ## Per-run diagnostics folder
 
-Every `thesis-run` writes `runs/{run_id}/diagnostics/` (60+ files) so you never
-need to re-train to investigate a run.
+Every `thesis-run` writes `runs/{run_id}/diagnostics/` so you never need to
+re-train to investigate a run. Standalone `thesis-diagnose` is now the *only*
+place per-run PNGs emit — sweep mode (`thesis-sweep`) writes the parquet
+bundle (artifacts) + `metrics.json` and skips per-run plots entirely. The plot
+set is curated (six PNGs, Phase 4 refactor): the legacy eighteen-entry plot
+registry has been removed.
 
 **Tables (CSV + TXT):**
 * `summary.txt` — one-screen human summary (config + matrix metrics + perf table)
@@ -89,35 +95,29 @@ which measures correlation mass near the diagonal rather than forecast error.
 (`thesis.eval.predictions.compute_eval_arrays`); the three outputs are now directly
 comparable for the same run.
 
-**Plots (PNG, 20+ figures):**
+**Plots (PNG, curated six — emitted by `thesis-diagnose` only):**
 * `loss_curves` — training curve with best-epoch marker
 * `pred_target_scatter` — diagonal + off-diagonal R² and correlation
-* `residual_histograms` — log-cov residuals
-* `per_asset_rmse` — bar chart of diagonal prediction RMSE per ETF
 * `eigenvalue_spectrum` — predicted vs realised mean spectrum
-* `leading_eig_series` — λ₁ over test period
-* `cond_number_hist` — condition-number distribution
-* `matrix_heatmap_pair` — realised / predicted / diff for one test sample
-* `corr_train_alphabetical` + `corr_train_quasidiag` — training-set correlation heatmaps
-* `block_diagonality` — |corr| mass in diagonal bands, alphabetical vs quasi-diag
-* `equity_curves` + `drawdown` — all strategies
-* `rolling_sharpe_252d`
 * `sharpe_bars` — ranked Sharpes per strategy
-* `turnover_boxplot` + `turnover_timeseries`
-* `weights_stacked_{gmv,hrp,sample_gmv}` — group-coloured composition
-* `weights_heatmap_{gmv,hrp,sample_gmv}` — per-asset weight evolution
+* `equity_curves` — cumulative wealth, all strategies
+* `weights_heatmap_gmv` — per-asset GMV weight evolution
 
-## Autoresearch loop
+The remaining helpers in `thesis.eval.plots` (residual histograms, leading-eig
+series, drawdown, rolling Sharpe, turnover, weight stacked-area, correlation
+heatmaps, etc.) are kept available for ad-hoc reuse but are no longer wired
+into the default diagnose emit.
 
-### Option A — built-in `thesis-sweep` (grid + Optuna inner)
+## Aggregation loop
 
 The canonical research workflow is the built-in sweep. Inner hyperparameter search
-is wired inside `autoresearch/sweep.py`; the outer driver expands the YAML grid and
+is wired inside `aggregation/sweep.py`; the outer driver expands the YAML grid and
 fans out to (fold × seed):
 
 ```bash
 # Full primary grid (Sec 3.5.5): 18 configs × 11 folds × 5 seeds ≈ 990 runs.
-# Each run writes runs/{run_id}/diagnostics/ + registry row.
+# Each run writes registry row + artifacts/*.parquet bundle. No per-run PNGs in
+# sweep mode (use thesis-diagnose for any run you want to inspect).
 thesis-sweep --grid final_code/configs/primary_grid.yaml \
              --folds 1-11 --seeds 0-4
 
@@ -129,43 +129,12 @@ thesis-report --out writing/figures/
 ```
 
 The registry lives at `final_code/runs/registry.parquet` — one row per completed run,
-appended under `fcntl.flock` for crash-safe parallel workers.
-
-### Option B — `/autoresearch` plugin (goal-directed iteration)
-
-The recently installed `autoresearch` plugin drives a higher-level goal/metric loop.
-Useful when you want the agent to pick its own next experiment instead of running
-a predeclared grid. Invoke with `/autoresearch` at the Claude Code prompt:
-
-```
-/autoresearch
-  Goal:       minimise test_frob_cov on fold 6 (forecast accuracy = primary metric per Sec 1.3)
-  Metric:     test_frob_cov from runs/{run_id}/metrics.json
-  Direction:  lower-is-better
-  Verify:     thesis-run --cfg <cfg> --fold 6 --seed 0 --epochs 30 then parse metrics.json
-  Iterations: 20
-```
-
-Secondary check (economic value, Sec 4.3) after the primary is settled:
-
-```
-/autoresearch
-  Goal:       minimise realised variance of GMV portfolio vs 1/N, fold 6 (Sec 1.3 economic value)
-  Metric:     gmv ann_vol_pct from runs/{run_id}/diagnostics/perf_table_tc10bps.csv
-  Direction:  lower-is-better
-  Verify:     thesis-run --cfg <cfg> --fold 6 --seed 0
-  Iterations: 20
-```
-
-Other plugin modes you may find useful:
-
-| Command                          | What it does                                                       |
-|----------------------------------|--------------------------------------------------------------------|
-| `/autoresearch:plan`             | Interactive wizard — turns a goal into Scope/Metric/Direction/Verify |
-| `/autoresearch:scenario`         | Explore edge cases (e.g. unusual regimes, alternative universes)     |
-| `/autoresearch:fix`              | One-fix-at-a-time loop, auto-reverts regressions                   |
-| `/autoresearch:debug`            | Scientific-method bug-hunting loop                                 |
-| `/autoresearch:reason`           | Adversarial generate/critique/synthesize rounds                    |
+appended under `fcntl.flock` for crash-safe parallel workers. New per-strategy
+columns include `{strat}_sortino`, `{strat}_cvar95`, `{strat}_maxDD`, and
+`{strat}_turnover` for each of the four backtest strategies. The HRP dendrogram
+labels are fit once per fold and cached across (cfg, seed) tuples within that
+fold (HRP labels depend only on training data, so the per-(cfg,seed) refit was
+redundant work).
 
 ### Typical research cycle
 
@@ -176,14 +145,15 @@ for f in 5 6 7; do
 done
 
 # 2. run the primary grid on the best fold first to spot-check behaviour
+#    (default: in-process driver with HRP-cache + fold-parallel multiprocessing)
 thesis-sweep --grid configs/primary_grid.yaml --folds 6 --seeds 0-1
 
-# 3. full production sweep (laptop: hours; A100: ~8h)
-thesis-sweep --grid configs/primary_grid.yaml
+# 3. full production sweep — fold-parallel via --workers N
+thesis-sweep --grid configs/primary_grid.yaml --workers 8
 
 # 4. ablation on best primary
 thesis-sweep-ablation --grid configs/ablation.yaml \
-     --base-run $(python -c "from thesis.autoresearch.registry import load_registry; \
+     --base-run $(python -c "from thesis.aggregation.registry import load_registry; \
          print(load_registry().sort_values('val_frob2_logcov').iloc[0]['run_id'])")
 
 # 5. render tables + figures for Section 4 of the thesis
@@ -191,8 +161,19 @@ thesis-sweep-ablation --grid configs/ablation.yaml \
 thesis-report --out writing/figures/ --metric test_frob_cov    # primary
 thesis-report --out writing/figures/ --metric test_qlike       # primary alt
 thesis-report --out writing/figures/ --metric gmv_sharpe       # secondary (Sharpe)
-thesis-report --out writing/figures/ --metric sample_gmv_sharpe # differential control
+thesis-report --out writing/figures/ --metric rp_sharpe        # secondary (Sharpe, RP)
+
+# 6. per-sample DM mode (true Politis-Romano stationary bootstrap for Romano-Wolf
+#    when each run's samples.parquet is present; falls back to a Holm-stepdown
+#    shim on the per-fold means otherwise).
+thesis-report --out writing/figures/ --per-sample-dm
 ```
+
+`thesis-report` also emits, by default, the new aggregate diagnostics:
+`block_metrics_table.csv` (per-cfg_hash mean/std/count of `test_block_*`
+columns), `portfolio_master_table.csv` (joins MCS membership and DSR p-values
+when those flags are on), `dendrogram_fold{N}.pdf`, and the alphabetical-vs-HRP
+`quasidiag_heatmap_fold{N}.pdf` pair (representative fold, defaults to 6).
 
 ### Where to look when a run surprises you
 
@@ -204,11 +185,13 @@ final_code/runs/<run_id>/
 ├── eval_matrix.json         # from thesis-eval
 ├── backtest_tc10bps.csv     # from thesis-backtest
 ├── backtest_tc10bps.parquet # daily returns per strategy
-└── diagnostics/             # ← start here when triaging
+└── diagnostics/             # ← start here when triaging (thesis-diagnose)
     ├── summary.txt
     ├── matrix_metrics.json
     ├── perf_table_tc10bps.{csv,txt}
-    ├── *.png                # 20+ figures
+    ├── *.png                # curated 6 figures (loss_curves,
+    │                        # pred_target_scatter, eigenvalue_spectrum,
+    │                        # sharpe_bars, equity_curves, weights_heatmap_gmv)
     └── *.csv                # per-strategy weights + turnover
 ```
 
@@ -226,10 +209,10 @@ final_code/runs/<run_id>/
 | Matrix metrics + portfolios          | `thesis.eval.*`                          |
 | Statistical tests                    | `thesis.eval.stats`                      |
 | Classical benchmarks                 | `thesis.benchmarks.*`                    |
-| Autoresearch loop                    | `thesis.autoresearch.*`                  |
+| Aggregation loop                     | `thesis.aggregation.*`                   |
 | CLI entrypoints                      | `thesis.cli.*`                           |
 
-### Autoresearch loop
+### Aggregation loop
 
 * **Outer grid** — `configs/primary_grid.yaml` enumerates Cartesian product over `[swept]`
   fields (`ordering`, `cov_window`, `horizon_F`). Outer driver: `thesis-sweep`.
@@ -237,7 +220,7 @@ final_code/runs/<run_id>/
   (`lr0`, `weight_decay`, `variational_drop`). 15 trials with MedianPruner. Default policy:
   run the inner search on fold 6 only, reuse hyperparameters for folds 1–5, 7–11.
 * **Registry** — `runs/registry.parquet` accumulates one row per run under `fcntl.flock`.
-* **Score** — `thesis.autoresearch.score.inner_score` tied to `train.loss`;
+* **Score** — `thesis.aggregation.score.inner_score` tied to `train.loss`;
   `outer_score = mean_folds(test_frob_cov) + λ·(−mean_sharpe_gmv)` reported in the registry.
 
 ### Non-negotiables baked in
@@ -254,7 +237,7 @@ final_code/runs/<run_id>/
 7. `features.target.build_target_logcov` shrinks-then-logs (Ledoit-Wolf alpha or fixed).
 8. `models.heads.VechHead` uses `M + Mᵀ − diag(diag(M))` — no diagonal double-counting.
 9. `train.checkpoint.save` is atomic (`os.replace` on tmp file).
-10. `autoresearch.registry.append_row` is crash-safe under `fcntl.flock`.
+10. `aggregation.registry.append_row` is crash-safe under `fcntl.flock`.
 
 ### P0/P1 fixes relative to the notebook prototype
 

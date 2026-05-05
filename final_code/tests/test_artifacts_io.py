@@ -84,7 +84,7 @@ def test_rebalances_parquet_long_form(tmp_path):
     assert set(df.columns) == {"strategy", "rebalance_idx", "ticker", "weight", "turnover"}
     # All strategies present
     strategies = set(df["strategy"].unique())
-    assert {"gmv", "hrp", "invvol", "rp", "oneN", "sample_gmv"} <= strategies
+    assert {"gmv", "hrp", "rp", "oneN"} <= strategies
     # Tickers cover every (strategy, rebalance_idx) pair
     grouped = df.groupby(["strategy", "rebalance_idx"]).size()
     assert (grouped == bundle.N).all()
@@ -100,7 +100,7 @@ def test_daily_returns_parquet_wide_grid(tmp_path):
         tickers=tickers, inv_perm=inv_perm,
     )
     df = pd.read_parquet(paths["daily_returns"])
-    expected_strats = {"gmv", "hrp", "invvol", "rp", "oneN", "sample_gmv"}
+    expected_strats = {"gmv", "hrp", "rp", "oneN"}
     assert expected_strats <= set(df.columns)
 
 

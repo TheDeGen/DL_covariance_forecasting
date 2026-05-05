@@ -29,11 +29,6 @@ def gmv(S: np.ndarray, w_cap: float = 0.15) -> np.ndarray:
     return w / w.sum()
 
 
-def inv_vol(S: np.ndarray) -> np.ndarray:
-    iv = 1.0 / np.sqrt(np.diag(S))
-    return iv / iv.sum()
-
-
 def risk_parity(S: np.ndarray, max_iter: int = 300, tol: float = 1e-8) -> np.ndarray:
     """Equal-risk-contribution via Spinu cyclical coordinate descent."""
     n = S.shape[0]
@@ -91,10 +86,8 @@ def equal_weight(n: int) -> np.ndarray:
 
 
 STRATEGIES = {
-    "gmv":        lambda S, **kw: gmv(S, w_cap=kw.get("w_cap", 0.15)),
-    "hrp":        lambda S, **kw: hrp(S),
-    "invvol":     lambda S, **kw: inv_vol(S),
-    "rp":         lambda S, **kw: risk_parity(S),
-    "oneN":       lambda S, **kw: equal_weight(S.shape[0]),
-    "sample_gmv": lambda S, **kw: gmv(kw["S_sample"], w_cap=kw.get("w_cap", 0.15)),
+    "gmv":  lambda S, **kw: gmv(S, w_cap=kw.get("w_cap", 0.15)),
+    "hrp":  lambda S, **kw: hrp(S),
+    "rp":   lambda S, **kw: risk_parity(S),
+    "oneN": lambda S, **kw: equal_weight(S.shape[0]),
 }

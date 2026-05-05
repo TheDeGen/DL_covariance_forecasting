@@ -18,7 +18,7 @@ report identical numbers for the same run. Hard-coded constants ``3.0``, ``0.3``
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 import numpy as np
 import pandas as pd

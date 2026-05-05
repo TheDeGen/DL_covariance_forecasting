@@ -1,4 +1,4 @@
-# Primary grid (Sec 3.5.5): 18 cells = ordering x W x F, plus 5 seeds x 11 folds outside the grid.
+# Primary grid (Sec 3.5.5): 12 cells = ordering x W x F, plus 3 seeds x 11 folds outside the grid.
 # Outer script enumerates base * grid then fans out over folds/seeds.
 
 base:
@@ -21,5 +21,5 @@ base:
 
 grid:
   features.ordering:   [quasi_diag, alphabetical]
-  features.cov_window: [60, 90, 120]
+  features.cov_window: [60, 120]
   target.horizon_F:    [5, 20, 60]

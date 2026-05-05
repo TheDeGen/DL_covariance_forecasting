@@ -10,7 +10,7 @@ from pathlib import Path
 import typer
 import yaml
 
-from thesis.autoresearch.sweep import expand_grid, filter_to
+from thesis.aggregation.sweep import expand_grid, filter_to
 from thesis.config import Run, _deep_merge
 from thesis.logging import get_logger
 from thesis.paths import RUN_DIR, run_dir
@@ -35,7 +35,7 @@ def main(
     grid_path: Path = typer.Option(..., "--grid", exists=True),
     base_run: str = typer.Option(..., "--base-run"),
     folds: str = typer.Option("1-11", "--folds"),
-    seeds: str = typer.Option("0-4", "--seeds"),
+    seeds: str = typer.Option("0-2", "--seeds"),
     dry_run: bool = typer.Option(False, "--dry-run"),
     epochs: int | None = typer.Option(None, "--epochs"),
 ) -> None:

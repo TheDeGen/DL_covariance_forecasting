@@ -1,4 +1,4 @@
-"""Scoring functions for the autoresearch outer / inner loops."""
+"""Scoring functions for the aggregation outer / inner loops."""
 from __future__ import annotations
 
 import numpy as np

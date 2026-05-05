@@ -17,7 +17,6 @@ from thesis.features.cov import build_cov_stack
 from thesis.features.quasidiag import apply_permutation
 from thesis.features.scaling import PerEntryScaler, make_scaler
 from thesis.features.target import build_target_logcov, safe_logm
-from thesis.features.tensor import stack_temporal
 from thesis.logging import get_logger
 from thesis.walkforward.folds import Fold
 

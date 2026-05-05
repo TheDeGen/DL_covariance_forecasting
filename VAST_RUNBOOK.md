@@ -1,6 +1,6 @@
 # Vast.ai Runbook — Thesis Pipeline (CNN-LSTM-Attention covariance forecast)
 
-End-to-end flow for running the `thesis-sweep` grid (Sec 3.5.5: 18 cells × 11 folds × 5 seeds ≈ 990 runs) on a rented GPU. Single-fold `thesis-run` works the same way; just swap the command in step 5.
+End-to-end flow for running the `thesis-sweep` grid (Sec 3.5.5: 12 cells × 11 folds × 3 seeds = 396 runs) on a rented GPU. Single-fold `thesis-run` works the same way; just swap the command in step 5.
 
 CLI is already authed and the local SSH key is already registered with vast.ai — skip step 0 unless you are on a fresh laptop.
 
@@ -36,17 +36,46 @@ What actually matters for wall time:
 
 Defaults that have been verified to work: **RTX 6000 Ada** (~$0.45/hr) is fine; **RTX 4090** (~$0.30/hr) is the cheaper drop-in with no measured speed loss for this pipeline. Skip A100/H100 — they cost 5–8× more and finish at the same wall time because the CPU dominates.
 
+### Standard tier (cheapest, ~8h for 396 runs, ~$4–5)
+
 ```bash
-# Strong CPU, modest GPU, parallel-sweep-friendly:
 vastai search offers \
   'gpu_name in [RTX_4090,RTX_6000Ada] reliability>0.98 rentable=true num_gpus=1 \
    direct_port_count>=1 cpu_ghz>=3.5 cpu_cores>=16 cpu_ram>=64' \
   -o 'dph+' | head -10
 ```
 
-Note the `ID` column of the row you pick. If you can't get 16+ cores at the right price, drop to `cpu_cores>=12` and run fewer parallel shards in step 5.
+Run 4–8 parallel workers (§5). Drop to `cpu_cores>=12` if 16-core offers are unavailable.
 
-**Measured baseline (this repo, 2026-05-04):** RTX 6000 Ada, 12 vCPUs @ 3.6 GHz, 129 GB RAM, single sweep worker → 9.6 min/run × 90 runs = ~14h, ~$6.50. With 4-way parallel workers on the same box: expected ~3.5–4h, same cost.
+### Fast tier (more $, ~2–4h for 396 runs)
+
+For 16–32 parallel workers, you need a beefier CPU box. AMD EPYC / Threadripper are common on Vast.ai for this profile.
+
+```bash
+# 32-core EPYC class, 128+ GB RAM, NVMe, modest GPU:
+vastai search offers \
+  'gpu_name in [RTX_4090,RTX_3090] reliability>0.98 rentable=true num_gpus=1 \
+   direct_port_count>=1 cpu_ghz>=3.5 cpu_cores>=32 cpu_ram>=128 disk_space>=50' \
+  -o 'dph+' | head -10
+```
+
+For maximum parallelism (32-way, ~2h), aim higher:
+
+```bash
+vastai search offers \
+  'gpu_name in [RTX_4090,RTX_3090] reliability>0.98 rentable=true num_gpus=1 \
+   direct_port_count>=1 cpu_ghz>=3.8 cpu_cores>=64 cpu_ram>=256' \
+  -o 'dph+' | head -10
+```
+
+Caveats for the fast tier:
+- **Sub-linear scaling past ~16 workers** is expected: `runs/registry.parquet` is `fcntl.flock`-guarded, and matplotlib temp-file I/O contends. Run a 4-worker calibration first on the new box and measure per-run time before launching the full sweep.
+- **GPU is still cheap-cheap** — every worker peaks at ~3 GB VRAM during training, so a 24 GB card handles 8 workers comfortably. Skip H100/A100; they cost more and finish at the same wall time because each worker spends 95% of its time in CPU-bound diagnose.
+- **More cores ≠ proportional speedup if RAM is tight.** Each worker peaks at ~6–8 GB during diagnose; 16 workers → ~128 GB. Undersize RAM and the kernel will swap or OOM.
+
+Note the `ID` column of the row you pick.
+
+**Measured baseline (this repo, 2026-05-04):** RTX 6000 Ada, 12 vCPUs @ 3.6 GHz, 129 GB RAM, single sweep worker → 9.6 min/run × 90 runs = ~14h, ~$6.50. With 4-way parallel workers on the same box: ~4h. Scaling to the new sweep (396 runs) on the same box at 4-way: ~16h. At 8-way on a 32-core box: ~8h. At 16–32 way on the fast tier: 2–4h.
 
 ## 2. Launch instance
 
@@ -144,7 +173,7 @@ Detach with `nohup` so the run survives ssh disconnects. Full primary grid:
 ssh -p $GPU_PORT root@$GPU_HOST \
   "cd /workspace/zhaw_thesis && \
    nohup thesis-sweep --grid final_code/configs/primary_grid.yaml \
-                      --folds 1-11 --seeds 0-4 \
+                      --folds 1-11 --seeds 0-2 \
                       > run.log 2>&1 & \
    echo PID=\$!"
 ```
@@ -159,19 +188,40 @@ ssh -p $GPU_PORT root@$GPU_HOST \
    echo PID=\$!"
 ```
 
-### Parallel sweep workers (4× speedup)
+### Parallel sweep workers (linear-ish speedup up to ~16–32 workers)
 
-The sweep CLI is sequential, but `runs/registry.parquet` is `fcntl.flock`-guarded for concurrent appends (per `final_code/README.md` design notes). Shard the seed range across N workers and run them in parallel — N is bounded by `cpu_cores / 2` (each worker peaks at ~1.5 cores during diagnose).
+The sweep CLI is sequential, but `runs/registry.parquet` is `fcntl.flock`-guarded for concurrent appends (per `final_code/README.md` design notes). Shard the (fold, seed) space across N workers — N is bounded by `cpu_cores / 2` (each worker peaks at ~1.5 cores during diagnose) and by RAM (~6–8 GB / worker).
+
+The full sweep is 11 folds × 3 seeds = 33 (fold, seed) tuples × 12 cells = 396 runs. Pick a sharding strategy that matches your worker count:
+
+**3-way shard (seed only)** — 132 runs each, fits 16-core boxes:
 
 ```bash
-# 4-way shard for 5 seeds × 18 cells × 1 fold (= 90 runs).
-# Each worker writes to its own log; registry is shared.
 ssh -p $GPU_PORT root@$GPU_HOST "cd /workspace/zhaw_thesis && \
-  nohup thesis-sweep --grid final_code/configs/primary_grid.yaml --folds 6 --seeds 0   > run0.log 2>&1 & \
-  nohup thesis-sweep --grid final_code/configs/primary_grid.yaml --folds 6 --seeds 1   > run1.log 2>&1 & \
-  nohup thesis-sweep --grid final_code/configs/primary_grid.yaml --folds 6 --seeds 2   > run2.log 2>&1 & \
-  nohup thesis-sweep --grid final_code/configs/primary_grid.yaml --folds 6 --seeds 3-4 > run3.log 2>&1 & \
-  echo started 4 workers"
+  nohup thesis-sweep --grid final_code/configs/primary_grid.yaml --folds 1-11 --seeds 0 > run0.log 2>&1 & \
+  nohup thesis-sweep --grid final_code/configs/primary_grid.yaml --folds 1-11 --seeds 1 > run1.log 2>&1 & \
+  nohup thesis-sweep --grid final_code/configs/primary_grid.yaml --folds 1-11 --seeds 2 > run2.log 2>&1 & \
+  echo started 3 workers"
+```
+
+**11-way shard (fold only)** — 36 runs each, fits 32-core boxes, ~3.5h:
+
+```bash
+ssh -p $GPU_PORT root@$GPU_HOST "cd /workspace/zhaw_thesis && \
+  for f in 1 2 3 4 5 6 7 8 9 10 11; do \
+    nohup thesis-sweep --grid final_code/configs/primary_grid.yaml --folds \$f --seeds 0-2 > run_f\$f.log 2>&1 & \
+  done; echo started 11 workers"
+```
+
+**33-way shard (fold × seed)** — 12 runs each, for 64+ core boxes, ~2h:
+
+```bash
+ssh -p $GPU_PORT root@$GPU_HOST "cd /workspace/zhaw_thesis && \
+  for f in 1 2 3 4 5 6 7 8 9 10 11; do \
+    for s in 0 1 2; do \
+      nohup thesis-sweep --grid final_code/configs/primary_grid.yaml --folds \$f --seeds \$s > run_f\${f}_s\${s}.log 2>&1 & \
+    done; \
+  done; echo started 33 workers"
 ```
 
 Monitor:
@@ -184,9 +234,12 @@ ssh -p $GPU_PORT root@$GPU_HOST \
 ```
 
 Caveats:
-- Inner Optuna search assumes single-process per (cfg, fold, seed). Sharding by **seed** (not by cfg) keeps each worker's Optuna study independent — safe.
-- All workers will refetch features once on first launch unless cache is warm. Ship `final_code/feature_cache/` (step 3) to avoid 4 simultaneous FMP fetches.
-- Watch `nvidia-smi` once: if VRAM > 30 GB across workers, drop to 3 shards. RTX 6000 Ada has 48 GB; with 4 workers × ~3 GB peak, plenty of headroom.
+- Inner Optuna search assumes single-process per (cfg, fold, seed). Sharding by **(fold, seed)** keeps each worker's Optuna study independent — safe.
+- All workers will refetch features once on first launch unless cache is warm. Ship `final_code/feature_cache/` (step 3) to avoid simultaneous FMP fetches.
+- Watch `nvidia-smi` once: if VRAM > 80% of card capacity, drop the worker count. RTX 4090 has 24 GB; ~8 workers × 3 GB peak fits easily, 16+ workers may need to be staggered.
+- Disk: `runs/` grows ~3–5 MB per completed run × 396 = 1–2 GB total. The 30 GB instance disk has plenty of headroom; bump `--disk 50` for the fast tier just to be safe.
+- If you see workers stalling on `flock`, the registry write is blocking. Symptom: `tail run_*.log` shows several workers paused at "writing registry" simultaneously. Mitigation: stagger worker launch by 30 s, or accept the contention — flock waits are typically <1 s.
+- **Sub-linear scaling past ~16 workers** is expected (matplotlib temp-file I/O, registry flock). Run a 4-worker calibration first on the new box and measure per-run time before launching the full sweep.
 
 Tail progress:
 

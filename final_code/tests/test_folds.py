@@ -1,6 +1,3 @@
-import pandas as pd
-import pytest
-
 from thesis.walkforward.folds import BUFFER_DAYS, build_folds
 
 

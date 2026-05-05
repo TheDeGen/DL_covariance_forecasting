@@ -54,7 +54,6 @@ def dcc_garch_forecast(returns: pd.DataFrame, horizon: int) -> np.ndarray:
     r = returns.values.astype(np.float64)
     T, N = r.shape
     # Step 1: univariate GARCH per asset
-    sigmas = np.empty(N)
     sigmas_path = np.empty((horizon, N))
     in_sample_var = np.empty((T, N))
     for i in range(N):

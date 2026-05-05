@@ -1,6 +1,6 @@
 """Pydantic v2 schema for a single training `Run`.
 
-Annotations driving the autoresearch loop:
+Annotations driving the aggregation loop:
 
 - ``[fixed]`` constant across experiment
 - ``[swept]`` outer-grid varies (primary or ablation)
@@ -32,7 +32,7 @@ class DataCfg(_Frozen):
 
 
 class FeatureCfg(_Frozen):
-    cov_window:       int  = 60                                             # [swept] {60,90,120}
+    cov_window:       int  = 60                                             # [swept] {60,120}
     cov_shrinkage:    Literal["none", "lw"] = "none"                        # [swept]
     cluster_linkage:  Literal["ward", "average", "single"] = "ward"         # [swept]
     cluster_regime:   Literal["fold_frozen", "static"] = "fold_frozen"      # [swept]
@@ -75,11 +75,18 @@ class TrainCfg(_Frozen):
 
 
 class EvalCfg(_Frozen):
-    portfolios: tuple[str, ...] = ("gmv", "hrp", "invvol", "rp", "oneN", "sample_gmv")
+    portfolios: tuple[str, ...] = ("gmv", "hrp", "rp", "oneN")
     weight_cap: float = 0.15
     tc_bps:     float = 10.0                                                # [swept]
     rebalance_days: int | None = None                                       # default = target.horizon_F
     benchmarks: tuple[str, ...] = ("dcc_garch", "dcc_nl", "lw_nl")
+    # Test-time post-processing knobs (previously hard-coded on EvalPostProcessing).
+    # Promoted from dataclass defaults so any sweep / sensitivity analysis can vary
+    # them via YAML without code changes. Defaults preserve the historical numbers.
+    diag_calibration_multiplier: float = 3.0
+    diag_calibration_clip:       float = 0.3
+    sample_blend_alpha:          float = 0.15
+    sample_blend_shrinkage:      Literal["none", "lw"] = "none"
 
 
 class Run(_Frozen):

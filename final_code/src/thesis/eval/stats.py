@@ -60,6 +60,51 @@ def romanowolf_stepdown(pvals: np.ndarray, n_boot: int = 2000,
     return adj
 
 
+def diebold_mariano(loss_a: np.ndarray, loss_b: np.ndarray,
+                    h: int = 1, harvey_correction: bool = True) -> tuple[float, float]:
+    """Diebold-Mariano test on two series of per-sample losses (e.g. QLIKE per
+    forecast). H0: equal expected loss. Returns (DM statistic, two-sided p-value).
+
+    Parameters
+    ----------
+    loss_a, loss_b
+        1-D arrays of equal length, one entry per forecast sample.
+    h
+        Forecast horizon (≥ 1). For h-step-ahead forecasts the variance estimator
+        uses the Newey-West-style truncated kernel with bandwidth ``h - 1``.
+    harvey_correction
+        Apply the Harvey-Leybourne-Newbold small-sample correction recommended
+        when ``T`` is moderate. Defaults to True.
+    """
+    a = np.asarray(loss_a, dtype=np.float64).reshape(-1)
+    b = np.asarray(loss_b, dtype=np.float64).reshape(-1)
+    if a.shape != b.shape:
+        raise ValueError(f"loss arrays differ in shape: {a.shape} vs {b.shape}")
+    if a.size < 2:
+        raise ValueError("need at least 2 forecast samples for DM")
+    d = a - b
+    T = d.size
+    d_mean = d.mean()
+    # autocovariance up to lag h-1
+    gamma0 = float(np.var(d, ddof=0))
+    gamma_sum = gamma0
+    for lag in range(1, h):
+        if lag >= T:
+            break
+        cov = float(((d[lag:] - d_mean) * (d[:-lag] - d_mean)).mean())
+        gamma_sum += 2.0 * cov
+    var_d_mean = gamma_sum / T
+    if var_d_mean <= 0:
+        return 0.0, 1.0
+    dm = d_mean / np.sqrt(var_d_mean)
+    if harvey_correction:
+        # Harvey/Leybourne/Newbold (1997) finite-sample correction.
+        scale = np.sqrt((T + 1 - 2 * h + h * (h - 1) / T) / T)
+        dm *= scale
+    p_two_sided = 2.0 * (1.0 - norm.cdf(abs(dm)))
+    return float(dm), float(p_two_sided)
+
+
 def model_confidence_set(loss_matrix: pd.DataFrame, alpha: float = 0.10,
                          n_boot: int = 1000, seed: int | None = 0) -> list[str]:
     """Hansen-Lunde-Nason 2011 Model Confidence Set (MCS) via stationary bootstrap.

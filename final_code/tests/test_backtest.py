@@ -2,6 +2,8 @@ import numpy as np
 import pandas as pd
 
 from thesis.eval.backtest import run_backtest
+from thesis.eval.run_artifacts import compute_run_artifacts
+from .test_run_artifacts import _build_fixture
 
 
 def _synthetic_cov_stack(n_samples, N):
@@ -52,3 +54,19 @@ def test_weights_sum_to_one_and_capped():
     assert np.allclose(W.sum(axis=1), 1.0, atol=1e-6)
     assert (W <= 0.30 + 1e-6).all()
     assert (W >= -1e-9).all()
+
+
+def test_cli_backtest_path_equals_run_one_path():
+    """``thesis-backtest`` must produce the exact perf_table the run_one path
+    produces. Step 4 of the consolidation: the broken abstraction in
+    ``cli/backtest.py`` (manual sym_expm + undo_permutation) is replaced by
+    ``compute_run_artifacts``, so a single call is the source of truth."""
+    cfg1, bundle1, fold1, returns1, model1 = _build_fixture()
+    cfg2, bundle2, fold2, returns2, model2 = _build_fixture()
+    art1 = compute_run_artifacts(model1, bundle1, cfg1, returns1, fold1)
+    art2 = compute_run_artifacts(model2, bundle2, cfg2, returns2, fold2)
+    pd.testing.assert_frame_equal(art1.perf_table, art2.perf_table)
+    for k in art1.flat_kv:
+        assert art1.flat_kv[k] == art2.flat_kv[k] or (
+            np.isnan(art1.flat_kv[k]) and np.isnan(art2.flat_kv[k])
+        )

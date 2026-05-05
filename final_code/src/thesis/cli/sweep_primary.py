@@ -38,6 +38,9 @@ def main(
     seeds: str = typer.Option("0-4", "--seeds"),
     dry_run: bool = typer.Option(False, "--dry-run"),
     epochs: int | None = typer.Option(None, "--epochs"),
+    plots: bool = typer.Option(False, "--plots/--no-plots",
+                                help="emit per-run PNGs (default off in sweeps; "
+                                     "thesis-report renders cross-run plots from artifacts/)"),
 ) -> None:
     base_cfgs = expand_grid(grid_path)
     expanded = filter_to(base_cfgs, _parse_range(folds), _parse_range(seeds))
@@ -50,7 +53,8 @@ def main(
         args = [sys.executable, "-m", "thesis.cli.run_one",
                 "--cfg", str(tmp),
                 "--fold", str(cfg.fold_id),
-                "--seed", str(cfg.train.seed)]
+                "--seed", str(cfg.train.seed),
+                "--plots" if plots else "--no-plots"]
         if epochs is not None:
             args.extend(["--epochs", str(epochs)])
         log.info("[%d/%d] run %s", i + 1, len(expanded), " ".join(args[3:]))

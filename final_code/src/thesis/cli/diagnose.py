@@ -34,31 +34,9 @@ import typer
 from thesis.cli._common import load_returns
 from thesis.config import Run
 from thesis.data.universe import GROUP_COLORS, GROUPS
-from thesis.eval.backtest import perf_table, run_backtest
-from thesis.eval.block_metrics import block_metrics, economic_block_labels
-from thesis.eval.matrix_metrics import condition_number, frobenius, frobenius_sq, psd_rate, qlike
-from thesis.eval.predictions import compute_eval_arrays
-from thesis.eval.plots import (
-    plot_block_diagonality,
-    plot_cond_number_hist,
-    plot_correlation_heatmap,
-    plot_drawdown,
-    plot_eigenvalue_spectrum,
-    plot_equity_curves,
-    plot_leading_eig_series,
-    plot_loss_curves,
-    plot_matrix_heatmap_pair,
-    plot_per_asset_rmse,
-    plot_pred_target_scatter,
-    plot_residual_histograms,
-    plot_rolling_sharpe,
-    plot_sharpe_bars,
-    plot_turnover_boxplot,
-    plot_turnover_timeseries,
-    plot_weight_heatmap_over_time,
-    plot_weight_stacked_area,
-)
-from thesis.features.cluster import fit_training_hrp_labels
+from thesis.eval.artifacts_io import write_per_run_parquets
+from thesis.eval.plots import PlotContext, render_all
+from thesis.eval.run_artifacts import compute_run_artifacts
 from thesis.features.cov import build_cov_stack, cov_to_corr
 from thesis.logging import get_logger
 from thesis.models import build_model
@@ -75,149 +53,125 @@ log = get_logger(__name__)
 def main(
     run_id: str = typer.Option(..., "--run-id"),
     tc_bps: float | None = typer.Option(None, "--tc-bps"),
+    plots: bool = typer.Option(True, "--plots/--no-plots",
+                                help="emit per-run PNGs; off in sweep context"),
 ) -> None:
+    """External CLI entrypoint. Rebuilds the feature bundle from disk."""
+    _run(run_id=run_id, tc_bps=tc_bps, plots=plots)
+
+
+def _run(
+    *,
+    run_id: str,
+    tc_bps: float | None,
+    bundle=None,
+    model=None,
+    returns=None,
+    fold=None,
+    history: dict | None = None,
+    plots: bool = True,
+) -> None:
+    """Diagnostics worker. Optional kwargs let the in-process call from
+    ``thesis-run`` reuse the trained model + already-built bundle, avoiding the
+    ~1-2 minute feature rebuild that previously dominated each run's wall time."""
     rdir = run_dir(run_id)
     diag_dir = rdir / "diagnostics"
     diag_dir.mkdir(parents=True, exist_ok=True)
     cfg = Run.model_validate_json((rdir / "cfg.json").read_text())
     tc = tc_bps if tc_bps is not None else cfg.eval.tc_bps
 
-    log.info("loading data + rebuilding feature bundle for run %s", run_id)
-    returns = load_returns(cfg)
-    folds = build_folds(sample_start=cfg.data.start)
-    f = next(x for x in folds if x.fold_id == cfg.fold_id)
-    bundle = build_features(cfg, f, returns)
+    if bundle is None or returns is None or fold is None:
+        log.info("loading data + rebuilding feature bundle for run %s", run_id)
+        returns = load_returns(cfg)
+        folds = build_folds(sample_start=cfg.data.start)
+        fold = next(x for x in folds if x.fold_id == cfg.fold_id)
+        bundle = build_features(cfg, fold, returns)
+    f = fold
 
-    ck = ckpt_load(rdir / "ckpt.pt", map_location="cpu")
-    model = build_model(cfg.model, N=bundle.N, T=bundle.T); model.load_state_dict(ck["state_dict"])
-    model.eval()
+    if model is None:
+        ck = ckpt_load(rdir / "ckpt.pt", map_location="cpu")
+        model = build_model(cfg.model, N=bundle.N, T=bundle.T)
+        model.load_state_dict(ck["state_dict"])
+        model.eval()
+        if history is None:
+            history = ck.get("history", {})
+    elif history is None:
+        # Caller supplied a model but no history: best-effort load from ckpt on disk.
+        try:
+            history = ckpt_load(rdir / "ckpt.pt", map_location="cpu").get("history", {})
+        except FileNotFoundError:
+            history = {}
 
-    # Shared post-processing helper: identical numbers to thesis-run / thesis-eval.
-    ea = compute_eval_arrays(
-        model,
-        X_va=bundle.X_va, Y_va=bundle.Y_va,
-        X_te=bundle.X_te, Y_te=bundle.Y_te,
-        perm=bundle.perm,
-        returns=returns,
-        sample_dates_te=bundle.sample_dates_te,
-        cov_window=cfg.features.cov_window,
-    )
+    # Shared post-processing primitive: identical numbers to thesis-run / thesis-eval.
+    artifacts = compute_run_artifacts(model, bundle, cfg, returns, f, tc_bps=tc)
+    ea = artifacts.ea
     L_pred = ea.L_pred_calibrated
-    L_true = ea.L_true
     S_pred_orig = ea.S_pred_orig
     S_true_orig = ea.S_true_orig
 
     tickers = list(returns.columns)
     inv_perm = np.empty_like(bundle.perm); inv_perm[bundle.perm] = np.arange(len(bundle.perm))
 
-    # ---- training history (persisted inside the checkpoint) -----------------
-    hist = ck.get("history", {})
-    if hist:
-        pd.DataFrame({"train": hist.get("train_loss", []),
-                      "val":   hist.get("val_loss",   [])}).to_csv(diag_dir / "train_history.csv",
-                                                                    index_label="epoch")
-        plot_loss_curves(hist.get("train_loss", []), hist.get("val_loss", []),
-                         diag_dir / "loss_curves")
+    # ---- training history table (plot itself emitted by registry) ----------
+    if history:
+        pd.DataFrame({"train": history.get("train_loss", []),
+                      "val":   history.get("val_loss",   [])}).to_csv(
+            diag_dir / "train_history.csv", index_label="epoch")
 
-    # ---- matrix metrics ------------------------------------------------------
+    # ---- matrix metrics + block-aware diagnostics --------------------------
     matrix_metrics: dict[str, float | int | dict] = {
-        "test_frob2_logcov": frobenius_sq(L_pred, L_true),
-        "test_frob_cov":     frobenius(S_pred_orig, S_true_orig),
-        "test_qlike":        qlike(S_pred_orig, S_true_orig),
-        "test_log10_cond":   condition_number(S_pred_orig),
-        "test_psd_rate":     psd_rate(S_pred_orig),
+        **artifacts.matrix_metrics,
+        **artifacts.block_metrics_econ.as_flat_dict("econ"),
     }
-
-    # ---- block-aware diagnostics --------------------------------------------
-    econ_labels = economic_block_labels(tickers)
-    econ_block = block_metrics(S_pred_orig, S_true_orig, econ_labels)
-    matrix_metrics.update(econ_block.as_flat_dict("econ"))
-    block_nested = {"econ": econ_block.as_nested_dict()}
-    if cfg.features.ordering == "quasi_diag":
-        cov_stack_features = build_cov_stack(
-            returns.values.astype(np.float64), cfg.features.cov_window,
-            shrinkage=cfg.features.cov_shrinkage,
-        )
-        cov_dates_features = returns.index[cfg.features.cov_window - 1:]
-        n_econ_groups = len(set(GROUPS.values()))
-        hrp_labels = fit_training_hrp_labels(
-            cov_stack_features, cov_dates_features, train_end=f.train_end,
-            n_clusters=n_econ_groups,
-            linkage_method=cfg.features.cluster_linkage,
-            distance=cfg.features.cluster_distance,
-        )
-        hrp_block = block_metrics(S_pred_orig, S_true_orig, hrp_labels)
-        matrix_metrics.update(hrp_block.as_flat_dict("hrp"))
-        block_nested["hrp"] = hrp_block.as_nested_dict()
-    matrix_metrics["block_metrics"] = block_nested
+    if artifacts.block_metrics_hrp is not None:
+        matrix_metrics.update(artifacts.block_metrics_hrp.as_flat_dict("hrp"))
+    matrix_metrics["block_metrics"] = artifacts.block_nested
     (diag_dir / "matrix_metrics.json").write_text(json.dumps(matrix_metrics, indent=2))
     (diag_dir / "eval_metadata.json").write_text(json.dumps(ea.metadata_dict(), indent=2))
 
-    # ---- pred/target plots ---------------------------------------------------
-    plot_pred_target_scatter(L_pred, L_true, diag_dir / "pred_target_scatter")
-    plot_residual_histograms(L_pred, L_true, diag_dir / "residual_histograms")
-    per_asset = plot_per_asset_rmse(L_pred, L_true, tickers, inv_perm,
-                                     diag_dir / "per_asset_rmse")
-    per_asset.to_csv(diag_dir / "per_asset_diag_rmse.csv", index=False)
-    plot_eigenvalue_spectrum(S_pred_orig, S_true_orig, diag_dir / "eigenvalue_spectrum")
-    plot_leading_eig_series(S_pred_orig, S_true_orig, bundle.sample_dates_te,
-                             diag_dir / "leading_eig_series")
-    plot_cond_number_hist(S_pred_orig, diag_dir / "cond_number_hist")
-    plot_matrix_heatmap_pair(S_pred_orig, S_true_orig, diag_dir / "matrix_heatmap_pair")
-
-    # mean eigenvalues table
+    # ---- mean eigenvalues table (CSV; eigenvalue_spectrum plot via registry) ----
     pd.DataFrame({
         "rank":      np.arange(1, bundle.N + 1),
         "pred_mean": np.array([np.linalg.eigvalsh(s)[::-1] for s in S_pred_orig]).mean(0),
         "true_mean": np.array([np.linalg.eigvalsh(s)[::-1] for s in S_true_orig]).mean(0),
     }).to_csv(diag_dir / "eigenvalues_mean.csv", index=False)
 
-    # ---- correlation heatmap + block-diagonality on training context --------
+    # ---- training-window correlation heatmaps for the registry's renderers --
     cov_stack_all = build_cov_stack(returns.values.astype(np.float64), cfg.features.cov_window)
     train_cov = cov_stack_all[(returns.index[cfg.features.cov_window - 1:] < f.train_end)].mean(0)
     C_raw = cov_to_corr(train_cov)
     C_qd  = C_raw[np.ix_(bundle.perm, bundle.perm)]
-    plot_correlation_heatmap(C_raw, tickers, "training avg correlation (alphabetical)",
-                              diag_dir / "corr_train_alphabetical")
     qd_tickers = [tickers[i] for i in bundle.perm]
-    plot_correlation_heatmap(C_qd, qd_tickers, "training avg correlation (quasi-diag)",
-                              diag_dir / "corr_train_quasidiag")
-    plot_block_diagonality(C_raw, C_qd, diag_dir / "block_diagonality")
 
-    # ---- backtest ------------------------------------------------------------
-    results = run_backtest(
-        S_pred_test=S_pred_orig, S_sample_test=ea.S_sample_test,
-        test_sample_dates=bundle.sample_dates_te,
-        test_forward_returns=bundle.test_forward_returns,
-        rebalance_days=cfg.eval.rebalance_days or cfg.target.horizon_F,
-        strategies=tuple(cfg.eval.portfolios),
-        w_cap=cfg.eval.weight_cap, tc_bps=tc,
+    # ---- per-run parquet bundle (Step 7): replaces the dozen small CSVs.
+    # Lives at runs/{run_id}/artifacts/. Sweep-level renderer + DM tests read this.
+    write_per_run_parquets(
+        artifacts, out_dir=rdir,
+        sample_dates=bundle.sample_dates_te,
+        tickers=tickers, inv_perm=inv_perm,
     )
-    tbl = perf_table(results, tc=tc * 1e-4)
-    tbl.to_csv(diag_dir / f"perf_table_tc{int(tc)}bps.csv")
-    (diag_dir / f"perf_table_tc{int(tc)}bps.txt").write_text(tbl.round(3).to_string())
 
-    rets_by_name   = {k: r.daily_returns for k, r in results.items()}
-    tov_by_name    = {k: r.turnover       for k, r in results.items()}
-    plot_equity_curves(rets_by_name, diag_dir / "equity_curves", tc_bps=tc)
-    plot_drawdown(rets_by_name, diag_dir / "drawdown")
-    plot_rolling_sharpe(rets_by_name, 252, diag_dir / "rolling_sharpe_252d")
-    plot_turnover_boxplot(tov_by_name, diag_dir / "turnover_boxplot")
-    plot_turnover_timeseries(tov_by_name, diag_dir / "turnover_timeseries")
-    plot_sharpe_bars(tbl, diag_dir / "sharpe_bars")
+    # ---- perf table (canonical filename matches `cli/backtest.py` output) ----
+    tbl = artifacts.perf_table
+    if tbl is not None:
+        tbl.to_csv(diag_dir / f"backtest_tc{int(tc)}bps.csv")
+        (diag_dir / f"backtest_tc{int(tc)}bps.txt").write_text(tbl.round(3).to_string())
 
-    # weight composition + per-strategy CSVs
-    for name, res in results.items():
-        pd.DataFrame(res.weights, columns=tickers).to_csv(
-            diag_dir / f"rebalance_weights_{name}.csv", index_label="rebalance")
-        pd.Series(res.turnover).to_csv(diag_dir / f"turnover_{name}.csv", index_label="rebalance",
-                                         header=["turnover"])
-        if name in {"gmv", "sample_gmv", "hrp"}:
-            plot_weight_stacked_area(res.weights, tickers, GROUPS, GROUP_COLORS,
-                                      title=f"{name} weight composition",
-                                      out=diag_dir / f"weights_stacked_{name}")
-            plot_weight_heatmap_over_time(res.weights, tickers, name,
-                                           out=diag_dir / f"weights_heatmap_{name}")
+    # ---- emit every registered plot via the central registry ----------------
+    if plots:
+        plot_ctx = PlotContext(
+            tickers=tickers,
+            inv_perm=inv_perm,
+            history=history,
+            train_corr_raw=C_raw,
+            train_corr_qd=C_qd,
+            qd_tickers=qd_tickers,
+            groups=GROUPS,
+            group_colors=GROUP_COLORS,
+            tc_bps=tc,
+            sample_dates_te=bundle.sample_dates_te,
+        )
+        render_all(artifacts, plot_ctx, diag_dir)
 
     # ---- human-readable summary ---------------------------------------------
     summary = [

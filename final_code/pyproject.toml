@@ -37,6 +37,7 @@ thesis-eval            = "thesis.cli.eval_one:app"
 thesis-backtest        = "thesis.cli.backtest:app"
 thesis-diagnose        = "thesis.cli.diagnose:app"
 thesis-report          = "thesis.cli.report:app"
+thesis-render-plots    = "thesis.cli.render_plots:app"
 thesis-smoke           = "thesis.cli.smoke:app"
 
 [tool.setuptools.packages.find]

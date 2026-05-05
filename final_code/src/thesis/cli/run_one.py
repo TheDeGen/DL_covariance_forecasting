@@ -11,22 +11,9 @@ import typer
 from thesis.autoresearch.registry import append_row, save_metrics_json
 from thesis.cli._common import load_returns
 from thesis.config import load_run
-from thesis.data.universe import GROUPS
-from thesis.eval.backtest import perf_table, run_backtest
-from thesis.eval.block_metrics import block_metrics, economic_block_labels
-from thesis.eval.matrix_metrics import (
-    condition_number,
-    frobenius,
-    frobenius_sq,
-    psd_rate,
-    qlike,
-)
-from thesis.eval.predictions import compute_eval_arrays
+from thesis.eval.run_artifacts import compute_run_artifacts
 from thesis.features.cache import cache_hit, load_features, save_features
-from thesis.features.cluster import fit_training_hrp_labels
-from thesis.features.cov import build_cov_stack
 from thesis.logging import get_logger
-from thesis.models import build_model
 from thesis.paths import run_dir
 from thesis.train.loop import train_one_run
 from thesis.walkforward.folds import build_folds
@@ -45,6 +32,8 @@ def main(
                                        help="override cfg.train.epochs_max for quick runs"),
     diagnose: bool = typer.Option(True, "--diagnose/--no-diagnose",
                                    help="emit runs/{run_id}/diagnostics/ after training"),
+    plots: bool = typer.Option(True, "--plots/--no-plots",
+                                help="emit per-run PNGs; sweeps default to --no-plots"),
 ) -> None:
     cfg = load_run(cfg_path, fold_id=fold, train={"seed": seed})
     log.info("run_id=%s  cfg_hash=%s", cfg.run_id, cfg.cfg_hash())
@@ -87,72 +76,9 @@ def main(
         ckpt_path=ckpt_path, epochs_override=epochs,
     )
 
-    # ---- test-set predictions: shared post-processing helper ----------------
-    ea = compute_eval_arrays(
-        model,
-        X_va=bundle.X_va, Y_va=bundle.Y_va,
-        X_te=bundle.X_te, Y_te=bundle.Y_te,
-        perm=bundle.perm,
-        returns=returns,
-        sample_dates_te=bundle.sample_dates_te,
-        cov_window=cfg.features.cov_window,
-    )
-    (rdir / "eval_metadata.json").write_text(json.dumps(ea.metadata_dict(), indent=2))
-
-    # ---- aggregate matrix metrics -------------------------------------------
-    test_frob2_log = frobenius_sq(ea.L_pred_calibrated, ea.L_true)
-    test_frob_cov  = frobenius(ea.S_pred_orig, ea.S_true_orig)
-    test_qlike     = qlike(ea.S_pred_orig, ea.S_true_orig)
-    test_cond      = condition_number(ea.S_pred_orig)
-    test_psd_rate  = psd_rate(ea.S_pred_orig)
-
-    # ---- block-aware diagnostics --------------------------------------------
-    econ_labels = economic_block_labels(list(returns.columns))
-    econ_block = block_metrics(ea.S_pred_orig, ea.S_true_orig, econ_labels)
-    block_kv = econ_block.as_flat_dict("econ")
-    if cfg.features.ordering == "quasi_diag":
-        cov_stack_features = build_cov_stack(
-            returns.values.astype(np.float64), cfg.features.cov_window,
-            shrinkage=cfg.features.cov_shrinkage,
-        )
-        cov_dates_features = returns.index[cfg.features.cov_window - 1:]
-        n_econ_groups = len(set(GROUPS.values()))
-        hrp_labels = fit_training_hrp_labels(
-            cov_stack_features, cov_dates_features, train_end=f.train_end,
-            n_clusters=n_econ_groups,
-            linkage_method=cfg.features.cluster_linkage,
-            distance=cfg.features.cluster_distance,
-        )
-        hrp_block = block_metrics(ea.S_pred_orig, ea.S_true_orig, hrp_labels)
-        block_kv.update(hrp_block.as_flat_dict("hrp"))
-
-    try:
-        bt = run_backtest(
-            S_pred_test=ea.S_pred_orig, S_sample_test=ea.S_sample_test,
-            test_sample_dates=bundle.sample_dates_te,
-            test_forward_returns=bundle.test_forward_returns,
-            rebalance_days=cfg.eval.rebalance_days or cfg.target.horizon_F,
-            strategies=tuple(cfg.eval.portfolios),
-            w_cap=cfg.eval.weight_cap, tc_bps=cfg.eval.tc_bps,
-        )
-        tbl = perf_table(bt, tc=cfg.eval.tc_bps * 1e-4)
-        port_metrics = {
-            f"{name}_sharpe":  float(tbl.loc[name, "sharpe"])  if name in tbl.index else np.nan
-            for name in ("gmv", "hrp", "invvol", "rp", "oneN", "sample_gmv")
-        }
-        # Sec 1.3 economic value = realised variance of GMV vs 1/N; store ann_vol for both.
-        port_metrics.update({
-            f"{name}_ann_vol": float(tbl.loc[name, "ann_vol_pct"]) if name in tbl.index else np.nan
-            for name in ("gmv", "hrp", "oneN", "sample_gmv")
-        })
-        port_metrics.update({
-            f"{name}_maxDD":   float(tbl.loc[name, "maxDD_pct"]) if name in tbl.index else np.nan
-            for name in ("gmv", "hrp")
-        })
-    except Exception as e:
-        log.warning("backtest at end of run_one failed (%s); registering NaNs", e)
-        port_metrics = {f"{n}_sharpe": np.nan for n in
-                         ("gmv", "hrp", "invvol", "rp", "oneN", "sample_gmv")}
+    # ---- shared post-processing primitive ----------------------------------
+    artifacts = compute_run_artifacts(model, bundle, cfg, returns, f)
+    (rdir / "eval_metadata.json").write_text(json.dumps(artifacts.ea.metadata_dict(), indent=2))
 
     wall = time.time() - t0
 
@@ -160,26 +86,25 @@ def main(
         "run_id": cfg.run_id, "cfg_hash": cfg.cfg_hash(), "fold": fold, "seed": seed,
         "val_frob2_logcov": hist.best_val, "best_epoch": hist.best_epoch,
         "epochs_run": len(hist.train_loss),
-        "test_frob2_logcov": float(test_frob2_log),
-        "test_frob_cov":     float(test_frob_cov),
-        "test_qlike":        float(test_qlike),
-        "test_log10_cond":   float(test_cond),
-        "test_psd_rate":     float(test_psd_rate),
-        **block_kv,
-        **port_metrics,
+        **artifacts.flat_kv,
         "wall_s": wall,
     }
     save_metrics_json(cfg.run_id, metrics)
     append_row({**metrics, **{f"cfg.{k}": v for k, v in
                               _flat(cfg.model_dump(mode='json')).items()}})
     log.info("done run_id=%s  val=%.4f  test_frob_cov=%.2e  gmv_sharpe=%.3f  wall=%.1fs",
-             cfg.run_id, hist.best_val, test_frob_cov,
-             port_metrics.get("gmv_sharpe", float("nan")), wall)
+             cfg.run_id, hist.best_val, artifacts.matrix_metrics["test_frob_cov"],
+             artifacts.port_metrics.get("gmv_sharpe", float("nan")), wall)
 
     if diagnose:
         try:
-            from thesis.cli.diagnose import main as diagnose_main
-            diagnose_main(run_id=cfg.run_id, tc_bps=None)
+            from thesis.cli.diagnose import _run as diagnose_run
+            diagnose_run(
+                run_id=cfg.run_id, tc_bps=None,
+                bundle=bundle, model=model, returns=returns, fold=f,
+                history={"train_loss": hist.train_loss, "val_loss": hist.val_loss},
+                plots=plots,
+            )
         except Exception as e:
             log.warning("diagnose failed (training OK): %s", e)
 

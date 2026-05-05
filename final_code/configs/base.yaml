@@ -15,7 +15,7 @@ features:
   cluster_linkage: ward
   cluster_regime: fold_frozen
   ordering: quasi_diag
-  tensor_T: 10
+  tensor_T: 60
   input_scaling: per_entry_train_fit
 
 target:
@@ -28,15 +28,16 @@ model:
   cnn_filters: [32, 64]
   proj_dim: 256
   lstm_hidden: 128
+  lstm_layers: 3
   lstm_bidirectional: false
-  attn_heads: 4
+  attn_heads: 8
   variational_drop: 0.2
 
 train:
   loss: frobenius_sq
-  lr0: 1.0e-3
+  lr0: 3.0e-4
   weight_decay: 1.0e-4
-  batch_size: 32
+  batch_size: 128
   epochs_max: 200
   patience: 20
   grad_clip: 1.0

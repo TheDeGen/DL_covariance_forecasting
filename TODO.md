@@ -142,28 +142,106 @@ Reduces the outer grid from 18 → 12 cells. At N=26 we are unlikely to see a
 non-monotone window effect, so the middle level adds runs without adding
 information.
 
-### 2.2 Reduce strategies 6 → 4
+### 2.2 Reduce strategies 6 → 3 + 1/N benchmark
 
-Edit `final_code/configs/base.yaml`:
-```yaml
-eval.portfolios: [gmv, hrp, invvol, rp]   # was [gmv, hrp, invvol, rp, oneN, sample_gmv]
-```
-This matches the four strategies actually named in the thesis pipeline diagram
-(line 276: "GMV / HRP / RP / Inv-Vol").
+**Final set**: GMV, HRP, RP as strategies; 1/N as benchmark line (parallel to
+the existing econometric benchmarks DCC-GARCH / DCC-NL / LW-NL).
+**Drop**: `invvol`, `sample_gmv`.
 
-**Important caveat**: `1/N` is the *primary benchmark* per thesis line 728.
-It must still appear in the headline portfolio-comparison tables and equity
-plots. Two options for how to keep it without re-introducing it as a
-strategy:
-1. Compute 1/N as a benchmark line in the report layer (free — no covariance
-   forecast required), parallel to DCC-NL / LW-NL.
-2. Keep `oneN` in the eval list and only drop `sample_gmv`. Pragmatic if (1)
-   is non-trivial; thesis prose can still call 1/N a benchmark even if the
-   sweep computes it via the same machinery as the strategies.
+`sample_gmv` is genuinely droppable — DCC-NL and LW-NL are stronger
+differential controls than the raw sample matrix. `invvol` is a redundant
+simplification of HRP for this universe.
 
-`sample_gmv` is genuinely droppable: DCC-NL and LW-NL are stronger
-"differential controls" because they are real estimators, not the raw sample
-matrix.
+`1/N` must still appear in headline portfolio-comparison tables and equity
+plots per thesis line 728. The cleanest implementation is to compute it in
+the report layer (free — no covariance forecast required), parallel to
+DCC-NL / LW-NL. A pragmatic shortcut is to keep `oneN` in the strategy list
+internally but document/treat it as the "no-covariance benchmark" in
+prose and tables; pick whichever is less invasive once the changes below are
+mapped out.
+
+**Concrete edits required** (file:line on `origin/main`):
+
+*Configs*:
+- `final_code/configs/base.yaml:47` — change
+  `portfolios: [gmv, hrp, invvol, rp, oneN, sample_gmv]` to
+  `portfolios: [gmv, hrp, rp]` (option 1: 1/N moves to a separate benchmark
+  list / report layer) **or** `[gmv, hrp, rp, oneN]` (option 2: 1/N stays in
+  the list but is reframed in tables/prose).
+
+*Code — strategy registries and defaults*:
+- `final_code/src/thesis/config.py:78` — `EvalCfg.portfolios` default tuple.
+- `final_code/src/thesis/eval/backtest.py:64` — default `strategies` arg to
+  `run_backtest`.
+- `final_code/src/thesis/eval/portfolio.py:32` — `inv_vol(S)` function: delete
+  if option 1, keep if option 2 only drops `sample_gmv` (TBD).
+- `final_code/src/thesis/eval/portfolio.py:96` — registry entry
+  `"invvol": lambda ...`: delete.
+- `final_code/src/thesis/eval/portfolio.py:99` — registry entry
+  `"sample_gmv": lambda ...`: delete.
+- `final_code/src/thesis/eval/run_artifacts.py:52` — `_PORT_SHARPE_STRATS`
+  tuple: shrink to match the final set.
+- `final_code/src/thesis/eval/run_artifacts.py:53` — `_PORT_ANN_VOL_STRATS`
+  tuple (currently `("gmv", "hrp", "oneN", "sample_gmv")`): drop
+  `sample_gmv`.
+- `final_code/src/thesis/eval/run_artifacts.py:73-75` — registry-column tuple
+  with `<strat>_sharpe` and `<strat>_ann_vol` keys: shrink to match.
+
+*Code — plot hardcoding*:
+- `final_code/src/thesis/eval/plots.py:400-403` — `weights_stacked` plot
+  iterates over hardcoded `("gmv", "sample_gmv", "hrp")`. Replace with
+  `("gmv", "hrp", "rp")` (and rename file outputs accordingly — see README
+  edits below).
+- `final_code/src/thesis/eval/plots.py:415-418` — `weights_heatmap` same
+  hardcoded triple, same fix.
+
+*Code — docstrings / help text mentioning dropped strategies*:
+- `final_code/src/thesis/cli/diagnose.py:21-22` — module docstring lists
+  `weight_stacked_{model_gmv,sample_gmv,hrp}` and
+  `weight_heatmap_{model_gmv,sample_gmv}`: rewrite to match new plots.
+- `final_code/src/thesis/cli/report.py:28` — `--metric` help text mentions
+  `gmv_sharpe / hrp_sharpe / sample_gmv_sharpe`: drop `sample_gmv_sharpe`,
+  add `rp_sharpe`.
+
+*Tests*:
+- `final_code/tests/test_artifacts_io.py:87, 103` — assertions that the
+  strategy set is `{"gmv","hrp","invvol","rp","oneN","sample_gmv"}`: shrink
+  to the new set.
+- `final_code/tests/test_backtest.py:31, 35` — uses
+  `strategies=("oneN","gmv","invvol")` and `res["oneN"]`: rewrite using
+  strategies that survive (`gmv`, `hrp`, `rp`, possibly `oneN` per option).
+- `final_code/tests/test_render_plots.py:30` — iterates
+  `("gmv","hrp","invvol","rp","oneN","sample_gmv")`: shrink.
+- `final_code/tests/test_run_artifacts.py:99` — eval portfolios fixture:
+  shrink.
+
+*README*:
+- `final_code/README.md:46` — `eval.portfolios` default in worked example.
+- `final_code/README.md:65-66` and `:107-108` — diagnostic file naming
+  references `weights_stacked_{gmv,hrp,sample_gmv}` and
+  `weights_heatmap_{gmv,hrp,sample_gmv}`: update.
+- `final_code/README.md:191-194` — example `--metric sample_gmv_sharpe`:
+  replace with `--metric rp_sharpe` or remove.
+
+*Thesis text* (`writing/thesis_export_v1.tex`):
+- Line 276 — pipeline diagram says
+  "portfolio construction (GMV / HRP / RP / Inv-Vol)" → change to
+  "(GMV / HRP / RP)".
+- Line 712 — "Four portfolio construction strategies are implemented" →
+  "Three portfolio construction strategies are implemented".
+- Line 724 — "Two covariance-naive comparators are included: risk parity
+  (RP, …) and inverse-volatility weighting." Inv-Vol must be removed; RP is
+  promoted to a primary strategy (no longer a "comparator"). Rewrite this
+  sentence to describe RP alongside GMV/HRP rather than as a comparator,
+  *and* drop the inverse-volatility clause. (Side note: the current "covariance-naive"
+  framing for RP is loose — RP uses the predicted covariance to compute risk
+  contributions, so it is not actually covariance-naive. Worth tightening
+  while editing.)
+- Line 728 — 1/N as primary benchmark: **keep unchanged** (matches the
+  decision; 1/N is the benchmark, not a strategy).
+- Appendix — confirm the formal definitions referenced at line 724 ("Formal
+  definitions are given in the Appendix") get the inverse-volatility entry
+  removed too.
 
 ### 2.3 Reduce seeds 5 → 3
 
@@ -249,9 +327,11 @@ $W \in \{60, 120\}$ with two levels.
 
 ### 4.3 Strategies named in §3.6
 
-Line 276 already says "GMV / HRP / RP / Inv-Vol". 1/N is correctly framed as a
-benchmark in line 728. No prose change needed here, *provided* the next sweep
-respects this split (see §2.2).
+Now that the strategy set shrinks to GMV / HRP / RP, line 276 ("GMV / HRP /
+RP / Inv-Vol") and line 712 ("Four portfolio construction strategies") and
+line 724 (RP+Inv-Vol comparator clause) all need edits — see the per-line
+list under §2.2 above. 1/N remains correctly framed as a benchmark at line
+728; no change there.
 
 ### 4.4 Don't claim a quasi_diag win unless §1.1 + §1.2 + §3 confirm it
 
@@ -272,12 +352,100 @@ Claude-Code plugin. It contains:
 - `report.py` — `ablation_table`, `primary_grid_heatmap`, `dm_pairwise_table`
 - `score.py` — `inner_score` / `outer_score` ranking functions
 
-The README's "Option B" section (lines 134–168) describes the legacy plugin
-and *can* be deleted; the directory itself is core pipeline code.
+**The plugin's footprint in this repo is purely textual.** No `.claude/`
+directory, no plugin manifests, no entry points in `pyproject.toml`, no
+vestigial Python modules. Every `.py` file in `thesis/autoresearch/` is
+imported by something outside the package — confirmed by import-graph check.
 
-**Action**: rename the directory to `final_code/src/thesis/registry/` (or
-`thesis/aggregation/`) to remove the confusion. Or at minimum, delete README
-Option B so the name's connection to the abandoned plugin is severed.
+### 5.1 Delete plugin documentation (do this first)
+
+- `final_code/README.md:134-168` — entire "Option B — `/autoresearch` plugin
+  (goal-directed iteration)" block, including:
+  - Section heading at line 134.
+  - Plugin description paragraph at lines 136–138.
+  - Two `Goal:/Metric:/Direction:/Verify:` example blocks at lines 140–147
+    and 149–158.
+  - Plugin modes table at lines 160–168 (`/autoresearch:plan`,
+    `:scenario`, `:fix`, `:debug`, `:reason`).
+- The next section "### Typical research cycle" at line 170 should remain;
+  it documents the package, not the plugin. The cleanest cut is to delete
+  exactly lines 134–168 (the "Option B" block) and renumber/relabel "Option
+  A" at line 112 if needed (could become just "## Autoresearch loop" without
+  the "Option A" framing).
+
+### 5.2 Rename the package to remove the name collision
+
+Once the README plugin section is gone, rename
+`final_code/src/thesis/autoresearch/` to a name that describes what it
+*does*. Two reasonable candidates:
+- `thesis.registry` — accurate (registry + aggregation tooling) but loses
+  the "sweep + score" framing.
+- `thesis.aggregation` — broader; covers registry, score, sweep grid,
+  report.
+
+`thesis.aggregation` is recommended.
+
+**Files to move** (rename the directory; contents unchanged):
+- `final_code/src/thesis/autoresearch/__init__.py`
+- `final_code/src/thesis/autoresearch/registry.py`
+- `final_code/src/thesis/autoresearch/sweep.py`
+- `final_code/src/thesis/autoresearch/report.py`
+- `final_code/src/thesis/autoresearch/score.py`
+
+**Import sites to update** (six external/internal):
+- `final_code/src/thesis/cli/run_one.py:11` —
+  `from thesis.autoresearch.registry import append_row, save_metrics_json`
+- `final_code/src/thesis/cli/report.py:8` —
+  `from thesis.autoresearch.registry import load_registry`
+- `final_code/src/thesis/cli/report.py:9` —
+  `from thesis.autoresearch.report import ablation_table, primary_grid_heatmap`
+- `final_code/src/thesis/cli/sweep_primary.py:13` —
+  `from thesis.autoresearch.sweep import expand_grid, filter_to`
+- `final_code/src/thesis/cli/sweep_ablation.py:13` —
+  `from thesis.autoresearch.sweep import expand_grid, filter_to`
+- `final_code/src/thesis/autoresearch/report.py:9` — internal
+  `from thesis.autoresearch.registry import load_registry`
+
+**Docstring / prose mentions to retarget after rename**:
+- `final_code/src/thesis/config.py:3` — "Annotations driving the autoresearch
+  loop"
+- `final_code/src/thesis/autoresearch/score.py:1` — module docstring
+  "Scoring functions for the autoresearch outer / inner loops"
+- `final_code/src/thesis/eval/stats.py:4` — "orchestration ... happens in
+  `autoresearch.report`"
+- `final_code/src/thesis/eval/plots.py:3` — "so CI / autoresearch can call
+  them"
+- `final_code/README.md:115` — "wired inside `autoresearch/sweep.py`"
+- `final_code/README.md:186` — `python -c "from thesis.autoresearch.registry
+  import load_registry; …"` snippet
+- `final_code/README.md:229` — design table row
+  `| Autoresearch loop | thesis.autoresearch.* |`
+- `final_code/README.md:232` — `### Autoresearch loop` heading
+- `final_code/README.md:240` — `thesis.autoresearch.score.inner_score`
+- `final_code/README.md:257` — `autoresearch.registry.append_row`
+  non-negotiable
+- `TODO.md` (this file) — every reference to
+  `final_code/src/thesis/autoresearch/...` will need to be updated to the
+  new package name once the rename happens (do this last, in the same
+  commit, so file:line refs in this plan stay valid until the rename
+  itself).
+
+**No-op confirmations** (places I expected to find references and didn't):
+- `writing/thesis_export_v1.tex` — clean.
+- `writing/thesis_draft.md` — clean.
+- `final_code/configs/*.yaml` — clean.
+- `final_code/tests/` — clean.
+- `final_code/pyproject.toml` — clean.
+
+### 5.3 Order of operations
+
+1. Delete README plugin block (§5.1) — risk-free.
+2. Run pytest to confirm green starting state.
+3. Rename directory + update six imports + update prose mentions in the same
+   commit.
+4. Run pytest again to confirm.
+5. Update this TODO.md to reflect the new module name in §1, §3, §6 (and
+   anywhere else still pointing at `thesis.autoresearch`).
 
 ---
 

@@ -35,7 +35,7 @@ import yaml
 from thesis.aggregation.sweep import expand_grid, filter_to
 from thesis.cli._common import load_returns
 from thesis.config import Run
-from thesis.data.universe import GROUPS
+from thesis.data.universe import universe_groups
 from thesis.features.cluster import fit_training_hrp_labels
 from thesis.features.cov import build_cov_stack
 from thesis.logging import get_logger
@@ -81,7 +81,7 @@ def _fit_fold_hrp_labels(cfg: Run, fold, returns) -> np.ndarray:
         shrinkage=cfg.features.cov_shrinkage,
     )
     cov_dates_features = returns.index[cfg.features.cov_window - 1:]
-    n_econ_groups = len(set(GROUPS.values()))
+    n_econ_groups = len(set(universe_groups(cfg.data.universe).values()))
     return fit_training_hrp_labels(
         cov_stack_features,
         cov_dates_features,
@@ -174,6 +174,8 @@ def main(
     seeds: str = typer.Option("0-2", "--seeds"),
     dry_run: bool = typer.Option(False, "--dry-run"),
     epochs: int | None = typer.Option(None, "--epochs"),
+    universe: str | None = typer.Option(None, "--universe",
+                                         help="override data.universe (etf26|bbg25)."),
     in_process: bool = typer.Option(True, "--in-process/--out-of-process",
                                      help="default in-process: Phase 2 sweep with "
                                           "per-fold HRP cache + Phase 2.5 fold-parallel "
@@ -183,6 +185,14 @@ def main(
                                              "Default min(11, cpu_count()//2). 1 disables MP."),
 ) -> None:
     base_cfgs = expand_grid(grid_path)
+    if universe is not None:
+        vendor = "excel" if universe == "bbg25" else "fmp"
+        base_cfgs = [
+            Run.model_validate({**c.model_dump(mode="json"),
+                                 "data": {**c.data.model_dump(mode="json"),
+                                          "universe": universe, "vendor": vendor}})
+            for c in base_cfgs
+        ]
     expanded = filter_to(base_cfgs, _parse_range(folds), _parse_range(seeds))
     log.info("sweep: %d configs -> %d runs (mode=%s)",
              len(base_cfgs), len(expanded),

@@ -17,7 +17,7 @@ from typing import TYPE_CHECKING
 import numpy as np
 import pandas as pd
 
-from thesis.data.universe import GROUPS
+from thesis.data.universe import universe_groups
 from thesis.eval.backtest import BacktestResult, perf_table, run_backtest
 from thesis.eval.block_metrics import (
     BlockMetricResult,
@@ -299,7 +299,7 @@ def _fit_hrp_labels(
         shrinkage=cfg.features.cov_shrinkage,
     )
     cov_dates_features = returns.index[cfg.features.cov_window - 1:]
-    n_econ_groups = len(set(GROUPS.values()))
+    n_econ_groups = len(set(universe_groups(cfg.data.universe).values()))
     return fit_training_hrp_labels(
         cov_stack_features,
         cov_dates_features,

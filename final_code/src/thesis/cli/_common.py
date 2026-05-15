@@ -7,19 +7,12 @@ from pathlib import Path
 import pandas as pd
 
 from thesis.config import Run
-from thesis.data.fetch import fetch_universe
-from thesis.data.returns import causal_outlier_clean, log_returns
-from thesis.data.universe import universe
+from thesis.data import load_returns as _load_returns
 
 
 def load_returns(cfg: Run) -> pd.DataFrame:
     """Load prices per ``cfg.data``, compute log returns, apply causal QC."""
-    tickers = universe(cfg.data.universe)
-    prices = fetch_universe(tickers, cfg.data.start, cfg.data.end,
-                            vendor=cfg.data.vendor, cache_version=cfg.data.cache_version)
-    r = log_returns(prices)
-    r_clean, _flag = causal_outlier_clean(r, sigma=cfg.data.qc_sigma)
-    return r_clean
+    return _load_returns(cfg.data)
 
 
 def write_json(path: Path, obj: dict) -> None:

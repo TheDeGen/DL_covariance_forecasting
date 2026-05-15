@@ -38,6 +38,8 @@ def main(
     seeds: str = typer.Option("0-2", "--seeds"),
     dry_run: bool = typer.Option(False, "--dry-run"),
     epochs: int | None = typer.Option(None, "--epochs"),
+    universe: str | None = typer.Option(None, "--universe",
+                                         help="override data.universe (etf26|bbg25)."),
 ) -> None:
     # read the best base-run config, inject it as ``base:`` in the ablation grid
     base_cfg = Run.model_validate_json((run_dir(base_run) / "cfg.json").read_text())
@@ -53,6 +55,14 @@ def main(
     finally:
         tmp_grid.unlink(missing_ok=True)
 
+    if universe is not None:
+        vendor = "excel" if universe == "bbg25" else "fmp"
+        base_cfgs = [
+            Run.model_validate({**c.model_dump(mode="json"),
+                                 "data": {**c.data.model_dump(mode="json"),
+                                          "universe": universe, "vendor": vendor}})
+            for c in base_cfgs
+        ]
     expanded = filter_to(base_cfgs, _parse_range(folds), _parse_range(seeds))
     log.info("ablation sweep: %d configs -> %d runs", len(base_cfgs), len(expanded))
 

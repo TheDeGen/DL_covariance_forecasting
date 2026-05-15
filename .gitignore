@@ -24,3 +24,26 @@ testing/.cache/
 testing/
 autoresearch-results.tsv
 /runs/
+
+# Logs
+*.log
+*.out
+nohup.out
+
+# macOS
+.DS_Store
+
+# Figure outputs not referenced by thesis_export_v1.tex
+# (alternate-metric exports + horizon-sliced ablation tables; regeneratable from runs/)
+writing/figures/by_metric/
+writing/figures/ablation_table_F*.csv
+# Stale older-naming PDFs superseded by *_by_fold / *_by_ordering variants
+writing/figures/equity_curves.pdf
+writing/figures/drawdown.pdf
+writing/figures/diag_residuals.pdf
+writing/figures/leading_eig.pdf
+writing/figures/qlike_per_sample_box.pdf
+writing/figures/residual_hist.pdf
+writing/figures/rolling_sharpe_252d.pdf
+writing/figures/sharpe_bars.pdf
+writing/figures/turnover_box.pdf

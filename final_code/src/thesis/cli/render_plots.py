@@ -27,6 +27,7 @@ from thesis.aggregation.report import (
     render_drawdown as _render_drawdown_full,
     render_equity_curves as _render_equity_curves_full,
     render_leading_eig as _render_leading_eig_full,
+    render_loss_curves as _render_loss_curves_full,
     render_qlike_box as _render_qlike_box_full,
     render_residual_hist as _render_residual_hist_full,
     render_rolling_sharpe as _render_rolling_sharpe_full,
@@ -106,6 +107,7 @@ _PLOT_DISPATCH: dict[str, str] = {
     "residual_hist":   "residual_hist.pdf",
     "diag_residuals":  "diag_residuals.pdf",
     "leading_eig":     "leading_eig.pdf",
+    "loss_curves":     "loss_curves.pdf",
 }
 
 
@@ -153,6 +155,8 @@ def main(
             reg, out_dir / _PLOT_DISPATCH["diag_residuals"], group_by=group_by, facet=facet),
         "leading_eig":     lambda: _render_leading_eig_full(
             reg, out_dir / _PLOT_DISPATCH["leading_eig"], group_by=group_by, facet=facet),
+        "loss_curves":     lambda: _render_loss_curves_full(
+            reg, out_dir / _PLOT_DISPATCH["loss_curves"], group_by=group_by, facet=facet),
     }
     for name, fn in plots.items():
         if name not in selected:

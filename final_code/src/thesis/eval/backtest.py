@@ -13,6 +13,8 @@ import pandas as pd
 
 from thesis.eval.portfolio import STRATEGIES
 
+TRADING_DAYS_PER_YEAR = 252
+
 
 @dataclass
 class BacktestResult:
@@ -29,9 +31,9 @@ def _perf_row(r: np.ndarray, tov: np.ndarray, tc: float) -> dict:
                 "sortino": np.nan, "calmar": np.nan, "maxDD_pct": np.nan,
                 "CVaR95_pct": np.nan, "avg_turnover": np.nan, "total_cost_pct": np.nan}
     cum = np.cumprod(1 + r); dd = (cum / np.maximum.accumulate(cum) - 1).min()
-    mu = r.mean() * 252; sd = r.std(ddof=1) * np.sqrt(252)
+    mu = r.mean() * TRADING_DAYS_PER_YEAR; sd = r.std(ddof=1) * np.sqrt(TRADING_DAYS_PER_YEAR)
     downside = r[r < 0]
-    sortino = mu / (downside.std(ddof=1) * np.sqrt(252)) if len(downside) > 1 else np.nan
+    sortino = mu / (downside.std(ddof=1) * np.sqrt(TRADING_DAYS_PER_YEAR)) if len(downside) > 1 else np.nan
     cvar95 = -r[r <= np.quantile(r, 0.05)].mean() if len(r) >= 20 else np.nan
     return {
         "ann_ret_pct":    float(mu * 100),
@@ -40,7 +42,7 @@ def _perf_row(r: np.ndarray, tov: np.ndarray, tc: float) -> dict:
         "sortino":        float(sortino) if np.isfinite(sortino) else np.nan,
         "calmar":         float(mu / abs(dd)) if dd < 0 else np.nan,
         "maxDD_pct":      float(dd * 100),
-        "CVaR95_pct":     float(cvar95 * 100 * np.sqrt(252)) if np.isfinite(cvar95) else np.nan,
+        "CVaR95_pct":     float(cvar95 * 100 * np.sqrt(TRADING_DAYS_PER_YEAR)) if np.isfinite(cvar95) else np.nan,
         "avg_turnover":   float(np.mean(tov)),
         "total_cost_pct": float(np.sum(tov) * tc * 100),
     }

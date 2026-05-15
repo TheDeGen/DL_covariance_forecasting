@@ -65,7 +65,7 @@ def _hrp_cache_key(cfg: Run, fold_id: int) -> tuple:
     return (
         fold_id,
         int(f.cov_window),
-        float(f.cov_shrinkage),
+        str(f.cov_shrinkage),
         str(f.cluster_linkage),
         str(f.cluster_distance),
     )

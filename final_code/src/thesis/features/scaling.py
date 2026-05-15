@@ -23,13 +23,15 @@ class PerEntryScaler:
         self.sigma = sigma
 
     def fit(self, X: np.ndarray) -> "PerEntryScaler":
-        assert X.ndim == 4, "expected (S, T, N, N)"
+        if X.ndim != 4:
+            raise ValueError(f"expected (S, T, N, N) tensor, got shape {X.shape}")
         self.mu    = X.mean(axis=(0, 1))
         self.sigma = X.std(axis=(0, 1)) + 1e-8
         return self
 
     def transform(self, X: np.ndarray) -> np.ndarray:
-        assert self.mu is not None and self.sigma is not None, "call .fit first"
+        if self.mu is None or self.sigma is None:
+            raise RuntimeError("PerEntryScaler.transform called before .fit")
         return (X - self.mu) / self.sigma
 
     def fit_transform(self, X: np.ndarray) -> np.ndarray:

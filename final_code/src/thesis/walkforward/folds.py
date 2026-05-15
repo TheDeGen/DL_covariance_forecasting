@@ -67,10 +67,13 @@ def build_folds(sample_start: date = date(2007, 1, 1),
 
 def _validate(folds: list[Fold]) -> None:
     for i, f in enumerate(folds):
-        assert f.train_start < f.train_end < f.val_start < f.val_end < f.test_start < f.test_end, f
+        if not (f.train_start < f.train_end < f.val_start < f.val_end < f.test_start < f.test_end):
+            raise ValueError(f"fold {i} boundaries out of order: {f}")
     for a, b in zip(folds, folds[1:]):
-        assert b.train_end > a.train_end, "training should expand"
-        assert b.test_start >= a.test_end, "test folds must not overlap"
+        if not (b.train_end > a.train_end):
+            raise ValueError(f"training should expand: {a} then {b}")
+        if not (b.test_start >= a.test_end):
+            raise ValueError(f"test folds must not overlap: {a} then {b}")
 
 
 def fold_table(folds: list[Fold]) -> pd.DataFrame:

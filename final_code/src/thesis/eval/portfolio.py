@@ -87,7 +87,7 @@ def equal_weight(n: int) -> np.ndarray:
 
 STRATEGIES = {
     "gmv":  lambda S, **kw: gmv(S, w_cap=kw.get("w_cap", 0.15)),
-    "hrp":  lambda S, **kw: hrp(S),
-    "rp":   lambda S, **kw: risk_parity(S),
-    "oneN": lambda S, **kw: equal_weight(S.shape[0]),
+    "hrp":  lambda S, **_:  hrp(S),
+    "rp":   lambda S, **_:  risk_parity(S),
+    "oneN": lambda S, **_:  equal_weight(S.shape[0]),
 }

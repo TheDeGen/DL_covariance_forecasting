@@ -63,15 +63,17 @@ class ModelCfg(_Frozen):
 
 
 class TrainCfg(_Frozen):
-    loss:         Literal["frobenius_sq", "qlike"] = "frobenius_sq"         # [swept]
-    lr0:          float = 1e-3                                              # [inner]
-    lr_min:       float = 1e-5                                              # [fixed]
-    weight_decay: float = 1e-4                                              # [inner]
-    batch_size:   int   = 32                                                # [fixed]
-    epochs_max:   int   = 200                                               # [fixed]
-    patience:     int   = 20                                                # [fixed]
-    grad_clip:    float = 1.0                                               # [fixed]
-    seed:         int   = 0                                                 # [swept] {0..4}
+    loss:              Literal["frobenius_sq", "qlike"] = "frobenius_sq"    # [swept]
+    lr0:               float = 1e-3                                         # [inner]
+    lr_min:            float = 1e-5                                         # [fixed]
+    weight_decay:      float = 1e-4                                         # [inner]
+    batch_size:        int   = 32                                           # [fixed]
+    val_batch_size:    int   = 64                                           # [fixed]
+    epochs_max:        int   = 200                                          # [fixed]
+    patience:          int   = 20                                           # [fixed]
+    grad_clip:         float = 1.0                                          # [fixed]
+    input_noise_sigma: float = 0.05                                         # [fixed]
+    seed:              int   = 0                                            # [swept] {0..4}
 
 
 class EvalCfg(_Frozen):

@@ -87,7 +87,8 @@ def train_one_run(
             # Input-noise augmentation: per-entry scaler already normalises xb to unit std,
             # so a fixed additive sigma perturbs each feature channel proportionally. Fights
             # the overfit seen in cycle 1 (best val at epoch 4 of 25).
-            xb = xb + 0.05 * torch.randn_like(xb)
+            if cfg.train.input_noise_sigma > 0:
+                xb = xb + cfg.train.input_noise_sigma * torch.randn_like(xb)
             opt.zero_grad(set_to_none=True)
             loss = loss_fn(model(xb), yb)
             loss.backward()
@@ -100,7 +101,7 @@ def train_one_run(
         model.eval()
         with torch.no_grad():
             vsum, vcnt = 0.0, 0
-            for xb, yb in _batches(X_va, Y_va, 64, False, 0, device):
+            for xb, yb in _batches(X_va, Y_va, cfg.train.val_batch_size, False, 0, device):
                 l = float(loss_fn(model(xb), yb).item()) * len(xb)
                 vsum += l; vcnt += len(xb)
             val_l = vsum / max(vcnt, 1)
@@ -122,7 +123,8 @@ def train_one_run(
             log.info("early stop at epoch %d (patience %d)", epoch, cfg.train.patience)
             break
 
-    assert best_state is not None, "no epoch completed"
+    if best_state is None:
+        raise RuntimeError("training loop exited before any epoch completed")
     model.load_state_dict(best_state)
     if ckpt_path is not None:
         ckpt_save({"state_dict": best_state, "history": hist.__dict__,

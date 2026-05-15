@@ -220,8 +220,9 @@ final_code/runs/<run_id>/
   (`lr0`, `weight_decay`, `variational_drop`). 15 trials with MedianPruner. Default policy:
   run the inner search on fold 6 only, reuse hyperparameters for folds 1–5, 7–11.
 * **Registry** — `runs/registry.parquet` accumulates one row per run under `fcntl.flock`.
-* **Score** — `thesis.aggregation.score.inner_score` tied to `train.loss`;
-  `outer_score = mean_folds(test_frob_cov) + λ·(−mean_sharpe_gmv)` reported in the registry.
+* **Score** — outer scoring is post-hoc: `mean_folds(test_frob_cov) + λ·(−mean_sharpe_gmv)`
+  is computed off the registry in `thesis.aggregation.report` rather than fed back into
+  the sweep driver.
 
 ### Non-negotiables baked in
 

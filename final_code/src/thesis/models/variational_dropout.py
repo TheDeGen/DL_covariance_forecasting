@@ -12,7 +12,8 @@ import torch.nn as nn
 class VariationalDropout(nn.Module):
     def __init__(self, p: float = 0.2):
         super().__init__()
-        assert 0.0 <= p < 1.0, p
+        if not (0.0 <= p < 1.0):
+            raise ValueError(f"dropout rate must be in [0, 1), got {p}")
         self.p = p
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:

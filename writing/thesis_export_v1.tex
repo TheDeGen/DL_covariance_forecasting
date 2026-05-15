@@ -288,7 +288,7 @@ The methodology must transform raw daily prices into evaluated portfolio outcome
 ]
 \node[s1] (st1) {\textbf{Stage 1 --- Data (Section~3.2):} 25 macro-instrument adjusted close prices (Jan 2007--Dec 2025) $\to$ log returns $\to$ quality control};
 \node[s2, below=of st1] (st2) {\textbf{Stage 2 --- Input Construction (Section~3.3):} rolling sample covariance $\to$ correlation / distance matrix $\to$ hierarchical clustering (Ward's linkage) $\to$ quasi-diagonalisation $\to$ temporal tensor stacking $(T \times N \times N)$};
-\node[s3, below=of st2] (st3) {\textbf{Stage 3 --- Target \& Loss (Section~3.4):} $F$-day realised covariance $\to$ shrinkage regularisation $\to$ matrix logarithm $\to$ loss (Frobenius / QLIKE / Huber)};
+\node[s3, below=of st2] (st3) {\textbf{Stage 3 --- Target \& Loss (Section~3.4):} $F$-day realised covariance $\to$ shrinkage regularisation $\to$ matrix logarithm $\to$ squared Frobenius training loss (QLIKE reported alongside)};
 \node[s4, below=of st3] (st4) {\textbf{Stage 4 --- Model (Section~3.5):} 3D CNN $\to$ linear projection $\to$ LSTM $\to$ multi-head self-attention $\to$ output layer $(N(N+1)/2)$ $\to$ symmetrise $\to$ matrix exponential $\to$ inverse permutation};
 \node[s5, below=of st4] (st5) {\textbf{Stage 5 --- Portfolio \& Evaluation (Section~3.6):} portfolio construction (GMV / HRP / RP) $\to$ benchmarks $\to$ rebalancing with transaction costs $\to$ performance metrics};
 \draw[arr] (st1) -- (st2);
@@ -545,15 +545,13 @@ The primary training loss is the Frobenius norm between the predicted and realis
 \mathcal{L}_F(\hat{L}, L^*) = \|\hat{L} - L^*\|_F = \sqrt{\sum_{i=1}^{N}\sum_{j=1}^{N}(\hat{l}_{ij} - l^*_{ij})^2}
 \]
 
-In practice, the squared Frobenius norm $\|\hat{L} - L^*\|_F^2$ is used as the training objective, since the square root introduces a gradient singularity at zero; the unsquared form is retained for reporting. Training in the log-covariance space stabilises gradients relative to raw-covariance regression because the log transform spreads eigenvalues uniformly on the real line, preventing dominant variances from dictating the loss surface. A secondary loss function is evaluated to assess whether the choice of loss materially influences out-of-sample performance. The QLIKE loss \citep{patton2011volproxy}, commonly employed in the volatility forecasting literature, is:
+In practice, the squared Frobenius norm $\|\hat{L} - L^*\|_F^2$ is used as the training objective, since the square root introduces a gradient singularity at zero; the unsquared form is retained for reporting. Training in the log-covariance space stabilises gradients relative to raw-covariance regression because the log transform spreads eigenvalues uniformly on the real line, preventing dominant variances from dictating the loss surface. QLIKE is reported as a complementary statistical criterion against which the Frobenius training-loss ranking is cross-checked; it is not used as a training loss in this study. The QLIKE loss \citep{patton2011volproxy}, commonly employed in the volatility forecasting literature, is:
 
 \[
 \mathcal{L}_Q(\hat{\Sigma}, \Sigma^*) = \text{tr}(\hat{\Sigma}^{-1}\Sigma^*) - \log|\hat{\Sigma}^{-1}\Sigma^*| - N
 \]
 
-QLIKE is a likelihood-based criterion derived from the Gaussian log-likelihood under a multivariate normal return distribution. It weights errors in the eigen-structure of $\Sigma$ differently from the entrywise Frobenius distance, providing a complementary statistical criterion against which the primary results are cross-checked in the ablation.
-
-Because QLIKE requires inverting the predicted covariance matrix during training, a small ridge term is added to the diagonal of $\hat{\Sigma}$ before inversion to stabilise early training epochs when predictions may be near-singular.
+QLIKE is a likelihood-based criterion derived from the Gaussian log-likelihood under a multivariate normal return distribution. It weights errors in the eigen-structure of $\Sigma$ differently from the entrywise Frobenius distance, providing a complementary statistical criterion against which the Frobenius-trained model is reported at evaluation time.
 
 A Huber loss variant \citep{huber1964robust} was considered for robustness to extreme covariance realisations but is deferred to future work.
 

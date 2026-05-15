@@ -234,7 +234,7 @@ Sequential TODOs. Execute in order. One commit per TODO. See `CLAUDE.md` for rep
 
 ---
 
-## TODO 7 — QLIKE confirmed as reporting metric; drop QLIKE-loss prose
+## TODO 7 [DONE d4c678c] — QLIKE confirmed as reporting metric; drop QLIKE-loss prose
 
 **Steps:**
 

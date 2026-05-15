@@ -125,7 +125,7 @@ Sequential TODOs. Execute in order. One commit per TODO. See `CLAUDE.md` for rep
 
 ---
 
-## TODO 3 — Trim primary grid to single (W=60, F=60) cell
+## TODO 3 [DONE 7fe4e83] — Trim primary grid to single (W=60, F=60) cell
 
 **Steps:**
 

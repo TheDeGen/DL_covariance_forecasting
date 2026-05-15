@@ -251,7 +251,7 @@ Sequential TODOs. Execute in order. One commit per TODO. See `CLAUDE.md` for rep
 
 ---
 
-## TODO 8 — Block decomposition: log-cov-space table only
+## TODO 8 [DONE 2dac5d0] — Block decomposition: log-cov-space table only
 
 **Steps:**
 

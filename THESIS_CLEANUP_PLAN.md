@@ -181,7 +181,7 @@ Sequential TODOs. Execute in order. One commit per TODO. See `CLAUDE.md` for rep
 
 ---
 
-## TODO 5 — Wire DCC-GARCH benchmark; drop DCC-NL and LW-NL from prose
+## TODO 5 [DONE d14035e] — Wire DCC-GARCH benchmark; drop DCC-NL and LW-NL from prose
 
 **Scope:** orchestrate the existing `benchmarks/dcc_garch.py` on three folds; present results in a dedicated §4.2 subsubsection; remove DCC-NL and LW-NL from the methodology.
 

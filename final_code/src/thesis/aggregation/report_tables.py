@@ -29,6 +29,68 @@ from thesis.aggregation.report_helpers import _is_higher_better, _load_artifact
 log = logging.getLogger(__name__)
 
 
+def dcc_garch_comparison_table(
+    registry: pd.DataFrame | None = None,
+    folds: tuple[int, ...] = (5, 6, 8),
+    out_csv: Path | None = None,
+) -> pd.DataFrame:
+    """3-fold §4.2 comparison: alphabetical + quasi-diag CNN-LSTM-Attn vs DCC-GARCH(1,1).
+
+    Reads the merged registry (deep-model rows + DCC-GARCH rows produced by the
+    ``thesis-benchmark`` CLI), restricts to the requested fold subset, and
+    aggregates per ``(model_type, ordering)`` row with seed-dispersion brackets
+    on the deep rows. Columns: Frobenius (cov-space), QLIKE, GMV Sharpe, HRP
+    Sharpe.
+
+    DCC-GARCH rows carry ``model_type = 'dcc_garch'`` and no ordering column;
+    deep-model rows carry ``cfg.features.ordering ∈ {quasi_diag, alphabetical}``.
+    """
+    reg = registry if registry is not None else load_registry()
+    if reg.empty:
+        return pd.DataFrame(columns=["row_label", "Frobenius", "QLIKE",
+                                      "GMV_Sharpe", "HRP_Sharpe", "n_folds"])
+    reg = reg[reg["fold"].isin(folds)].copy()
+
+    metric_cols = ("test_frob_cov", "test_qlike", "gmv_sharpe", "hrp_sharpe")
+    rows: list[dict] = []
+
+    deep = reg[reg.get("model_type", "deep") != "dcc_garch"] if "model_type" in reg.columns else reg
+    if "cfg.features.ordering" in deep.columns:
+        for ordering, grp in deep.groupby("cfg.features.ordering"):
+            agg = {c: (grp[c].mean() if c in grp.columns else np.nan) for c in metric_cols}
+            std = {c: (grp[c].std() if c in grp.columns else np.nan) for c in metric_cols}
+            rows.append({
+                "row_label":  f"CNN-LSTM-Attn ({ordering})",
+                "Frobenius":  agg["test_frob_cov"],
+                "Frobenius_sd": std["test_frob_cov"],
+                "QLIKE":      agg["test_qlike"],
+                "QLIKE_sd":   std["test_qlike"],
+                "GMV_Sharpe": agg["gmv_sharpe"],
+                "HRP_Sharpe": agg["hrp_sharpe"],
+                "n_folds":    int(grp["fold"].nunique()),
+            })
+
+    if "model_type" in reg.columns:
+        dcc = reg[reg["model_type"] == "dcc_garch"]
+        if not dcc.empty:
+            rows.append({
+                "row_label":   "DCC-GARCH(1,1)",
+                "Frobenius":   float(dcc["test_frob_cov"].mean()),
+                "Frobenius_sd": np.nan,
+                "QLIKE":       float(dcc["test_qlike"].mean()),
+                "QLIKE_sd":    np.nan,
+                "GMV_Sharpe":  float(dcc["gmv_sharpe"].mean()) if "gmv_sharpe" in dcc.columns else np.nan,
+                "HRP_Sharpe":  float(dcc["hrp_sharpe"].mean()) if "hrp_sharpe" in dcc.columns else np.nan,
+                "n_folds":     int(dcc["fold"].nunique()),
+            })
+
+    out = pd.DataFrame(rows)
+    if out_csv is not None:
+        out_csv.parent.mkdir(parents=True, exist_ok=True)
+        out.to_csv(out_csv, index=False)
+    return out
+
+
 def ablation_table(registry: pd.DataFrame | None = None,
                    group_by: tuple[str, ...] = ("cfg.features.ordering", "cfg.features.cov_window",
                                                  "cfg.target.horizon_F"),

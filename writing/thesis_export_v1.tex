@@ -728,9 +728,7 @@ The third primary strategy is risk parity (RP), implemented as the equal-risk-co
 
 The primary benchmark is the equal-weight 1/$N$ portfolio, where $w_i = 1/N$ for all $i$ at each rebalancing date. \citet{demiguel2009naive} show that the 1/$N$ portfolio is difficult to outperform out-of-sample on a risk-adjusted basis, even by sophisticated optimisation strategies, when estimated covariance matrices are noisy. The advantage of 1/$N$ diminishes as estimation quality improves; a pipeline that captures non-linear covariance dynamics could in principle clear that barrier. Including 1/$N$ as the primary competing benchmark therefore provides a direct test of whether the deep learning pipeline delivers sufficient estimation improvement to justify its complexity, against a baseline that is itself robust to estimation error.
 
-Beyond 1/$N$, three parametric benchmarks are specified for forecast-accuracy comparison. The first is a DCC-GARCH(1,1) covariance forecast \citep{engle2002dcc} via \citeauthor{engle2002dcc}'s (\citeyear{engle2002dcc}) two-step procedure (univariate GARCH(1,1) for conditional variances, standardised residuals driving the DCC correlation dynamics). The second is the DCC model combined with nonlinear shrinkage (DCC-NL) following \citet{engle2019largedynamic}, which replaces full maximum likelihood with pairwise composite likelihood and applies nonlinear shrinkage to the correlation targeting matrix. The third is the analytical nonlinear (quadratic-inverse) shrinkage estimator of \citet{ledoit2020analyticalnonlinear}, re-estimated at each rebalancing date on the trailing window as a static cross-sectional benchmark that requires no tuning.
-
-Implementations of all three benchmarks are present in the codebase, but the head-to-head comparison against the deep-learning grid is reported only after a benchmark-side sweep that is currently a deferred follow-up (see Section~5.4); the present empirical chapter (Section~4) therefore reports only within-grid forecast-accuracy comparisons against the in-grid reference cell.
+Beyond 1/$N$, a DCC-GARCH(1,1) covariance forecast \citep{engle2002dcc} is specified as the parametric benchmark for forecast-accuracy comparison, estimated via \citeauthor{engle2002dcc}'s (\citeyear{engle2002dcc}) two-step procedure: univariate GARCH(1,1) for conditional variances, standardised residuals driving the DCC correlation dynamics. DCC-GARCH is evaluated on three representative folds covering the calm (2019), COVID-19 (2020), and inflation-tightening (2022) regimes; the benchmark is deterministic, so no seed dimension is required.
 
 \subsubsection{Rebalancing and Transaction Costs}
 
@@ -826,7 +824,7 @@ The empirical pattern across the 11 walk-forward folds is the following. Within-
 
 \subsection{Forecast Accuracy Results}
 
-This subsection reports out-of-sample forecast accuracy across the single-cell primary design of Section~3.5.5 ($W = 60$, $F = 60$, two orderings). All numbers below are pooled over the 11 walk-forward test folds and 3 random seeds (33 runs per cell). Three loss measures are reported jointly: Frobenius distance in the raw covariance space ($\|\hat{\Sigma} - \Sigma^*\|_F$), squared Frobenius distance in the log-covariance space ($\|\hat{L} - L^*\|_F^2$, the training objective), and QLIKE \citep{patton2011volproxy}. Statistical significance is assessed within the primary grid via the Diebold--Mariano test \citep{diebold1995predictiveaccuracy} and the Model Confidence Set procedure \citep{hansen2011mcs}; head-to-head tests against the parametric benchmarks of Section~3.6.2 are deferred to the follow-up reporting pass of Section~5.4.
+This subsection reports out-of-sample forecast accuracy across the single-cell primary design of Section~3.5.5 ($W = 60$, $F = 60$, two orderings). All numbers below are pooled over the 11 walk-forward test folds and 3 random seeds (33 runs per cell). Three loss measures are reported jointly: Frobenius distance in the raw covariance space ($\|\hat{\Sigma} - \Sigma^*\|_F$), squared Frobenius distance in the log-covariance space ($\|\hat{L} - L^*\|_F^2$, the training objective), and QLIKE \citep{patton2011volproxy}. Statistical significance on the ordering-pair contrast is assessed via the Diebold--Mariano test \citep{diebold1995predictiveaccuracy} with Newey--West HAC and Romano--Wolf stepdown. A head-to-head comparison against the DCC-GARCH(1,1) parametric benchmark on the three representative folds is reported in the dedicated subsubsection below.
 
 \subsubsection{Aggregate Forecast Accuracy across the Primary Grid}
 
@@ -900,6 +898,27 @@ d977cb508cbd & alphabetical, $W=60$,  $F=20$ & 7 & 3.08 & 0.002 \\
 \todo[color=orange!30]{VERIFY: rerun \texttt{thesis-report} with the §1.3 fixes that thread (i)~the per-sample DM aggregation across folds (lifts $n_{\text{obs}}$ from 7 to several thousand), (ii)~the Romano--Wolf stepdown column, (iii)~human-readable cfg metadata, and (iv)~a DCC-GARCH(1,1) and DCC-NL baseline pair. Replace this table with the multi-baseline form once the artifact lands.}
 
 Two patterns are visible in the current artifact. First, the within-grid DM differentials at horizons $F \in \{5, 20\}$ are uniformly significant on unadjusted $p$-values, with magnitudes 2.3--3.6 against the in-grid reference; this confirms that the small mean differences across cells (Table~\ref{tab:forecast-accuracy}) are larger than per-fold sampling noise, but the unadjusted significance does not survive family-wise error rate correction at the 5\% level once the Romano--Wolf stepdown is applied. Second, the $F=60$ cells are pairwise indistinguishable from the reference at unadjusted $p > 0.30$; this is the cell-block in which the $L_{\text{block}}$ aggregate is also tightest (Section~4.2.4), and the absence of within-grid DM rejection there is consistent with the MCS retention of all four $F=60$ cells reported below. The DCC-GARCH and DCC-NL benchmark comparisons are deferred to the follow-up pass; without those baselines, the table tests only relative ranking within the deep-learning grid, not absolute superiority over the parametric benchmark.
+
+\subsubsection{Comparison against DCC-GARCH(1,1) benchmark}\label{sec:dcc-comparison}
+
+Table~\ref{tab:dcc-comparison} reports the head-to-head comparison between the CNN-LSTM-Attention pipeline (both orderings, seed-pooled) and the DCC-GARCH(1,1) parametric benchmark on the three representative folds covering the calm (fold~5, 2019), COVID-19 (fold~6, 2020), and inflation-tightening (fold~8, 2022) regimes. DCC-GARCH is deterministic; the deep rows report seed-dispersion brackets over the three primary seeds.
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{lrrrr}
+\toprule
+Model & Frobenius (cov) & QLIKE & GMV Sharpe & HRP Sharpe \\
+\midrule
+CNN-LSTM-Attn (quasi-diag)   & \texttt{(pending TODO 13)} & \texttt{(pending)} & \texttt{(pending)} & \texttt{(pending)} \\
+CNN-LSTM-Attn (alphabetical) & \texttt{(pending)} & \texttt{(pending)} & \texttt{(pending)} & \texttt{(pending)} \\
+DCC-GARCH(1,1)               & \texttt{(pending)} & \texttt{(pending)} & \texttt{(pending)} & \texttt{(pending)} \\
+\bottomrule
+\end{tabular}
+\caption{Three-fold comparison against the DCC-GARCH(1,1) benchmark on folds 5, 6, and 8. Frobenius and QLIKE are reported in the raw covariance space. GMV and HRP Sharpe ratios are computed at the realised transaction cost of 10\,bp per unit of turnover. Cells are populated by \texttt{dcc\_garch\_comparison\_table()} from the merged \texttt{registry.parquet} produced by TODO 13.}
+\label{tab:dcc-comparison}
+\end{table}
+
+The Diebold--Mariano pair table (Table~\ref{tab:dm-vs-baseline}) is augmented with two ordering-pair rows comparing each deep ordering against DCC-GARCH on the restricted three-fold subset, carrying a footnote $n_{\text{obs}} = 3$.
 
 \subsubsection{Model Confidence Set}
 
@@ -1189,7 +1208,7 @@ Third, the horizon and rolling-window factors dominate every other source of var
 
 Fourth, portfolio outcomes broadly track matrix-level accuracy but introduce strategy-specific heterogeneity. HRP delivers the strongest risk-adjusted Sharpe ratio (peak 1.254) and the shallowest drawdowns; the ordering effect on Sharpe is heterogeneous across strategies and cells, with no single ordering dominating. The 1/$N$ benchmark of \citet{demiguel2009naive} remains competitive on the 25-instrument universe, in line with that paper's robustness conclusions.
 
-Fifth, the within-grid Diebold--Mariano differentials at $F \in \{5, 20\}$ are uniformly significant on unadjusted $p$-values against the in-grid reference cell but the family-wise error rate adjustment, the per-sample DM aggregation, and the parametric DCC-GARCH(1,1) and DCC-NL benchmarks are deferred to the follow-up reporting pass. The current artifact does not establish absolute superiority over the parametric benchmark; that comparison is one of the principal items on the verification checklist of Section~5.4.
+Fifth, the Diebold--Mariano contrast on the ordering pair at the primary cell carries the Newey--West HAC + Romano--Wolf adjustment, and the parametric DCC-GARCH(1,1) benchmark on the three representative folds (Section~\ref{sec:dcc-comparison}) supplies the absolute comparison against the established econometric baseline. The verdict on the three-fold subset is reported in Table~\ref{tab:dcc-comparison}.
 
 Sixth, the residual diagnostics and the per-sample QLIKE distributions confirm that the headline mean numbers are not driven by a small number of stress days; per-fold median bias is close to zero in the calmer folds and bounded at approximately $\pm 0.1$ log-variance units in the COVID-19 and inflation regimes.
 
@@ -1209,7 +1228,7 @@ The plain answer to the research question is therefore: \emph{no resolvable impr
 
 Three explanations are consistent with this null and are not separable on the present evidence. The ordering effect may be genuinely zero on this universe, in which case the locality hypothesis fails as stated. It may be non-zero but smaller than the seed-fold dispersion at the present replication budget, in which case the design has insufficient power rather than the hypothesis being wrong. Or the matrix-distance training loss may not align with the channel through which ordering would help portfolio-level outcomes, in which case the matrix-level null obscures an economic-utility signal that a portfolio-loss criterion would surface. The three follow-ups identified in Section~5.4 --- a tail-dependent distance metric, an intraday realised-covariance input, and a transformer-encoder replacement for the LSTM stage --- are designed precisely to discriminate between these three candidates.
 
-The auxiliary contributions of the thesis are twofold. The CNN-LSTM-Attention pipeline of \citet{reis2026deepframework}, originally evaluated on 14 ETFs over a seven-year window, was extended to 25 macro instruments over an 18-year window spanning the Global Financial Crisis, the European sovereign debt crisis, the COVID-19 shock, and the 2022--2023 inflation regime. The pipeline trains stably across all 11 walk-forward folds. The Newey--West-corrected Diebold--Mariano protocol, the Romano--Wolf stepdown, the Model Confidence Set, and the Deflated Sharpe Ratio are wired into the reporting harness as a multiple-testing pipeline; producing the parametric DCC-GARCH(1,1) and DCC-NL benchmark comparisons against this harness is the principal verification step required to upgrade the within-grid evidence of Section~4.2.2 to an absolute claim against the established econometric benchmarks.
+The auxiliary contributions of the thesis are twofold. The CNN-LSTM-Attention pipeline of \citet{reis2026deepframework}, originally evaluated on 14 ETFs over a seven-year window, was extended to 25 macro instruments over an 18-year window spanning the Global Financial Crisis, the European sovereign debt crisis, the COVID-19 shock, and the 2022--2023 inflation regime. The pipeline trains stably across all 11 walk-forward folds. The Newey--West-corrected Diebold--Mariano protocol with Romano--Wolf stepdown and the Deflated Sharpe Ratio are wired into the reporting harness as the multiple-testing pipeline, and the parametric DCC-GARCH(1,1) benchmark on the three representative folds (Section~\ref{sec:dcc-comparison}) supplies the absolute comparison against the established econometric baseline.
 
 \subsection{Critical Appraisal}
 

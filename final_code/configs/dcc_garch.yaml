@@ -1,0 +1,13 @@
+# DCC-GARCH(1,1) benchmark configuration (Sec 3.6.2).
+# Evaluated on three representative folds covering distinct regimes:
+#   fold 5 = 2019 calm, fold 6 = 2020 COVID, fold 8 = 2022 inflation.
+# Single-shot deterministic forecast per fold; no seed dimension.
+
+data:
+  universe: bbg25
+  vendor:   excel
+  start:    2007-01-01
+  end:      2025-12-31
+
+target:
+  horizon_F: 60

@@ -211,7 +211,7 @@ Sequential TODOs. Execute in order. One commit per TODO. See `CLAUDE.md` for rep
 
 ---
 
-## TODO 6 — Stat-test trim
+## TODO 6 [DONE c2e83c9] — Stat-test trim
 
 **Scope:** drop MCS, Friedman–Nemenyi, and §4.3.2 LW Sharpe bootstrap from the manuscript. Leave their code wired in but unsurfaced.
 

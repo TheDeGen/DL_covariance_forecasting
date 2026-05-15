@@ -153,14 +153,15 @@ def main(
         help="Compute the Hansen-Lunde-Nason Model Confidence Set per metric "
              "(mcs_<metric>.csv). Default OFF; bootstrap is moderately expensive."),
     do_fnem: bool = typer.Option(
-        True, "--fnem/--no-fnem",
+        False, "--fnem/--no-fnem",
         help="Emit Friedman-Nemenyi rank table (friedman_nemenyi_<metric>.csv). "
-             "Default ON; cheap and serves as a non-parametric cross-check."),
+             "Default OFF (TODO 6 stat-test trim — kept opt-in for offline use)."),
     do_dsr: bool = typer.Option(
-        False, "--dsr",
+        True, "--dsr/--no-dsr",
         help="Emit Deflated Sharpe Ratio table (dsr.csv) for each portfolio "
              "strategy across cfg_hashes. Reports n_trials = number of cfg_hashes "
-             "with non-NaN Sharpe."),
+             "with non-NaN Sharpe. Default ON (TODO 6 stat-test trim — DSR is the "
+             "surviving portfolio Sharpe test)."),
     do_rw: bool = typer.Option(
         True, "--rw/--no-rw",
         help="Augment dm_pairwise.csv with Romano-Wolf-stepdown FWER-adjusted "

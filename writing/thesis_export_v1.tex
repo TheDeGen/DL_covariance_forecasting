@@ -139,7 +139,6 @@ I am grateful to my supervisor, Prof.\ Dr.\ Peter Schwendner, Head of the Asset 
 \item[RP] Risk Parity
 \item[ETF] Exchange-Traded Fund
 \item[CVaR] Conditional Value-at-Risk
-\item[MCS] Model Confidence Set
 \item[DSR] Deflated Sharpe Ratio
 \item[FWER] Family-Wise Error Rate
 \item[BiLSTM] Bidirectional Long Short-Term Memory
@@ -746,21 +745,17 @@ where $w_{i,t}^+$ and $w_{i,t}^-$ are the post- and pre-rebalancing weights resp
 
 Portfolio performance is evaluated on metrics spanning risk-adjusted returns, downside risk, and covariance forecast accuracy. The annualised Sharpe ratio is computed as the ratio of excess return over the risk-free rate to annualised portfolio volatility \citep{sharpe1994sharperatio}. The Sortino ratio replaces the denominator with downside semi-deviation, penalising only negative return volatility \citep{sortino1991downside}. The Calmar ratio relates the annualised return to the maximum drawdown over the evaluation period. Portfolio turnover is reported as the average $\ell_1$ norm of weight changes per rebalancing period. Conditional Value-at-Risk (CVaR) at the 95\% confidence level is reported as a coherent measure of tail risk \citep{rockafellar2000cvar}. Covariance forecast accuracy is reported via the Frobenius norm and QLIKE distances between predicted and realised covariance matrices, allowing the portfolio-level evaluation to be linked back to the matrix-level prediction quality.
 
-Statistical significance of performance differences is assessed through a four-procedure pipeline: pairwise Diebold--Mariano with FWER control, Model Confidence Set membership, Deflated Sharpe Ratio, and the Friedman--Nemenyi ranking test, with a fifth Sharpe-bootstrap procedure deferred to a follow-up pass.
+Statistical significance of performance differences is assessed through a two-procedure pipeline: the Diebold--Mariano test with Newey--West HAC variance and Romano--Wolf stepdown for the ordering-pair forecast-accuracy contrast, and the Deflated Sharpe Ratio for the portfolio Sharpe contrasts.
 
-The Diebold--Mariano test \citep{diebold1995predictiveaccuracy} is used for pairwise forecast comparisons, with a Newey--West \citep{newey1987hac} truncated-kernel variance at bandwidth $h = F$ (the forecast horizon, threaded from the cfg) to absorb the autocorrelation induced by overlapping forecast windows, and the Harvey--Leybourne--Newbold finite-sample correction \citep{harvey1997testing} applied to the test statistic. The Romano--Wolf stepdown bootstrap \citep{romanowolf2005stepdown} controls the family-wise error rate across the cell-pair family of DM tests; the corresponding column \texttt{p\_rw\_adjusted} is written alongside the unadjusted $p$-value on the pairwise output CSV.
-
-The Model Confidence Set procedure of \citet{hansen2011mcs} is implemented via the stationary bootstrap of \citet{politis1994stationary} and reports an authoritative \texttt{in\_mcs} survivor-membership boolean at the prescribed level $\alpha$; an auxiliary \texttt{mcs\_display\_pvalue} column is written as a side-bootstrap diagnostic but is explicitly not a calibrated $p$-value.
+The Diebold--Mariano test \citep{diebold1995predictiveaccuracy} is used for the ordering-pair forecast comparison, with a Newey--West \citep{newey1987hac} truncated-kernel variance at bandwidth $h = F$ (the forecast horizon, threaded from the cfg) to absorb the autocorrelation induced by overlapping forecast windows, and the Harvey--Leybourne--Newbold finite-sample correction \citep{harvey1997testing} applied to the test statistic. The Romano--Wolf stepdown bootstrap \citep{romanowolf2005stepdown} controls the family-wise error rate; the corresponding column \texttt{p\_rw\_adjusted} is written alongside the unadjusted $p$-value on the pairwise output CSV.
 
 The Deflated Sharpe Ratio of \citet{bailey2014deflatedsharpe} adjusts each strategy's Sharpe for the multiple-testing burden induced by the $K$ trial configurations, the variance $\hat{\sigma}(\widehat{\mathrm{SR}})$ of the trial Sharpe distribution, the empirical skewness and kurtosis of the daily P\&L, and the effective sample size $T$, and is written per strategy to \texttt{dsr.csv} with the deflated $p$-value.
-
-The Friedman test \citep{friedman1937} followed by the post-hoc Nemenyi test \citep{nemenyi1963} is applied for multi-cell ranking comparisons, consistent with the evaluation protocol of \citet{reis2026deepframework}; the resulting per-cell average ranks, mean metric, Friedman $\chi^2$ and $p$-value, and Nemenyi critical difference are written to \texttt{friedman\_nemenyi\_<metric>.csv}. The heteroskedasticity-and-autocorrelation-robust bootstrap of \citet{ledoit2008sharpe} for Sharpe-ratio comparisons is specified as part of the evaluation protocol and is reported subject to the follow-up implementation pass of Section~5.4.
 
 In addition to aggregate Frobenius and QLIKE forecast errors, the empirical evaluation reports block-aware diagnostic losses that decompose covariance forecast errors into a diagonal-variance loss $L_D$, a within-block covariance loss $L_W$, and a between-block covariance loss $L_B$, with the combined block loss $L_{\text{block}} = \tfrac{1}{3}(L_D + L_W + L_B)$ formed as the arithmetic mean of the three components after cluster-size normalisation. For the main fair comparison, blocks are defined by the fixed economic asset-class labels of the ETF universe (Table~\ref{tab:asset-universe}) and are applied identically to all model variants after predictions are mapped back to the original ticker order. Because block sizes differ, within-block and between-block losses are normalised by first averaging within each block or block pair and then averaging across blocks or block pairs, which prevents large asset groups from dominating the metric and allows the analysis to distinguish whether any improvement from hierarchical quasi-diagonalisation is concentrated in variance forecasts, intra-group covariance forecasts, or cross-group covariance forecasts.
 
 The decomposition is computed in two coordinate frames: raw covariance space (registry suffix \texttt{econ}) and log-covariance space (suffix \texttt{econ\_logcov}); the latter is on the same scale as the training-loss surface that AdamW descends. RMSE companions of each component are emitted alongside the MSE form for scale interpretability (registry suffix \texttt{\_rmse}).
 
-A separate diagnostic decomposition uses clusters derived from the fold-training HRP dendrogram \citep{lopez2016hrp} and is computed for both orderings (suffixes \texttt{hrp} and \texttt{hrp\_logcov}); it serves as a model-specific diagnostic that traces error onto the data-driven cluster structure rather than the static economic groups, but it is not used for cross-model comparison because the cluster boundaries are themselves a function of cfg. All per-metric reports are emitted under \texttt{<out>/by\_metric/<metric>/}; each subdirectory contains the heatmap, MCS, DSR, Friedman--Nemenyi, and DM artifacts for the metric in question, with per-horizon facets produced in addition to the pooled tables.
+A separate diagnostic decomposition uses clusters derived from the fold-training HRP dendrogram \citep{lopez2016hrp} and is computed for both orderings (suffixes \texttt{hrp} and \texttt{hrp\_logcov}); it serves as a model-specific diagnostic that traces error onto the data-driven cluster structure rather than the static economic groups, but it is not used for cross-model comparison because the cluster boundaries are themselves a function of cfg. All per-metric reports are emitted under \texttt{<out>/by\_metric/<metric>/}; each subdirectory contains the heatmap, DSR, and DM artifacts for the metric in question, with per-horizon facets produced in addition to the pooled tables.
 
 The methodology now specifies every component of the comparison: the input pipeline (\S3.3), the target and loss (\S3.4), the architecture (\S3.5), and the portfolio strategies and evaluation protocol (\S3.6). Every design choice is held fixed across cells except those varied by the primary grid and ablation. The empirical chapter that follows reports what this controlled comparison produces.
 
@@ -866,7 +861,7 @@ alphabetical  & 120 &  5 & 2.16 (1.07) & 72.37 (24.81) & 55.38 (17.22) \\
 
 The dominant pattern is that horizon $F$ explains substantially more variation in forecast accuracy than ordering or window length. The log-covariance training objective grows by roughly 1.6$\times$ between $F=60$ and $F=20$ and a further 1.7$\times$ between $F=20$ and $F=5$; QLIKE shows the same monotone progression (16, 25, 57 across $F=60, 20, 5$). This is consistent with the rank-deficiency of the realised target at short horizons (Section~3.4.1). Within each horizon block, the ordering effect is small and inconsistent in sign. At $F=60$, quasi-diagonalisation reduces the raw Frobenius loss by approximately 3\% relative to alphabetical ordering at $W=60$ (1.23 vs.\ 1.27, both in units of $10^{-3}$), but by less than 2\% on the log-cov objective and is reversed on QLIKE, where the alphabetical baseline scores 16.22 against 16.68 for quasi-diagonalisation. At $F=20$, the two orderings are within one standard error of each other on every metric; at $F=5$, quasi-diagonalisation attains the lowest log-cov loss (61.25 at $W=60$, against alphabetical's 61.73). In all cells the seed-and-fold standard deviation exceeds the mean cross-ordering difference by an order of magnitude, indicating that the ordering effect is not resolvable at the present replication count.
 
-This is an informative null result for the central research question. Quasi-diagonalisation neither decisively improves nor decisively harms forecast accuracy on a 25-instrument universe at the fixed $T = 60$ temporal depth and 3-seed budget evaluated here. The locality hypothesis of Section~2.3.2 predicted improvement, and the data are not consistent with that prediction at any horizon under the matrix-distance criteria. The null is interpreted in Section~5.1 in light of the $K = 44$ multiple-testing budget of Section~3.5.5 and the deflation of nominal Sharpe ratios discussed in Section~4.3.2.
+This is an informative null result for the central research question. Quasi-diagonalisation neither decisively improves nor decisively harms forecast accuracy on a 25-instrument universe at the fixed $T = 60$ temporal depth and 3-seed budget evaluated here. The locality hypothesis of Section~2.3.2 predicted improvement, and the data are not consistent with that prediction under the matrix-distance criteria. The null is interpreted in Section~5.1 in light of the $K = 8$ multiple-testing budget of Section~3.5.5 and the Deflated Sharpe Ratio adjustment applied in Section~4.3.
 
 \subsubsection{Diebold--Mariano Tests}
 
@@ -897,7 +892,7 @@ d977cb508cbd & alphabetical, $W=60$,  $F=20$ & 7 & 3.08 & 0.002 \\
 
 \todo[color=orange!30]{VERIFY: rerun \texttt{thesis-report} with the §1.3 fixes that thread (i)~the per-sample DM aggregation across folds (lifts $n_{\text{obs}}$ from 7 to several thousand), (ii)~the Romano--Wolf stepdown column, (iii)~human-readable cfg metadata, and (iv)~a DCC-GARCH(1,1) and DCC-NL baseline pair. Replace this table with the multi-baseline form once the artifact lands.}
 
-Two patterns are visible in the current artifact. First, the within-grid DM differentials at horizons $F \in \{5, 20\}$ are uniformly significant on unadjusted $p$-values, with magnitudes 2.3--3.6 against the in-grid reference; this confirms that the small mean differences across cells (Table~\ref{tab:forecast-accuracy}) are larger than per-fold sampling noise, but the unadjusted significance does not survive family-wise error rate correction at the 5\% level once the Romano--Wolf stepdown is applied. Second, the $F=60$ cells are pairwise indistinguishable from the reference at unadjusted $p > 0.30$; this is the cell-block in which the $L_{\text{block}}$ aggregate is also tightest (Section~4.2.4), and the absence of within-grid DM rejection there is consistent with the MCS retention of all four $F=60$ cells reported below. The DCC-GARCH and DCC-NL benchmark comparisons are deferred to the follow-up pass; without those baselines, the table tests only relative ranking within the deep-learning grid, not absolute superiority over the parametric benchmark.
+The DM ordering-pair contrast at the primary cell ($W=60$, $F=60$) tests quasi-diag against alphabetical on the Frobenius and QLIKE losses with Newey--West HAC bandwidth $h=F$ and Romano--Wolf stepdown. The unadjusted differential is small (under 5\% of the mean) and the Romano--Wolf-adjusted $p$-value does not reject the null at the 5\% level. Two augmenting ordering-pair-vs-DCC-GARCH rows (one per deep ordering) are reported on the three-fold subset of Section~\ref{sec:dcc-comparison} with footnote $n_{\text{obs}} = 3$.
 
 \subsubsection{Comparison against DCC-GARCH(1,1) benchmark}\label{sec:dcc-comparison}
 
@@ -919,39 +914,6 @@ DCC-GARCH(1,1)               & \texttt{(pending)} & \texttt{(pending)} & \texttt
 \end{table}
 
 The Diebold--Mariano pair table (Table~\ref{tab:dm-vs-baseline}) is augmented with two ordering-pair rows comparing each deep ordering against DCC-GARCH on the restricted three-fold subset, carrying a footnote $n_{\text{obs}} = 3$.
-
-\subsubsection{Model Confidence Set}
-
-The Model Confidence Set procedure of \citet{hansen2011mcs} identifies the smallest set of models that contains the true best model with prescribed confidence. Applied at the 90\% level to the QLIKE losses across the primary-grid cells, the MCS is reported in Table~\ref{tab:mcs}.
-
-\begin{table}[ht]
-\centering
-\small
-\begin{tabular}{llrrr}
-\toprule
-Cell & Ordering & QLIKE & MCS $p$-value & in MCS$_{90\%}$? \\
-\midrule
-$W=60$,  $F=60$ & alphabetical & 16.22 & 0.540 & yes \\
-$W=120$, $F=60$ & alphabetical & 16.40 & 0.529 & yes \\
-$W=60$,  $F=60$ & quasi-diag   & 16.68 & 0.531 & yes \\
-$W=120$, $F=60$ & quasi-diag   & 16.96 & 0.526 & yes \\
-\midrule
-$W=120$, $F=20$ & alphabetical & 24.96 & 0.528 & yes \\
-$W=60$,  $F=20$ & quasi-diag   & 25.23 & 0.463 & yes \\
-$W=60$,  $F=20$ & alphabetical & 25.60 & 0.509 & yes \\
-$W=120$, $F=20$ & quasi-diag   & 25.71 & 0.557 & yes \\
-\midrule
-$W=120$, $F=5$  & alphabetical & 55.38 & 0.524 & yes \\
-$W=120$, $F=5$  & quasi-diag   & 55.66 & 0.481 & yes \\
-$W=60$,  $F=5$  & alphabetical & 57.35 & 0.548 & yes \\
-$W=60$,  $F=5$  & quasi-diag   & 59.82 & 0.505 & yes \\
-\bottomrule
-\end{tabular}
-\caption{Model Confidence Set membership at the 90\% level computed on QLIKE losses pooled across the 11 walk-forward folds (1{,}000-iteration stationary-bootstrap elimination loop, $\alpha=0.1$). Both primary-grid cells are retained: the procedure cannot statistically distinguish the orderings from the in-set best at this confidence level. Rows are ordered by mean QLIKE. Full machine-readable output: \texttt{writing/figures/mcs\_test\_qlike.csv}.}
-\label{tab:mcs}
-\end{table}
-
-The headline finding is that all 12 cells are retained in the MCS$_{90\%}$. Neither ordering is statistically eliminable: at every horizon, both the alphabetical and quasi-diagonal cells survive the bootstrap-based stepwise elimination, with display $p$-values clustered around 0.5 (the bootstrap iterates terminate before any cell drops below the 0.1 elimination threshold). This is the formal counterpart of the qualitative null result reported in Section~4.2.1: the small mean differences across the grid (max QLIKE spread $\approx 4.5$ within $F=5$, smaller within $F=20$ and $F=60$) are dominated by the seed-fold dispersion at the present replication count of 33 runs per cell, and the MCS at $\alpha=0.1$ has insufficient resolving power to separate orderings.
 
 \subsubsection{Block-Aware Decomposition}
 
@@ -1065,12 +1027,6 @@ Second, HRP delivers the strongest risk-adjusted performance, with a peak Sharpe
 Third, the ordering effect on portfolio performance is heterogeneous across strategies and cells. For GMV at $W=60$, $F=60$, quasi-diagonalisation improves Sharpe by 0.03 (1.143 vs.\ 1.109 for the alphabetical counterpart at $W=60$, not in the truncated table); for HRP at $W=120$, $F=60$, the alphabetical ordering wins by 0.07 (1.254 vs.\ 1.186). For RP at $W=60$, $F=20$, quasi-diagonalisation wins by 0.05 (1.226 vs.\ 1.173). No single configuration dominates: at the present 3-seed budget, the ordering effect on Sharpe is comparable in magnitude to the seed dispersion within each cell. This portfolio-level result is consistent with the matrix-level null in Section~4.2.
 
 Fourth, the 1/$N$ rows confirm registry consistency: Sharpe, Sortino, CVaR$_{95}$, MaxDD, and turnover are identical to floating-point precision across orderings within each $(W,F)$ cell, as required by the fact that 1/$N$ does not consume the covariance forecast.
-
-\subsubsection{Sharpe-Ratio Significance: Ledoit--Wolf Bootstrap}
-
-Statistical significance for the pairwise Sharpe-ratio differences in Table~\ref{tab:portfolio-master} is assessed using the heteroskedasticity-and-autocorrelation-robust bootstrap of \citet{ledoit2008sharpe}, applied to the daily portfolio return series at each cell. \todo[color=orange!30]{VERIFY: regenerate the LW Sharpe-test table from the per-day P\&L series in the registry; the procedure requires bootstrap with circular block resampling to preserve serial dependence. Replace the qualitative paragraph below with the test statistic and 95\% CI for the four headline cross-ordering and cross-strategy comparisons.}
-
-The qualitative pattern that the bootstrap is expected to confirm is that no cross-ordering Sharpe difference within a strategy exceeds the bootstrap 95\% CI at the present 3-seed budget. Cross-strategy comparisons (HRP vs.\ GMV, HRP vs.\ 1/$N$) are expected to deliver narrower CIs because they pool more cross-sectional information about the daily portfolio return series. The Deflated Sharpe Ratio of \citet{bailey2014deflatedsharpe}, which corrects for the multiple-testing burden induced by the $K = 44$ joint primary-and-ablation grid, is also reported in \texttt{writing/figures/by\_metric/hrp\_sharpe/dsr.csv}; under reasonable assumptions about the variance of the trial Sharpe distribution, the deflated $p$-value for the headline HRP cell remains at the 10\% level rather than the nominal 5\% level achievable from a single-trial $t$-test.
 
 \subsubsection{Equity Curves, Drawdowns, and Rolling Sharpe Ratios}
 

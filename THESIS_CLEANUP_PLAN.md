@@ -309,7 +309,7 @@ Sequential TODOs. Execute in order. One commit per TODO. See `CLAUDE.md` for rep
 
 ---
 
-## TODO 10 — Prose hedge trim
+## TODO 10 [DONE 41a1623] — Prose hedge trim
 
 **Steps:**
 

@@ -771,14 +771,7 @@ The qualitative pattern that the methodology relies upon is visible without the 
 
 \subsubsection{Eigenvalue Spectrum of the Rolling Covariance Matrix}
 
-Figure~\ref{fig:leading-eig-fold} plots the leading eigenvalue $\lambda_1$ of the daily $W=60$ rolling sample-correlation matrix across each of the 11 walk-forward folds; Figure~\ref{fig:leading-eig-ordering} repeats the plot, faceted by ordering. The leading eigenvalue captures the dominant common factor (the ``market mode'' in the random-matrix interpretation of \citet{laloux1999noise}); $\lambda_1 / N$ measures the fraction of total variance explained by that factor.
-
-\begin{figure}[ht]
-\centering
-\includegraphics[width=0.95\textwidth]{figures/leading_eig_by_fold.pdf}
-\caption{Leading eigenvalue $\lambda_1$ of the rolling $W=60$ correlation matrix, by walk-forward fold. Each fold corresponds to a calendar year of test data (Section~3.5.5). Spikes coincide with the COVID-19 shock (fold 6, 2020) and the inflation regime of fold 8--9 (2022--2023).}
-\label{fig:leading-eig-fold}
-\end{figure}
+Figure~\ref{fig:leading-eig-ordering} plots the leading eigenvalue $\lambda_1$ of the daily $W=60$ rolling sample-correlation matrix faceted by ordering. The leading eigenvalue captures the dominant common factor (the ``market mode'' in the random-matrix interpretation of \citet{laloux1999noise}); $\lambda_1 / N$ measures the fraction of total variance explained by that factor.
 
 \begin{figure}[ht]
 \centering
@@ -846,16 +839,9 @@ quasi-diag    & 120 &  5 & 1.98 (1.11) & 65.56 (12.67) & 55.66 (22.53) \\
 alphabetical  & 120 &  5 & 2.16 (1.07) & 72.37 (24.81) & 55.38 (17.22) \\
 \bottomrule
 \end{tabular}
-\caption{Master forecast-accuracy table. Frob$_\Sigma$ is the Frobenius distance in raw covariance space (multiplied by $10^3$); Frob$^2_{L}$ is the squared Frobenius distance in log-covariance space (the training objective); QLIKE is computed in the original ticker order after inverse permutation. Standard deviations across the 33 seed-fold replications are reported in parentheses. Rows are blocked by forecast horizon $F$ and within each block ordered by the Frobenius column. The full faceted heatmap (Figure~\ref{fig:primary-grid-heatmap}) gives a graphical view of the same numbers.}
+\caption{Master forecast-accuracy table. Frob$_\Sigma$ is the Frobenius distance in raw covariance space (multiplied by $10^3$); Frob$^2_{L}$ is the squared Frobenius distance in log-covariance space (the training objective); QLIKE is computed in the original ticker order after inverse permutation. Standard deviations across the 33 seed-fold replications are reported in parentheses. The two rows correspond to the two orderings at the single primary cell $W = 60$, $F = 60$.}
 \label{tab:forecast-accuracy}
 \end{table}
-
-\begin{figure}[ht]
-\centering
-\includegraphics[width=\textwidth]{figures/primary_grid_heatmap.pdf}
-\caption{Primary-grid heatmap of mean test loss for the single-cell primary design, faceted by ordering. The colour scale is reversed for loss metrics so darker shades indicate worse performance.}
-\label{fig:primary-grid-heatmap}
-\end{figure}
 
 The dominant pattern is that horizon $F$ explains substantially more variation in forecast accuracy than ordering or window length. The log-covariance training objective grows by roughly 1.6$\times$ between $F=60$ and $F=20$ and a further 1.7$\times$ between $F=20$ and $F=5$; QLIKE shows the same monotone progression (16, 25, 57 across $F=60, 20, 5$). This is consistent with the rank-deficiency of the realised target at short horizons (Section~3.4.1). Within each horizon block, the ordering effect is small and inconsistent in sign. At $F=60$, quasi-diagonalisation reduces the raw Frobenius loss by approximately 3\% relative to alphabetical ordering at $W=60$ (1.23 vs.\ 1.27, both in units of $10^{-3}$), but by less than 2\% on the log-cov objective and is reversed on QLIKE, where the alphabetical baseline scores 16.22 against 16.68 for quasi-diagonalisation. At $F=20$, the two orderings are within one standard error of each other on every metric; at $F=5$, quasi-diagonalisation attains the lowest log-cov loss (61.25 at $W=60$, against alphabetical's 61.73). In all cells the seed-and-fold standard deviation exceeds the mean cross-ordering difference by an order of magnitude, indicating that the ordering effect is not resolvable at the present replication count.
 
@@ -997,14 +983,7 @@ Fourth, the 1/$N$ rows confirm registry consistency: Sharpe, Sortino, CVaR$_{95}
 
 \subsubsection{Equity Curves, Drawdowns, and Rolling Sharpe Ratios}
 
-Figures~\ref{fig:equity-curves-fold}--\ref{fig:rolling-sharpe-ordering} report the temporal trajectory of the four strategies. The fold-faceted versions distinguish performance regime by regime; the ordering-faceted versions isolate any persistent advantage of quasi-diagonalisation that is not visible in the pooled summary statistics.
-
-\begin{figure}[ht]
-\centering
-\includegraphics[width=0.95\textwidth]{figures/equity_curves_by_fold.pdf}
-\caption{Equity curves by walk-forward fold. Each fold corresponds to a calendar year of out-of-sample trading.}
-\label{fig:equity-curves-fold}
-\end{figure}
+Figures~\ref{fig:equity-curves-ordering}--\ref{fig:rolling-sharpe-ordering} report the temporal trajectory of the four strategies, faceted by ordering, to isolate any persistent advantage of quasi-diagonalisation that is not visible in the pooled summary statistics.
 
 \begin{figure}[ht]
 \centering
@@ -1015,30 +994,9 @@ Figures~\ref{fig:equity-curves-fold}--\ref{fig:rolling-sharpe-ordering} report t
 
 \begin{figure}[ht]
 \centering
-\includegraphics[width=0.95\textwidth]{figures/drawdown_by_fold.pdf}
-\caption{Drawdown curves by walk-forward fold. The 2020 (fold~6) and 2022 (fold~8) regimes dominate; HRP and GMV drawdowns are substantially shallower than 1/$N$ in these stress regimes.}
-\label{fig:drawdown-fold}
-\end{figure}
-
-\begin{figure}[ht]
-\centering
 \includegraphics[width=0.95\textwidth]{figures/drawdown_by_ordering.pdf}
 \caption{Drawdown curves faceted by ordering (alphabetical vs.\ quasi-diagonal). The two facets are visually similar across all four strategies, consistent with the small mean cross-ordering Sharpe differentials in Table~\ref{tab:portfolio-master}.}
 \label{fig:drawdown-ordering}
-\end{figure}
-
-\begin{figure}[ht]
-\centering
-\includegraphics[width=0.95\textwidth]{figures/sharpe_bars_by_fold.pdf}
-\caption{Per-fold Sharpe ratios for each strategy. Cross-fold variability dominates the cross-ordering variability documented in Table~\ref{tab:portfolio-master}.}
-\label{fig:sharpe-bars-fold}
-\end{figure}
-
-\begin{figure}[ht]
-\centering
-\includegraphics[width=0.95\textwidth]{figures/turnover_box_by_fold.pdf}
-\caption{Turnover distributions by fold. HRP and GMV turnover is concentrated in 2020 and 2022; RP turnover is uniformly low.}
-\label{fig:turnover-fold}
 \end{figure}
 
 \begin{figure}[ht]
@@ -1069,27 +1027,13 @@ Seed dispersion at the cell level is summarised by the standard deviations in Ta
 
 \subsubsection{Residual Diagnostics}
 
-Figures~\ref{fig:diag-residuals-fold}--\ref{fig:residual-hist-ordering} report the diagonal residuals (predicted minus realised log-variance) and the residual histograms. Two patterns are checked: the residuals should be approximately mean-zero (unbiased forecast), and they should not exhibit systematic regime-dependence beyond what the rolling re-estimation can absorb.
-
-\begin{figure}[ht]
-\centering
-\includegraphics[width=0.95\textwidth]{figures/diag_residuals_by_fold.pdf}
-\caption{Diagonal residuals (predicted minus realised log-variance) by fold. The boxes are centred near zero in calmer folds (1--5, 7); fold~6 (COVID-19) and fold~8 (inflation regime) show the largest median bias.}
-\label{fig:diag-residuals-fold}
-\end{figure}
+Figures~\ref{fig:diag-residuals-ordering} and~\ref{fig:residual-hist-ordering} report the diagonal residuals (predicted minus realised log-variance) and the residual histograms, faceted by ordering. Two patterns are checked: the residuals should be approximately mean-zero (unbiased forecast), and the two ordering facets should not diverge.
 
 \begin{figure}[ht]
 \centering
 \includegraphics[width=0.95\textwidth]{figures/diag_residuals_by_ordering.pdf}
 \caption{Diagonal residuals faceted by ordering. The two facets are nearly indistinguishable.}
 \label{fig:diag-residuals-ordering}
-\end{figure}
-
-\begin{figure}[ht]
-\centering
-\includegraphics[width=0.95\textwidth]{figures/residual_hist_by_fold.pdf}
-\caption{Pooled residual histogram (predicted minus realised log-variance) by walk-forward fold. The mass is approximately mean-zero in calmer folds and mildly right-skewed in stress folds (fold~6 COVID-19, fold~8--9 inflation), consistent with under-prediction of realised variance in regime breaks.}
-\label{fig:residual-hist-fold}
 \end{figure}
 
 \begin{figure}[ht]
@@ -1103,14 +1047,7 @@ The diagonal-residual diagnostic shows median bias close to zero in the calmer f
 
 \subsubsection{Per-Sample QLIKE Distribution}
 
-Figure~\ref{fig:qlike-box-fold} reports the per-sample QLIKE distribution by fold; Figure~\ref{fig:qlike-box-ordering} shows the same data faceted by ordering. Per-sample QLIKE is the rebalancing-date forecast loss before pooling; its distribution is informative because the mean QLIKE numbers reported in Table~\ref{tab:forecast-accuracy} can be driven by a small number of stress days.
-
-\begin{figure}[ht]
-\centering
-\includegraphics[width=0.95\textwidth]{figures/qlike_per_sample_box_by_fold.pdf}
-\caption{Per-sample QLIKE distribution by fold. The fold-6 (2020) and fold-8 (2022) distributions are heavier-tailed than the calmer folds; the median is broadly stable, indicating that the mean QLIKE statistic is not driven solely by tail observations.}
-\label{fig:qlike-box-fold}
-\end{figure}
+Figure~\ref{fig:qlike-box-ordering} shows the per-sample QLIKE distribution faceted by ordering. Per-sample QLIKE is the rebalancing-date forecast loss before pooling; its distribution is informative because the mean QLIKE numbers reported in Table~\ref{tab:forecast-accuracy} can be driven by a small number of stress days.
 
 \begin{figure}[ht]
 \centering

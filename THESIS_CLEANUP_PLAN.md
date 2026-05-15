@@ -271,7 +271,7 @@ Sequential TODOs. Execute in order. One commit per TODO. See `CLAUDE.md` for rep
 
 ---
 
-## TODO 9 — Figure de-duplication
+## TODO 9 [DONE 7294304] — Figure de-duplication
 
 **Scope:** retain `_by_ordering` headline figures in §4 body; drop pooled and `_by_fold` duplicates.
 

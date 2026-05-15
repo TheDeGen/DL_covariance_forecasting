@@ -341,7 +341,7 @@ Sequential TODOs. Execute in order. One commit per TODO. See `CLAUDE.md` for rep
 
 ---
 
-## TODO 12 — Prose harmonisation pass
+## TODO 12 [DONE 4b8e715] — Prose harmonisation pass
 
 **Scope:** post-edit sweep ensuring all cross-references, narrative connectors, numeric mentions, and the §4.1 dendrogram commentary line up with the new design and the bbg25 universe.
 

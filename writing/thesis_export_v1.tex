@@ -618,7 +618,7 @@ The model is optimised using the AdamW algorithm \citep{loshchilov2019adamw}, wh
 
 To manage combinatorial complexity and keep empirical scope tractable within the thesis timeline, the experimental design distinguishes a \emph{primary grid} from a \emph{focused ablation}. The primary grid isolates the single factor that bears on the central research question---spatial preprocessing (quasi-diagonalised vs.\ arbitrary ordering)---at a single rolling-window and forecast-horizon cell, $W = 60$ and $F = 60$. This cell delivers the strongest test of the locality hypothesis: the longest forecast horizon supplies the largest predicted effect size from the locality argument of Section~2.3.2, while $W = 60$ keeps the input covariance matrix close enough to the Marchenko--Pastur noise regime that any structural signal extracted by hierarchical preprocessing is not swamped by sample noise reduction at longer windows. The primary grid is therefore two cells (one per ordering), trained with the Frobenius loss on log-covariance targets, evaluated across the three portfolio strategies and the 1/$N$ benchmark, and replicated over 3 random seeds and 11 walk-forward folds, producing $2 \times 3 \times 11 = 66$ primary training runs.
 
-The focused ablation, fixed on the winning primary cell, varies five factors most likely to alter the qualitative conclusions, applied one at a time rather than as a Cartesian product: loss function (Frobenius $\to$ QLIKE), clustering regime (fold-frozen $\to$ static), linkage criterion (Ward $\to$ average), LSTM direction (unidirectional $\to$ bidirectional), and forecast horizon (F=60 $\to$ F=20). The horizon perturbation is reported in Appendix~\ref{app:horizon-robustness}; the remaining four perturbations stay in the §4.2 body. Finer architectural knobs (kernel size, projection dimension, LSTM depth, attention heads, dropout rate, weight decay) are held fixed at the primary-cell values rather than ablated, with the selected values reported in the appendix.
+The focused ablation comprises five one-at-a-time perturbations from the winning primary cell rather than a Cartesian product: loss function (Frobenius $\to$ QLIKE), clustering regime (fold-frozen $\to$ static), linkage criterion (Ward $\to$ average), LSTM direction (unidirectional $\to$ bidirectional), and forecast horizon ($F=60 \to F=20$). The horizon-robustness perturbation (F=20) is reported in Appendix~\ref{app:horizon-robustness}; the remaining four perturbations stay in the §4.2 body. The architecture knob (\texttt{model.arch}) is held fixed at \texttt{cnn\_lstm\_attn}; a CNN-only baseline falls outside scope. Finer architectural knobs (kernel size, projection dimension, LSTM depth, attention heads, dropout rate, weight decay) are held fixed at the primary-cell values rather than ablated.
 
 The total number of distinct configurations is therefore $K = 2 + 5 + 1 = 8$ (two primary cells plus five one-at-a-time ablation cells plus one DCC-GARCH benchmark fold subset), producing $2 \times 3 \times 11 + 5 \times 3 \times 11 + 3 = 234$ training and benchmark runs across the joint design. The multiple-testing burden induced by this run count is addressed through two complementary mechanisms: the Diebold--Mariano test with Newey--West HAC and Romano--Wolf stepdown \citep{diebold1995predictiveaccuracy, romanowolf2005stepdown} for the ordering-pair forecast-accuracy contrast, and the Deflated Sharpe Ratio \citep{bailey2014deflatedsharpe} for the portfolio Sharpe contrasts, as detailed in Section~3.6.4.
 
@@ -1247,5 +1247,26 @@ Two further extensions, deferred from the present scope, deserve brief mention. 
 
 \clearpage
 \bibliography{references}
+
+\appendix
+\section{Horizon Robustness}\label{app:horizon-robustness}
+
+The primary forecast horizon is fixed at $F = 60$ trading days (Section~3.5.5); the locality hypothesis predicts the largest ordering effect there. As a robustness check, the focused ablation re-evaluates the two orderings at the shorter horizon $F = 20$ while holding every other knob at the winning primary cell. Table~\ref{tab:horizon-robustness} reports the resulting Frobenius and QLIKE losses for both orderings at both horizons, pooled over 11 folds and 3 seeds.
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{llrr}
+\toprule
+Horizon & Ordering & Frobenius (log-cov) & QLIKE \\
+\midrule
+F=60 & quasi-diag    & \texttt{(pending TODO 13 regeneration)} & \texttt{(pending)} \\
+F=60 & alphabetical  & \texttt{(pending)} & \texttt{(pending)} \\
+F=20 & quasi-diag    & \texttt{(pending)} & \texttt{(pending)} \\
+F=20 & alphabetical  & \texttt{(pending)} & \texttt{(pending)} \\
+\bottomrule
+\end{tabular}
+\caption{Horizon-robustness ablation: ordering pair compared at the primary $F=60$ cell and the appendix-only $F=20$ perturbation, on both Frobenius and QLIKE losses. Cells will be populated from the fresh \texttt{registry.parquet} produced by the sweep step of TODO 13.}
+\label{tab:horizon-robustness}
+\end{table}
 
 \end{document}

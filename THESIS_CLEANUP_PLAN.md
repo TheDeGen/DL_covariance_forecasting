@@ -153,7 +153,7 @@ Sequential TODOs. Execute in order. One commit per TODO. See `CLAUDE.md` for rep
 
 ---
 
-## TODO 4 — One-at-a-time ablation, 5 cells
+## TODO 4 [DONE 0431ddd] — One-at-a-time ablation, 5 cells
 
 **Steps:**
 

@@ -15,6 +15,7 @@ into the :class:`Run` schema:
 """
 from __future__ import annotations
 
+import copy
 import itertools
 from pathlib import Path
 from typing import Any, Callable, Iterable
@@ -25,14 +26,42 @@ from thesis.config import Run, _deep_merge
 
 
 def expand_grid(yaml_path: Path | str) -> list[Run]:
+    """Expand a sweep YAML into Run configs.
+
+    Two expansion modes, chosen by the top-level key:
+
+    * ``grid:`` — Cartesian product over the dotted-path lists. Used by the
+      primary grid (Sec 3.5.5).
+    * ``oneAtATime:`` — list of dicts; each entry yields exactly one Run that
+      applies that single perturbation on top of ``base:``. Used by the
+      focused ablation (Sec 3.5.5) to avoid the combinatorial explosion of a
+      full Cartesian over five factors.
+
+    A YAML may set at most one of the two keys.
+    """
     raw = yaml.safe_load(Path(yaml_path).read_text()) or {}
     base = raw.get("base", {})
     grid = raw.get("grid", {})
-    keys, value_lists = list(grid.keys()), list(grid.values())
+    one_at_a_time = raw.get("oneAtATime", [])
+    if grid and one_at_a_time:
+        raise ValueError(
+            f"{yaml_path}: specify either 'grid:' or 'oneAtATime:', not both"
+        )
     out: list[Run] = []
+    if one_at_a_time:
+        for perturbation in one_at_a_time:
+            merged = copy.deepcopy(base)
+            if not isinstance(perturbation, dict):
+                raise ValueError(
+                    f"{yaml_path}: oneAtATime entries must be dicts, got {perturbation!r}"
+                )
+            for k, v in perturbation.items():
+                _set_dotted(merged, k, v)
+            out.append(Run.model_validate(merged))
+        return out
+    keys, value_lists = list(grid.keys()), list(grid.values())
     for combo in itertools.product(*value_lists):
-        merged = {}
-        _deep_merge(merged, base)
+        merged = copy.deepcopy(base)
         for k, v in zip(keys, combo):
             _set_dotted(merged, k, v)
         out.append(Run.model_validate(merged))

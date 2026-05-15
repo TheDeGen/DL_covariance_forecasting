@@ -1,5 +1,6 @@
-# Focused ablation (Sec 3.5.5) on top of the best primary-grid configuration.
-# Supply the best run's cfg as `base` via the CLI; this file only lists the ablation knobs.
+# Focused ablation (Sec 3.5.5): five one-at-a-time perturbations from the
+# winning primary cell. 5 cells x 11 folds x 3 seeds = 165 runs.
+# The horizon perturbation (F=20) is reported in Appendix:horizon-robustness.
 
 base:
   data:
@@ -7,9 +8,9 @@ base:
     vendor:   excel
   # remaining `base` fields supplied via `thesis-sweep-ablation --base-run <run_id>`
 
-grid:
-  train.loss:                [frobenius_sq, qlike]
-  features.cluster_regime:   [fold_frozen, static]
-  features.cluster_linkage:  [ward, average]
-  model.lstm_bidirectional:  [false, true]
-  model.arch:                [cnn_lstm_attn, cnn_only]
+oneAtATime:
+  - {train.loss: qlike}
+  - {features.cluster_regime: static}
+  - {features.cluster_linkage: average}
+  - {model.lstm_bidirectional: true}
+  - {target.horizon_F: 20}        # appendix-only reporting

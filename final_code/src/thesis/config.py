@@ -39,7 +39,7 @@ class FeatureCfg(_Frozen):
     cluster_regime:   Literal["fold_frozen", "static"] = "fold_frozen"      # [swept]
     cluster_distance: Literal["mantegna"] = "mantegna"                      # [fixed]
     ordering:         Literal["quasi_diag", "alphabetical"] = "quasi_diag"  # [swept] CENTRAL KNOB
-    tensor_T:         int  = 10                                             # [swept] {5,10,20}
+    tensor_T:         int  = 60                                             # [fixed] primary cell temporal depth
     tensor_channels:  int  = 1                                              # [fixed]
     input_scaling:    Literal["per_entry_train_fit", "global", "none"] = "per_entry_train_fit"
 

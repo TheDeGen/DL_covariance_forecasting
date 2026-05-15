@@ -328,7 +328,7 @@ Sequential TODOs. Execute in order. One commit per TODO. See `CLAUDE.md` for rep
 
 ---
 
-## TODO 11 — Code hygiene: `tensor_T` default
+## TODO 11 [DONE badc8b0] — Code hygiene: `tensor_T` default
 
 **Steps:**
 

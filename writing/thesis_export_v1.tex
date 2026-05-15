@@ -694,22 +694,6 @@ Fold & Training Period & Validation (last 6 months) & Test Period & Approx. Trai
 
 At each fold, the model is trained on all preceding data, hyperparameters are selected on the most recent six months of training data reserved as a validation set, and evaluation is performed on the held-out annual test fold. A buffer of $W$ days (equal to the maximum rolling window length of 120 trading days) is inserted between the training and validation periods to prevent overlap between training-set returns and the lookback windows of validation-set input features. The expanding window ensures that the training set grows monotonically, providing the model with more data at each fold while strictly respecting the temporal ordering. This procedure mimics the information constraints faced by a practitioner and prevents any lookahead bias from contaminating the reported performance statistics, which is essential given the well-documented fragility of backtested results in financial machine learning \citep{lopez2018afml}.
 
-\subsubsection{Test-Time Post-Processing}
-
-Two post-processing operations are applied to the model output at inference time. Both are calibrated on the validation split of each walk-forward fold and are held fixed at the test stage; no test data influence the calibration.
-
-\textbf{Per-asset diagonal calibration.} The training residuals on the validation split exhibit a small but persistent per-asset bias on the diagonal of the predicted log-covariance matrix, particularly in stress regimes where realised variances rise sharply. A per-asset correction is fitted as
-\[
-\delta_i = \mu_{\text{cal}} \cdot \overline{(L^*_{ii} - \hat{L}_{ii})}\big|_{\text{val}}, \qquad \delta_i \leftarrow \mathrm{clip}(\delta_i, -c_{\text{cal}}, +c_{\text{cal}}),
-\]
-where $\mu_{\text{cal}} = 3.0$ damps the validation-mean residual and $c_{\text{cal}} = 0.3$ caps the per-asset adjustment. The clip is the operative safeguard: in cross-fold testing, an unbounded calibration delta on a single high-variance fold transferred destructively to neighbouring folds, while clipping at $\pm 0.3$ preserved the in-fold improvement without contaminating adjacent folds. The test-time prediction is then $\hat{L}^{\text{cal}}_t = \hat{L}_t + \mathrm{diag}(\delta)$.
-
-\textbf{Convex blend with the trailing sample covariance.} The calibrated forecast is blended with the trailing-$W$ sample covariance over the same date,
-\[
-\hat{\Sigma}^{\text{out}}_{t+1:t+F} = (1 - \alpha_{\text{blend}})\,\exp(\hat{L}^{\text{cal}}_t) + \alpha_{\text{blend}}\,\hat{\Sigma}^{\text{sample}}_{t-W+1:t},
-\]
-with $\alpha_{\text{blend}} = 0.15$ chosen on the validation split. The blend acts as a regularisation prior pulling the deep forecast toward the unconditional persistence baseline; without it, validation QLIKE on stress folds regresses by approximately 4\%. The blend ratio interacts with the regularisation strength: at the production weight-decay setting of $5\lambda$, $\alpha_{\text{blend}} = 0.15$ dominates the unblended $\alpha = 0$ and the higher-blend $\alpha \in \{0.30, 0.50\}$ alternatives. The four post-processing knobs $\{\mu_{\text{cal}}, c_{\text{cal}}, \alpha_{\text{blend}}, \alpha_{\text{shrink}}\}$ are exposed as fields of the evaluation configuration and can be swept from the ablation YAML. Because both the diagonal calibration and the convex blend are fitted on the validation split, the matrix-level results in §4.2 are \emph{post-calibration} rather than raw-forecast quantities; if the calibration absorbs a portion of any forecast-quality signal that ordering preprocessing would otherwise deliver, the within-grid null of §4.2.1 is consistent with a non-zero ordering effect masked by the calibration. A no-calibration ablation is therefore a candidate explanation for the null and is reserved as a follow-up specification.
-
 \subsubsection{Alternative Architectures and Deviations from Reis et al. (2026)}
 
 Pure transformer architectures could in principle replace the LSTM stage, but their larger data requirements and quadratic attention complexity offer limited advantage over the short sequences ($T = 60$) and modest training samples available here.
@@ -1173,7 +1157,7 @@ Figures~\ref{fig:diag-residuals-fold}--\ref{fig:residual-hist-ordering} report t
 \label{fig:residual-hist-ordering}
 \end{figure}
 
-The diagonal-residual diagnostic shows median bias close to zero in the calmer folds and a residual median offset of roughly $-0.1$ log-variance units in the COVID-19 fold (fold~6) and the inflation fold (fold~8); the test-time per-asset diagonal calibration applied at inference (Section~3.5) absorbs the remainder. The two ordering facets are visually indistinguishable, consistent with the matrix-level null.
+The diagonal-residual diagnostic shows median bias close to zero in the calmer folds and a residual median offset of roughly $-0.1$ log-variance units in the COVID-19 fold (fold~6) and the inflation fold (fold~8). The two ordering facets are visually indistinguishable, consistent with the matrix-level null.
 
 \subsubsection{Per-Sample QLIKE Distribution}
 
@@ -1207,7 +1191,7 @@ Fourth, portfolio outcomes broadly track matrix-level accuracy but introduce str
 
 Fifth, the within-grid Diebold--Mariano differentials at $F \in \{5, 20\}$ are uniformly significant on unadjusted $p$-values against the in-grid reference cell but the family-wise error rate adjustment, the per-sample DM aggregation, and the parametric DCC-GARCH(1,1) and DCC-NL benchmarks are deferred to the follow-up reporting pass. The current artifact does not establish absolute superiority over the parametric benchmark; that comparison is one of the principal items on the verification checklist of Section~5.4.
 
-Sixth, the residual diagnostics and the per-sample QLIKE distributions confirm that the headline mean numbers are not driven by a small number of stress days; per-fold median bias is close to zero in the calmer folds and bounded at approximately $\pm 0.1$ log-variance units in the COVID-19 and inflation regimes after test-time diagonal calibration.
+Sixth, the residual diagnostics and the per-sample QLIKE distributions confirm that the headline mean numbers are not driven by a small number of stress days; per-fold median bias is close to zero in the calmer folds and bounded at approximately $\pm 0.1$ log-variance units in the COVID-19 and inflation regimes.
 
 The locality hypothesis predicts an ordering advantage concentrated in the off-diagonal forecast-error block; \S5 interprets the partial directional support at $F=60$ and the absence at shorter horizons against the multiple-testing budget and the regime-dependent permutation evidence of \S4.1.4.
 

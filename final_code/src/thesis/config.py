@@ -86,9 +86,9 @@ class EvalCfg(_Frozen):
     # Test-time post-processing knobs (previously hard-coded on EvalPostProcessing).
     # Promoted from dataclass defaults so any sweep / sensitivity analysis can vary
     # them via YAML without code changes. Defaults preserve the historical numbers.
-    diag_calibration_multiplier: float = 3.0
+    diag_calibration_multiplier: float = 0.0
     diag_calibration_clip:       float = 0.3
-    sample_blend_alpha:          float = 0.15
+    sample_blend_alpha:          float = 0.0
     sample_blend_shrinkage:      Literal["none", "lw"] = "none"
 
 

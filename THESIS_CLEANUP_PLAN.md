@@ -100,7 +100,7 @@ Sequential TODOs. Execute in order. One commit per TODO. See `CLAUDE.md` for rep
 
 ---
 
-## TODO 2 — Drop test-time calibration and convex blend
+## TODO 2 [DONE 7c3f0c8] — Drop test-time calibration and convex blend
 
 **Scope:** zero the diagonal calibration and sample-blend post-processing; delete §3.5.7 from the manuscript.
 

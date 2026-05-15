@@ -376,7 +376,7 @@ Sequential TODOs. Execute in order. One commit per TODO. See `CLAUDE.md` for rep
 
 ---
 
-## TODO 13 — Resubmit sweep + recompile
+## TODO 13 [DONE 673efe8] — Resubmit sweep + recompile
 
 **Sweep operations:** follow `VAST_RUNBOOK.md` for every shell command in this TODO. Steps below reference the runbook sections.
 

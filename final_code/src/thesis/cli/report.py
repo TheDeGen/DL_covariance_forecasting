@@ -14,11 +14,10 @@ from thesis.aggregation.report import (
     dendrogram_figure,
     dm_pairwise_table,
     dsr_table,
-    equity_curves,
     friedman_nemenyi_table,
+    horizon_robustness_table,
     mcs_table,
     portfolio_master_table,
-    primary_grid_heatmap,
     quasidiag_heatmap_pair,
 )
 from thesis.logging import get_logger
@@ -43,7 +42,6 @@ def _emit_for_metric(
     *,
     metric: str,
     skip_stats: bool,
-    skip_equity: bool,
     facet_horizon: bool,
     do_mcs: bool,
     do_fnem: bool,
@@ -71,12 +69,6 @@ def _emit_for_metric(
             tbl.to_csv(out_dir / f"ablation_table_F{int(h)}.csv")
             typer.echo(f"\n[{metric}] ablation_table (F={int(h)}, top 10):")
             typer.echo(tbl.round(4).head(10).to_string())
-
-    # ---- primary grid heatmap (faceted by ordering) ----
-    try:
-        primary_grid_heatmap(metric=metric, out_path=out_dir / "primary_grid_heatmap.pdf")
-    except Exception as e:
-        log.warning("[%s] heatmap skipped: %s", metric, e)
 
     # ---- statistical significance ----
     if not skip_stats:
@@ -120,11 +112,15 @@ def _emit_for_metric(
             except (KeyError, ValueError) as e:
                 log.warning("[%s] MCS skipped: %s", metric, e)
 
-    if not skip_equity:
-        try:
-            equity_curves(reg, out_path=out_dir / "equity_curves.pdf")
-        except (KeyError, RuntimeError) as e:
-            log.warning("[%s] equity curves skipped: %s", metric, e)
+    # Horizon-robustness appendix table: 2 orderings × {F=60, F=20} aggregated
+    # from the registry. Populates the cells of tab:horizon-robustness.
+    try:
+        hr = horizon_robustness_table(reg, out_csv=out_dir / "horizon_robustness.csv")
+        if not hr.empty:
+            typer.echo("\nhorizon_robustness_table:")
+            typer.echo(hr.round(4).to_string(index=False))
+    except (KeyError, RuntimeError) as e:
+        log.warning("horizon_robustness_table skipped: %s", e)
 
 
 @app.command()
@@ -171,8 +167,6 @@ def main(
         help="Bootstrap iterations for MCS elimination loop."),
     skip_stats: bool = typer.Option(False, "--skip-stats",
         help="Skip Friedman-Nemenyi + Diebold-Mariano + MCS tables (registry might be too small)."),
-    skip_equity: bool = typer.Option(False, "--skip-equity",
-        help="Skip cross-run equity curves (no per-run backtest parquets present yet)."),
     do_per_sample_dm: bool = typer.Option(
         False, "--per-sample-dm/--no-per-sample-dm",
         help="Phase 7b: feed dm_pairwise_table the per-sample loss series read "
@@ -217,7 +211,7 @@ def main(
         for m in metric_list:
             _emit_for_metric(
                 reg, base / m,
-                metric=m, skip_stats=skip_stats, skip_equity=skip_equity,
+                metric=m, skip_stats=skip_stats,
                 facet_horizon=facet_horizon,
                 do_mcs=do_mcs, do_fnem=do_fnem, do_rw=do_rw,
                 mcs_alpha=mcs_alpha, mcs_n_boot=mcs_n_boot,
@@ -226,7 +220,7 @@ def main(
     else:
         _emit_for_metric(
             reg, out_dir,
-            metric=metric, skip_stats=skip_stats, skip_equity=skip_equity,
+            metric=metric, skip_stats=skip_stats,
             facet_horizon=facet_horizon,
             do_mcs=do_mcs, do_fnem=do_fnem, do_rw=do_rw,
             mcs_alpha=mcs_alpha, mcs_n_boot=mcs_n_boot,
@@ -283,10 +277,10 @@ def main(
             log.warning("portfolio_master_table skipped: %s", e)
 
     # ---- Phase 6.3 / 6.4: dendrogram + quasidiag side-by-side heatmap ----
-    # Both require: returns frame + a Run config + the chosen fold. Default
-    # to the bare `Run()` config (which carries the thesis-Table-1 universe
-    # and matching cov-window / linkage knobs); the per-cfg fold is derived
-    # from build_folds() so user-side --fold maps directly to fold_id.
+    # Both require: returns frame + a Run config + the chosen fold. Derive
+    # the universe / vendor from the registry so the visual reflects the
+    # actual swept data, not the bare `Run()` default (which is the legacy
+    # etf26/fmp pair). When the registry is empty fall back to the default.
     if do_dendrogram or do_quasidiag:
         try:
             from thesis.cli._common import load_returns
@@ -294,6 +288,13 @@ def main(
             from thesis.walkforward.folds import build_folds
 
             cfg = Run()
+            if not reg.empty and "cfg.data.universe" in reg.columns:
+                uni = reg["cfg.data.universe"].mode().iat[0]
+                ven = reg["cfg.data.vendor"].mode().iat[0]
+                cfg = cfg.model_copy(update={
+                    "data": cfg.data.model_copy(update={"universe": uni, "vendor": ven}),
+                })
+                log.info("dendrogram/quasidiag: deriving universe=%s vendor=%s from registry", uni, ven)
             returns = load_returns(cfg)
             folds = build_folds()
             if do_dendrogram:

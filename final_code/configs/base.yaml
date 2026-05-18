@@ -47,10 +47,10 @@ eval:
   portfolios: [gmv, hrp, rp, oneN]
   weight_cap: 0.15
   tc_bps: 10.0
-  benchmarks: [dcc_garch, dcc_nl, lw_nl]
-  diag_calibration_multiplier: 3.0
+  benchmarks: [dcc_garch]
+  diag_calibration_multiplier: 0.0
   diag_calibration_clip: 0.3
-  sample_blend_alpha: 0.15
+  sample_blend_alpha: 0.0
   sample_blend_shrinkage: none
 
 fold_id: 6

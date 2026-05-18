@@ -29,6 +29,19 @@ from thesis.eval.backtest import TRADING_DAYS_PER_YEAR
 log = logging.getLogger(__name__)
 
 
+_GROUPBY_LABELS = {
+    "cfg.features.ordering": "ordering",
+    "cfg.target.horizon_F": "horizon F",
+    "cfg.features.cov_window": "cov window W",
+    "fold": "fold",
+}
+
+
+def _pretty_groupby(gb: str) -> str:
+    """Map raw registry column names to human-readable axis labels."""
+    return _GROUPBY_LABELS.get(gb, gb)
+
+
 def primary_grid_heatmap(metric: str = "gmv_sharpe", out_path: Path | str = "primary_grid.pdf") -> None:
     """Render a per-ordering side-by-side heatmap (cov_window × horizon_F).
 
@@ -66,6 +79,15 @@ def primary_grid_heatmap(metric: str = "gmv_sharpe", out_path: Path | str = "pri
     if not pivots:
         raise RuntimeError("no data for any ordering after pivot")
 
+    # Degenerate when the grid has only one (W, F) cell — the "heatmap" reduces
+    # to a single coloured square per ordering and adds no visual information
+    # over the master forecast-accuracy table. Skip rendering rather than emit
+    # the trivial figure; the renderer stays alive for future multi-cell sweeps.
+    n_cells = max(p.size for p in pivots.values())
+    if n_cells <= 1:
+        log.info("primary_grid_heatmap: single-cell grid (n=%d), skipping render", n_cells)
+        return
+
     all_vals = np.concatenate([p.values.ravel() for p in pivots.values()])
     finite = all_vals[np.isfinite(all_vals)]
     if finite.size == 0:
@@ -79,68 +101,13 @@ def primary_grid_heatmap(metric: str = "gmv_sharpe", out_path: Path | str = "pri
         last_im = ax.imshow(pivot.values, cmap=cmap_name, vmin=vmin, vmax=vmax, aspect="auto")
         ax.set_xticks(range(pivot.shape[1])); ax.set_xticklabels(pivot.columns)
         ax.set_yticks(range(pivot.shape[0])); ax.set_yticklabels(pivot.index)
-        ax.set_xlabel("target.horizon_F"); ax.set_ylabel("features.cov_window")
+        ax.set_xlabel("Horizon F (days)"); ax.set_ylabel("Cov window W (days)")
         ax.set_title(f"{ordering}: mean {metric}")
     direction = "higher=better" if higher_better else "lower=better"
     fig.suptitle(f"primary grid · {metric} · {direction}", y=1.02)
     fig.colorbar(last_im, ax=axes[0].tolist(), shrink=0.85)
     Path(out_path).parent.mkdir(parents=True, exist_ok=True)
     plt.savefig(out_path, bbox_inches="tight"); plt.close(fig)
-def equity_curves(
-    registry: pd.DataFrame | None = None,
-    *,
-    out_path: Path | str = "equity_curves.pdf",
-    group_by: str = "cfg.features.ordering",
-) -> None:
-    """Cross-run equity curves grouped by an architectural variable.
-
-    Reads ``runs/{run_id}/artifacts/daily_returns.parquet`` (Step 7 canonical
-    location) and plots median ± IQR ribbons per group + per strategy. Skips
-    runs whose parquet is missing.
-    """
-    reg = registry if registry is not None else load_registry()
-    if reg.empty:
-        raise RuntimeError("empty registry")
-    if group_by not in reg.columns:
-        raise KeyError(f"registry missing column: {group_by}")
-
-    fig, ax = plt.subplots(figsize=(10, 4))
-    palette = plt.get_cmap("tab10")
-    color_idx = 0
-    plotted = False
-    from thesis import paths as _paths  # local import for monkeypatch friendliness
-    for grp_value, sub in reg.groupby(group_by):
-        series_per_strategy: dict[str, list[np.ndarray]] = {}
-        for run_id in sub["run_id"].unique():
-            pq_path = _paths.run_dir(run_id) / ARTIFACTS_DIRNAME / "daily_returns.parquet"
-            if not pq_path.exists():
-                continue
-            df = pd.read_parquet(pq_path)
-            for col in df.columns:
-                series_per_strategy.setdefault(col, []).append(df[col].to_numpy())
-        for strat, series_list in series_per_strategy.items():
-            if not series_list:
-                continue
-            T = min(len(s) for s in series_list)
-            stacked = np.vstack([(1 + s[:T]).cumprod() for s in series_list])
-            med = np.median(stacked, axis=0)
-            q25 = np.quantile(stacked, 0.25, axis=0)
-            q75 = np.quantile(stacked, 0.75, axis=0)
-            label = f"{grp_value} | {strat}"
-            ax.plot(med, label=label, color=palette(color_idx % 10), lw=1.2)
-            ax.fill_between(range(T), q25, q75, color=palette(color_idx % 10), alpha=0.15)
-            color_idx += 1
-            plotted = True
-    if not plotted:
-        plt.close(fig)
-        raise RuntimeError(
-            "no per-run daily_returns.parquet found in runs/{run_id}/artifacts/. "
-            "Re-run `thesis-run` or `thesis-backtest` to emit the artifact bundle."
-        )
-    ax.set_yscale("log"); ax.set_title(f"equity curves — median ± IQR by {group_by}")
-    ax.legend(ncol=2, fontsize=7); ax.grid(alpha=0.3)
-    Path(out_path).parent.mkdir(parents=True, exist_ok=True)
-    plt.tight_layout(); plt.savefig(out_path); plt.close(fig)
 def dendrogram_figure(
     returns: pd.DataFrame,
     cfg,
@@ -378,8 +345,9 @@ def _render_equity_panel(reg: pd.DataFrame, out_path: Path,
     if not plotted:
         plt.close(fig)
         raise RuntimeError("no daily_returns parquets found in runs/")
-    ax.set_yscale("log"); ax.grid(alpha=0.3)
-    ax.set_title(f"equity curves — median ± IQR by {group_by}")
+    ax.grid(alpha=0.3)
+    ax.set_title(f"Equity curves — median ± IQR by {_pretty_groupby(group_by)}")
+    ax.set_ylabel("Cumulative return")
     ax.legend(ncol=2, fontsize=7)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     plt.tight_layout(); plt.savefig(out_path); plt.close(fig)
@@ -431,7 +399,7 @@ def _render_drawdown_panel(reg: pd.DataFrame, out_path: Path, group_by: str) -> 
             color_idx += 1; plotted = True
     if not plotted:
         plt.close(fig); raise RuntimeError("no daily_returns parquets found")
-    ax.set_title(f"drawdown (%) — median ± IQR by {group_by}")
+    ax.set_title(f"Drawdown (%) — median ± IQR by {_pretty_groupby(group_by)}")
     ax.legend(ncol=2, fontsize=7); ax.grid(alpha=0.3)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     plt.tight_layout(); plt.savefig(out_path); plt.close(fig)
@@ -484,7 +452,7 @@ def _render_rolling_sharpe_panel(reg: pd.DataFrame, out_path: Path,
     if not plotted:
         plt.close(fig); raise RuntimeError("no daily_returns data")
     ax.axhline(0, c="k", lw=0.4)
-    ax.set_title(f"rolling {window}-day Sharpe — median ± IQR by {group_by}")
+    ax.set_title(f"Rolling {window}-day Sharpe — median ± IQR by {_pretty_groupby(group_by)}")
     ax.legend(ncol=2, fontsize=7); ax.grid(alpha=0.3)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     plt.tight_layout(); plt.savefig(out_path); plt.close(fig)
@@ -525,7 +493,7 @@ def _render_turnover_panel(reg: pd.DataFrame, out_path: Path, group_by: str) -> 
     fig, ax = plt.subplots(figsize=(11, 4))
     keys = list(series.keys())
     ax.boxplot([series[k] for k in keys], tick_labels=keys, showmeans=True)
-    ax.set_ylabel(r"$\ell_1$ turnover per rebalance"); ax.set_title("turnover distribution")
+    ax.set_ylabel(r"$\ell_1$ turnover per rebalance"); ax.set_title(f"Turnover distribution by {_pretty_groupby(group_by)} | strategy")
     ax.grid(alpha=0.3, axis="y"); plt.xticks(rotation=30, ha="right")
     out_path.parent.mkdir(parents=True, exist_ok=True)
     plt.tight_layout(); plt.savefig(out_path); plt.close(fig)
@@ -579,7 +547,7 @@ def _render_leading_eig_panel(reg: pd.DataFrame, out_path: Path, group_by: str) 
     if not plotted:
         plt.close(fig); raise RuntimeError("no samples parquets found in runs/")
     ax.legend(ncol=2, fontsize=8); ax.grid(alpha=0.3)
-    ax.set_title(f"leading eigenvalue — median ± IQR by {group_by}")
+    ax.set_title(f"Leading eigenvalue — median ± IQR by {_pretty_groupby(group_by)}")
     out_path.parent.mkdir(parents=True, exist_ok=True)
     plt.tight_layout(); plt.savefig(out_path); plt.close(fig)
 
@@ -620,7 +588,7 @@ def _render_residual_hist_panel(reg: pd.DataFrame, out_path: Path, group_by: str
     for k, vals in series.items():
         ax.hist(vals, bins=60, alpha=0.5, density=True, label=k)
     ax.set_xlabel("per-sample Frobenius (cov-space)")
-    ax.set_title(f"forecast-error distribution by {group_by}")
+    ax.set_title(f"Forecast-error distribution by {_pretty_groupby(group_by)}")
     ax.legend(); ax.grid(alpha=0.3)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     plt.tight_layout(); plt.savefig(out_path); plt.close(fig)
@@ -663,6 +631,13 @@ def _render_diag_residuals_panel(reg: pd.DataFrame, out_path: Path, group_by: st
     if not bar_data:
         plt.close(fig); raise RuntimeError("no diag_residuals parquets found")
     keys = list(bar_data.keys())
+    # Hard cap: more than 4 groups produces unreadable bar clusters per asset
+    # (25 assets × N>4 bars overlap). Collapse to mean-over-groups in that case.
+    if len(keys) > 4:
+        log.info("diag_residuals: %d groups > 4; collapsing to mean across groups", len(keys))
+        combined = pd.concat(bar_data.values()).groupby(level=0).mean().sort_values("diag_rmse")
+        bar_data = {"mean(all groups)": combined}
+        keys = list(bar_data.keys())
     tickers = bar_data[keys[0]].index
     width = 0.8 / max(len(keys), 1)
     x = np.arange(len(tickers))
@@ -670,7 +645,7 @@ def _render_diag_residuals_panel(reg: pd.DataFrame, out_path: Path, group_by: st
         ax.bar(x + i * width - 0.4 + width / 2, bar_data[k].reindex(tickers)["diag_rmse"].values,
                 width=width, label=k, color=palette(i % 10), alpha=0.85)
     ax.set_xticks(x); ax.set_xticklabels(tickers, rotation=90, fontsize=8)
-    ax.set_ylabel("diagonal RMSE (log-cov)"); ax.set_title("per-asset diagonal forecast error")
+    ax.set_ylabel("Diagonal RMSE (log-cov)"); ax.set_title(f"Per-asset diagonal forecast error by {_pretty_groupby(group_by)}")
     ax.legend(); ax.grid(alpha=0.3, axis="y")
     out_path.parent.mkdir(parents=True, exist_ok=True)
     plt.tight_layout(); plt.savefig(out_path); plt.close(fig)
@@ -711,7 +686,7 @@ def _render_qlike_box_panel(reg: pd.DataFrame, out_path: Path, group_by: str) ->
     fig, ax = plt.subplots(figsize=(7, 4))
     ax.boxplot(list(series_per_group.values()), tick_labels=list(series_per_group.keys()),
                 showmeans=True)
-    ax.set_ylabel("per-sample QLIKE"); ax.set_title(f"QLIKE distribution by {group_by}")
+    ax.set_ylabel("Per-sample QLIKE"); ax.set_title(f"QLIKE distribution by {_pretty_groupby(group_by)}")
     ax.grid(alpha=0.3, axis="y")
     out_path.parent.mkdir(parents=True, exist_ok=True)
     plt.tight_layout(); plt.savefig(out_path); plt.close(fig)
@@ -755,10 +730,92 @@ def _render_sharpe_bars_panel(reg: pd.DataFrame, out_path: Path, group_by: str) 
                 label=str(grp_value), color=palette(i % 10), alpha=0.85)
     ax.set_xticks(x); ax.set_xticklabels(strats, rotation=20)
     ax.set_ylabel("Sharpe (mean ± std over runs)")
-    ax.set_title(f"Sharpe by strategy — grouped by {group_by}")
+    ax.set_title(f"Sharpe by strategy — grouped by {_pretty_groupby(group_by)}")
     ax.legend(); ax.grid(alpha=0.3, axis="y")
     out_path.parent.mkdir(parents=True, exist_ok=True)
     plt.tight_layout(); plt.savefig(out_path); plt.close(fig)
+
+def render_ordering_delta(
+    reg: pd.DataFrame,
+    out_path: Path | str,
+    *,
+    metrics: tuple[str, ...] = ("test_qlike", "gmv_sharpe", "hrp_sharpe", "rp_sharpe"),
+    group_col: str = "cfg.features.ordering",
+    a: str = "alphabetical",
+    b: str = "quasi_diag",
+) -> Path:
+    """Paired Δ-plot: ``quasi_diag − alphabetical`` per ``(seed, fold)``.
+
+    This is the headline ordering-contrast figure. For each metric column the
+    registry is pivoted on ``group_col``; the per-(seed, fold) difference
+    ``b − a`` is then plotted as a box+strip across the 33 replications, with
+    a zero reference line. Sharpe-like metrics (higher-is-better) are
+    sign-aligned so a positive Δ always means quasi-diagonal wins; QLIKE
+    (lower-is-better) is reported as ``a − b`` so the convention is preserved.
+
+    Parameters
+    ----------
+    reg
+        Registry frame with columns ``fold``, ``seed``, ``group_col`` and the
+        requested ``metrics``.
+    out_path
+        Destination PDF.
+    metrics
+        Iterable of column names to contrast. Missing columns are skipped.
+    group_col, a, b
+        Ordering column and the two values to contrast. The figure plots
+        ``b − a`` (Sharpe) or ``a − b`` (QLIKE).
+    """
+    out = Path(out_path)
+    if group_col not in reg.columns or "fold" not in reg.columns or "seed" not in reg.columns:
+        raise KeyError("registry missing one of: group_col, fold, seed")
+
+    keep = [m for m in metrics if m in reg.columns]
+    if not keep:
+        raise RuntimeError("no requested metric columns present in registry")
+
+    deltas: dict[str, np.ndarray] = {}
+    for m in keep:
+        piv = reg.pivot_table(index=["fold", "seed"], columns=group_col,
+                              values=m, aggfunc="mean")
+        if a not in piv.columns or b not in piv.columns:
+            log.warning("ordering_delta: %s missing %s/%s — skipping metric", m, a, b)
+            continue
+        sign = -1.0 if m.endswith("qlike") or "qlike" in m else 1.0
+        d = sign * (piv[b] - piv[a]).to_numpy()
+        d = d[np.isfinite(d)]
+        if d.size:
+            deltas[m] = d
+    if not deltas:
+        raise RuntimeError("no paired (seed, fold) deltas could be computed")
+
+    labels = list(deltas.keys())
+    pretty = {
+        "test_qlike":  "QLIKE\n(α − qd; >0 = qd wins)",
+        "gmv_sharpe":  "GMV Sharpe\n(qd − α)",
+        "hrp_sharpe":  "HRP Sharpe\n(qd − α)",
+        "rp_sharpe":   "RP Sharpe\n(qd − α)",
+        "oneN_sharpe": "1/N Sharpe\n(qd − α)",
+    }
+    tick_labels = [pretty.get(l, l) for l in labels]
+
+    fig, ax = plt.subplots(figsize=(1.6 * len(labels) + 2, 4.5))
+    data = [deltas[l] for l in labels]
+    bp = ax.boxplot(data, tick_labels=tick_labels, showmeans=True,
+                    meanline=True, widths=0.55)
+    rng = np.random.default_rng(0)
+    for i, vals in enumerate(data, start=1):
+        jitter = rng.uniform(-0.12, 0.12, size=vals.size)
+        ax.scatter(np.full_like(vals, i) + jitter, vals,
+                   s=12, alpha=0.45, color="C0", edgecolor="none")
+    ax.axhline(0.0, color="k", lw=0.8, linestyle="--")
+    ax.set_ylabel("Paired Δ across (seed, fold) replications")
+    ax.set_title("Ordering contrast: quasi-diagonal minus alphabetical")
+    ax.grid(alpha=0.3, axis="y")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    plt.tight_layout(); plt.savefig(out); plt.close(fig)
+    return out
+
 
 def render_loss_curves(
     reg: pd.DataFrame,
@@ -839,7 +896,7 @@ def _render_loss_curves_panel(reg: pd.DataFrame, out_path: Path, group_by: str) 
         ax.plot(x_va, med_va, color="C3", lw=1.1, label=f"val (n={len(val_arrs)})")
         ax.fill_between(x_va, q25_va, q75_va, color="C3", alpha=0.18)
         ax.set_yscale("log"); ax.grid(alpha=0.3)
-        ax.set_title(f"{group_by}={key}", fontsize=9)
+        ax.set_title(f"{_pretty_groupby(group_by)}={key}", fontsize=9)
         ax.legend(fontsize=7, loc="upper right")
     for ax in axes.flat[n:]:
         ax.set_visible(False)
@@ -850,6 +907,6 @@ def _render_loss_curves_panel(reg: pd.DataFrame, out_path: Path, group_by: str) 
     if not plotted_any:
         plt.close(fig)
         raise RuntimeError("no train_history.csv files found in runs/")
-    fig.suptitle(f"loss curves — median ± IQR by {group_by}", y=1.02, fontsize=11)
+    fig.suptitle(f"Loss curves — median ± IQR by {_pretty_groupby(group_by)}", y=1.02, fontsize=11)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     plt.tight_layout(); plt.savefig(out_path, bbox_inches="tight"); plt.close(fig)

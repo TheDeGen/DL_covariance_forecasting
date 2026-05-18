@@ -66,8 +66,9 @@ def test_render_equity_curves_emits_pdf(tmp_path, monkeypatch):
     _patch_run_dir(monkeypatch, runs_root)
     out = tmp_path / "fig" / "equity.pdf"
     render_equity_curves(reg, out, group_by="cfg.features.ordering")
-    assert out.exists()
-    assert out.stat().st_size > 0
+    expected = out.with_name("equity_by_ordering.pdf")
+    assert expected.exists()
+    assert expected.stat().st_size > 0
 
 
 def test_render_qlike_box_emits_pdf(tmp_path, monkeypatch):
@@ -75,7 +76,7 @@ def test_render_qlike_box_emits_pdf(tmp_path, monkeypatch):
     _patch_run_dir(monkeypatch, runs_root)
     out = tmp_path / "fig" / "qlike.pdf"
     render_qlike_box(reg, out, group_by="cfg.features.ordering")
-    assert out.exists()
+    assert out.with_name("qlike_by_ordering.pdf").exists()
 
 
 def test_render_leading_eig_emits_pdf(tmp_path, monkeypatch):
@@ -83,7 +84,7 @@ def test_render_leading_eig_emits_pdf(tmp_path, monkeypatch):
     _patch_run_dir(monkeypatch, runs_root)
     out = tmp_path / "fig" / "lambda1.pdf"
     render_leading_eig(reg, out, group_by="cfg.features.ordering")
-    assert out.exists()
+    assert out.with_name("lambda1_by_ordering.pdf").exists()
 
 
 def test_render_equity_curves_raises_when_no_parquets(tmp_path, monkeypatch):

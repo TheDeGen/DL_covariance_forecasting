@@ -31,6 +31,7 @@ from thesis.aggregation.report import (
     render_qlike_box as _render_qlike_box_full,
     render_residual_hist as _render_residual_hist_full,
     render_rolling_sharpe as _render_rolling_sharpe_full,
+    render_ordering_delta as _render_ordering_delta_full,
     render_sharpe_bars as _render_sharpe_bars_full,
     render_turnover_box as _render_turnover_box_full,
 )
@@ -108,6 +109,7 @@ _PLOT_DISPATCH: dict[str, str] = {
     "diag_residuals":  "diag_residuals.pdf",
     "leading_eig":     "leading_eig.pdf",
     "loss_curves":     "loss_curves.pdf",
+    "ordering_delta":  "ordering_delta.pdf",
 }
 
 
@@ -118,8 +120,10 @@ def main(
         "cfg.features.ordering", "--group-by",
         help="registry column for the ordering-faceted panels"),
     facet: str = typer.Option(
-        "both", "--facet",
-        help="ordering | fold | both (Phase 6 lock-in: emit BOTH by default)"),
+        "ordering", "--facet",
+        help="ordering | fold | both. Default 'ordering': emit only the "
+             "by_ordering variants the thesis actually uses. Pass 'both' "
+             "to also emit the by_fold spaghetti variants (debugging)."),
     include: str = typer.Option(
         ",".join(_PLOT_DISPATCH.keys()), "--include",
         help="comma-separated plot names; default = all cross-run plots"),
@@ -157,6 +161,8 @@ def main(
             reg, out_dir / _PLOT_DISPATCH["leading_eig"], group_by=group_by, facet=facet),
         "loss_curves":     lambda: _render_loss_curves_full(
             reg, out_dir / _PLOT_DISPATCH["loss_curves"], group_by=group_by, facet=facet),
+        "ordering_delta":  lambda: _render_ordering_delta_full(
+            reg, out_dir / _PLOT_DISPATCH["ordering_delta"], group_col=group_by),
     }
     for name, fn in plots.items():
         if name not in selected:

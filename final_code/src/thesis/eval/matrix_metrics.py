@@ -36,6 +36,10 @@ def qlike(S_pred: np.ndarray, S_true: np.ndarray, ridge: float = 1e-6) -> float:
 def qlike_per_sample(S_pred: np.ndarray, S_true: np.ndarray,
                       ridge: float = 1e-6) -> np.ndarray:
     """Per-sample QLIKE: tr(S_pred^-1 S) - log|S_pred^-1 S| - N. Shape (B,)."""
+    if S_pred.ndim == 2:
+        S_pred = S_pred[None]
+    if S_true.ndim == 2:
+        S_true = S_true[None]
     N = S_pred.shape[-1]
     I = np.eye(N)
     vals = []

@@ -29,6 +29,10 @@ def causal_outlier_clean(returns: pd.DataFrame, window: int = 252, sigma: float 
     out = returns.copy()
     out[flag] = np.nan
     out = out.interpolate(method="linear", limit_area="inside")
+    # Flagged cells at the edges of the panel have no future neighbour to
+    # interpolate from and remain NaN; revert those to the raw value so they
+    # cannot propagate into the rolling covariance and explode `eigh`.
+    out = out.fillna(returns)
     log.info("QC flagged %d cells out of %d (%.3f%%)",
              int(flag.values.sum()), flag.size, 100 * flag.values.mean())
     return out, flag

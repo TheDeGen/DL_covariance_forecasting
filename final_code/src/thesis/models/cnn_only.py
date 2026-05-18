@@ -18,8 +18,8 @@ class CNNOnly(nn.Module):
 
     def __init__(
         self,
-        N: int = 26,
-        T: int = 10,
+        N: int = 25,
+        T: int = 60,
         cnn_kernel: tuple[int, int, int] = (3, 3, 3),
         cnn_filters: tuple[int, int] = (32, 64),
         proj_dim: int = 256,

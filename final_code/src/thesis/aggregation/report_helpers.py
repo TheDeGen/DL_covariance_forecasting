@@ -122,15 +122,11 @@ def _is_higher_better(metric: str) -> bool:
 def _facet_paths(out_path: Path | str, facets: list[str]) -> dict[str, Path]:
     """Map each facet label to a per-facet PDF path.
 
-    For the canonical 'both' case we emit ``<stem>_by_<facet>.pdf`` so a
-    single ``out_path`` such as ``writing/figures/equity_curves.pdf`` yields
-    ``equity_curves_by_ordering.pdf`` + ``equity_curves_by_fold.pdf``. With a
-    single facet we keep the original filename so existing callers (and the
-    thesis ``\\includegraphics`` references) remain stable.
+    Always emits ``<stem>_by_<facet>.pdf`` so the thesis ``\\includegraphics``
+    references (which spell out the suffix explicitly) resolve regardless of
+    whether the caller requested one facet or both.
     """
     out = Path(out_path)
-    if len(facets) == 1:
-        return {facets[0]: out}
     return {f: out.with_name(f"{out.stem}_by_{f}{out.suffix}") for f in facets}
 
 def _load_train_history(run_id: str) -> pd.DataFrame | None:

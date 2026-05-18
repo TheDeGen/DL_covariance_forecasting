@@ -106,6 +106,67 @@ def ablation_table(registry: pd.DataFrame | None = None,
     g = reg.groupby(list(group_by))[metric].agg(["mean", "std", "count"])
     higher_better = _is_higher_better(metric)
     return g.sort_values("mean", ascending=not higher_better)
+def horizon_robustness_table(
+    registry: pd.DataFrame | None = None,
+    *,
+    out_csv: Path | None = None,
+) -> pd.DataFrame:
+    """Populate the appendix horizon-robustness comparison (Appendix~A.1).
+
+    Aggregates the registry into the 4-row layout the manuscript expects:
+    two orderings at the primary horizon ``F=60`` and the appendix
+    perturbation ``F=20``. Columns: mean log-covariance Frobenius (the
+    training objective) and mean QLIKE in the original ticker order.
+    Both are pooled over folds and seeds.
+    """
+    reg = registry if registry is not None else load_registry()
+    if reg.empty:
+        return pd.DataFrame(columns=["horizon_F", "ordering",
+                                      "frob_logcov", "qlike", "n"])
+    needed = {"cfg.target.horizon_F", "cfg.features.ordering",
+              "cfg.features.cluster_linkage", "cfg.features.cluster_regime",
+              "cfg.features.cov_window",
+              "test_frob2_logcov", "test_qlike"}
+    missing = needed - set(reg.columns)
+    if missing:
+        return pd.DataFrame(columns=["horizon_F", "ordering",
+                                      "frob_logcov", "qlike", "n"])
+    # Restrict to "primary-shape" rows: only horizon_F varies. All other
+    # ablation perturbations (linkage=average, regime=static, loss=qlike,
+    # bidirectional=true) are excluded so the horizon contrast is clean.
+    primary_mask = (
+        (reg["cfg.features.cluster_linkage"] == "ward")
+        & (reg["cfg.features.cluster_regime"] == "fold_frozen")
+        & (reg["cfg.features.cov_window"] == 60)
+    )
+    if "cfg.train.loss" in reg.columns:
+        # Loss column may carry list-typed values for compound losses; filter
+        # on string identity where possible, otherwise leave as-is.
+        try:
+            primary_mask &= reg["cfg.train.loss"].astype(str) == "frobenius_sq"
+        except Exception:
+            pass
+    sub = reg[primary_mask]
+    rows = []
+    for (F, ord_), grp in sub.groupby(["cfg.target.horizon_F",
+                                         "cfg.features.ordering"]):
+        if F not in (20, 60):
+            continue
+        rows.append({
+            "horizon_F":   int(F),
+            "ordering":    str(ord_),
+            "frob_logcov": float(grp["test_frob2_logcov"].mean()),
+            "qlike":       float(grp["test_qlike"].mean()),
+            "n":           int(len(grp)),
+        })
+    out = pd.DataFrame(rows).sort_values(["horizon_F", "ordering"],
+                                          ascending=[False, True])
+    if out_csv is not None:
+        out_csv.parent.mkdir(parents=True, exist_ok=True)
+        out.to_csv(out_csv, index=False)
+    return out
+
+
 def friedman_nemenyi_table(
     registry: pd.DataFrame | None = None,
     *,

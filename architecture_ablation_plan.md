@@ -350,12 +350,41 @@ cost is:
 RTX 4090 budget and not a binding constraint relative to the existing
 234-run joint design (§3.5.5).
 
-Memory: Cell C is the only one that materially increases per-run VRAM. The
-manuscript reports ≈ 8 GB peak VRAM at the primary cell on a 48 GB card.
-Doubling `lstm_hidden` and `attn_dim` increases the LSTM and attention
-activation footprint by approximately $4 \times$ and $4 \times$
-respectively; conservative estimate is ≈ 20 GB peak — still comfortably
-within the 48 GB budget on the rented RTX 4090.
+Memory: Cell C is the only one that materially increases per-run VRAM.
+`VAST_RUNBOOK.md:38` measures per-worker peak at ≈ 6 GB on the primary
+cell (the manuscript at `thesis_export_v1.tex:573` quotes ≈ 8 GB — both
+within rounding of each other). Doubling `lstm_hidden` and `attn_dim`
+increases the LSTM and attention activation footprint by approximately
+$4 \times$ and $4 \times$ respectively; conservative per-worker estimate
+is ≈ 9–11 GB for Cell C. The pre-existing BiLSTM ablation cell already in
+`configs/ablation.yaml` has the same `attn_dim = 256` profile (BiLSTM
+concatenates forward+reverse → `attn_dim = lstm_hidden * 2`), so Cell C
+sits in the VRAM regime that the existing focused-ablation surface has
+already validated.
+
+### 4.1 Per-cell `--workers` discipline
+
+The sweep CLI's `--workers` pool is sized to VRAM
+(`VAST_RUNBOOK.md:177,297`). On the RTX 6000 Ada (48 GB) the runbook's
+"4 workers maximum" rule holds for Cells A and B but is too aggressive
+for Cell C: 4 × 11 GB = 44 GB leaves no headroom for cuDNN workspace
+or caching-allocator fragmentation, and is the regime in which the OOM
+cascade documented in commit `d681773` originated. The mitigation is
+cell-specific:
+
+| Cell | `--workers` | Wall-clock | Rationale |
+|------|-------------|------------|-----------|
+| A. `mha_wide`   | **4** | ≈ 50 min | VRAM unchanged vs primary |
+| B. `cnn_k5`     | **4** | ≈ 54 min | VRAM slightly lower than primary |
+| C. `lstm_wide`  | **3** | ≈ 70 min | matches existing BiLSTM ablation profile |
+
+Free fallbacks if Cell C still tightens VRAM (in order of cost):
+`THESIS_AMP=bfloat16` (`train/loop.py:28`, halves activation memory,
+no GradScaler needed); drop `train.batch_size` from 128 → 64 (halves
+per-step activation memory at the cost of ~2× steps per epoch). No
+hardware change is required; the RTX 6000 Ada at $0.45–0.60/hr remains
+the right card per the runbook's cost/parallelism analysis at
+`VAST_RUNBOOK.md:52-54`.
 
 ---
 
@@ -392,7 +421,85 @@ Figure~\ref{fig:sharpe-forest} for visual style.
 
 ---
 
-## 6. What this plan does and does not commit to
+## 6. Documentation follow-ups (downstream of this plan)
+
+Two docs need a small update once the per-cell `--workers` discipline of
+§4.1 is adopted. Neither is in scope of *this* commit (which is a
+planning document only), and both should flow through the review-log
+workflow per `CLAUDE.md` rather than being silently patched.
+
+### 6.1 `writing/thesis_export_v1.tex:573` — GPU mis-identification
+
+The manuscript currently reads:
+
+> "All experiments are conducted on a single NVIDIA RTX 4090 (48 GB
+> GDDR6X) on a Vast.ai rented instance"
+
+This is a factual error: the RTX 4090 is a 24 GB consumer card; there
+is no 48 GB 4090 SKU. `VAST_RUNBOOK.md:5,52` confirms the actual hardware
+class is **RTX 6000 Ada (48 GB)**. The runbook even distinguishes the
+two cards explicitly at `VAST_RUNBOOK.md:53` ("RTX 4090 (24 GB) works
+but caps parallelism at 2-way before OOM"), so the manuscript line is a
+straightforward transcription error.
+
+Proposed edit (to be recorded as a review-log entry, *not* applied in
+this commit): replace "NVIDIA RTX 4090 (48 GB GDDR6X)" with "NVIDIA RTX
+6000 Ada Generation (48 GB GDDR6 ECC)". The "approximately 8 GB peak
+per-run VRAM" figure on the same line is consistent with the runbook's
+~6 GB measurement to within rounding and need not be re-quoted unless
+the author wants the runbook's number for precision.
+
+This correction is independent of the three architecture cells — file
+it as a stand-alone review-log entry under §3.5.1 with Critic ("factual
+error in hardware specification"), Judge (ACCEPT, verified against
+`VAST_RUNBOOK.md:5,52`), Implementer (the one-line edit), Reviewer (PASS,
+single-token swap, no citation or numerical implication).
+
+### 6.2 `VAST_RUNBOOK.md` — Cell C per-worker exception
+
+The runbook's current ceiling at `:177,297` is "4 workers on RTX 6000
+Ada, 2 on RTX 4090." That rule is correct for every cell currently in
+`configs/{primary_grid,ablation}.yaml` *except* the BiLSTM cell — which
+shares Cell C's VRAM profile and was presumably already run with reduced
+parallelism but not documented as such.
+
+Proposed addition: a short paragraph in §6 of the runbook (the
+"Pitfalls and gotchas" list near `:290`) noting that **cells with
+`attn_dim ≥ 256`** (currently: BiLSTM, the planned Cell C, and any
+future cell that doubles `lstm_hidden`) should drop to `--workers 3`
+on the 48 GB card. Suggested text:
+
+> **Cells with `attn_dim ≥ 256` need `--workers 3`, not 4.** The
+> default 4-worker ceiling on RTX 6000 Ada assumes the primary cell's
+> ~6 GB peak. Cells that double `lstm_hidden` or set
+> `lstm_bidirectional: true` (which doubles `attn_dim` via the
+> coupling at `cnn_lstm_attn.py:62`) peak at ~9–11 GB per worker; four
+> of those simultaneously leave no headroom for cuDNN workspace and
+> reproduce the OOM regime of commit `d681773`. Use `--workers 3` for
+> any cell where `attn_heads * lstm_hidden * (2 if bidirectional else
+> 1) >= 4096`.
+
+To be recorded as a runbook update (not a manuscript change), and is
+out of scope for the review-log workflow specifically — the runbook is
+operational documentation, not part of the thesis itself, so a single
+commit to the runbook with a `git log`-readable message is sufficient.
+
+### 6.3 Sequencing
+
+The recommended order is:
+
+1. Apply the §6.1 manuscript correction first (smallest scope, lowest
+   risk, examiner-flag-level error if left in).
+2. Apply the §6.2 runbook addition before the first Cell C sweep
+   actually runs (so the next operator sees the warning before
+   reproducing the OOM).
+3. Then run the three new ablation cells per §4.1.
+4. Update §3.5.5 of the manuscript and §§4.2-4.3 tables per §5 of this
+   plan, recording each table extension as a discrete review-log entry.
+
+---
+
+## 7. What this plan does and does not commit to
 
 **Does commit to.** Three additional one-at-a-time ablation cells, four
 or five new bibliography entries, no model-code refactor, no fold

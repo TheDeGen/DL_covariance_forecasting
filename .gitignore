@@ -1,5 +1,7 @@
 .env
 .conda
+.venv/
+venv/
 
 # Python
 __pycache__/

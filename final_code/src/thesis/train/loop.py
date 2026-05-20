@@ -1,6 +1,7 @@
 """Training loop (Sec 3.5.5): AdamW + cosine annealing + early stopping."""
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -16,6 +17,40 @@ from thesis.train.checkpoint import save as ckpt_save
 from thesis.train.schedules import make_optimizer, make_scheduler
 
 log = get_logger(__name__)
+
+# CNN input shape is fixed across batches, so cudnn benchmark autotuning is a
+# free win on Ada/Hopper-class GPUs. No effect on CPU or MPS.
+torch.backends.cudnn.benchmark = True
+
+
+def _amp_dtype() -> torch.dtype | None:
+    """Return the autocast dtype requested via the ``THESIS_AMP`` env var.
+
+    Recognised values: ``bfloat16`` / ``bf16`` → torch.bfloat16. Anything else
+    (including the default unset state) disables AMP. fp16 is intentionally
+    not supported: bf16 avoids GradScaler and is safer on the
+    squared-Frobenius / QLIKE loss surfaces in use.
+    """
+    v = os.environ.get("THESIS_AMP", "").lower()
+    if v in {"bfloat16", "bf16"}:
+        return torch.bfloat16
+    return None
+
+
+def _maybe_compile(model: torch.nn.Module) -> torch.nn.Module:
+    """Wrap with ``torch.compile`` when ``THESIS_TORCH_COMPILE=1``.
+
+    Opt-in so legacy tests stay bit-for-bit reproducible. Falls back to the
+    raw model on any compile error (typically Inductor missing on older
+    CUDA images).
+    """
+    if os.environ.get("THESIS_TORCH_COMPILE", "0") != "1":
+        return model
+    try:
+        return torch.compile(model, mode="reduce-overhead", dynamic=False)
+    except Exception as e:  # noqa: BLE001
+        log.warning("torch.compile failed (%s); falling back to eager", e)
+        return model
 
 
 @dataclass
@@ -64,10 +99,25 @@ def train_one_run(
     """
     set_global_seed(cfg.train.seed, strict=True)
     device = device or _pick_device()
+    if device.type == "cuda":
+        idx = device.index if device.index is not None else 0
+        free_b, total_b = torch.cuda.mem_get_info(idx)
+        log.info("device=cuda:%d name=%s vram_total=%.1fGB vram_free=%.1fGB",
+                 idx, torch.cuda.get_device_name(idx),
+                 total_b / 1024**3, free_b / 1024**3)
+    else:
+        log.info("device=%s", device)
+
+    amp_dtype = _amp_dtype()
+    use_amp = amp_dtype is not None and device.type == "cuda"
+    if use_amp:
+        log.info("autocast enabled dtype=%s", amp_dtype)
+
     N = X_tr.shape[-1]
     T = X_tr.shape[1]
 
     model = build_model(cfg.model, N=N, T=T).to(device)
+    model = _maybe_compile(model)
     opt   = make_optimizer(model, cfg.train)
     epochs = int(epochs_override if epochs_override is not None else cfg.train.epochs_max)
     # Cosine T_max is tied to cfg.train.epochs_max, not the (possibly shortened) actual epoch
@@ -90,7 +140,9 @@ def train_one_run(
             if cfg.train.input_noise_sigma > 0:
                 xb = xb + cfg.train.input_noise_sigma * torch.randn_like(xb)
             opt.zero_grad(set_to_none=True)
-            loss = loss_fn(model(xb), yb)
+            with torch.autocast(device_type=device.type,
+                                dtype=amp_dtype or torch.float32, enabled=use_amp):
+                loss = loss_fn(model(xb), yb)
             loss.backward()
             torch.nn.utils.clip_grad_norm_(model.parameters(), cfg.train.grad_clip)
             opt.step()
@@ -102,7 +154,9 @@ def train_one_run(
         with torch.no_grad():
             vsum, vcnt = 0.0, 0
             for xb, yb in _batches(X_va, Y_va, cfg.train.val_batch_size, False, 0, device):
-                l = float(loss_fn(model(xb), yb).item()) * len(xb)
+                with torch.autocast(device_type="cuda", dtype=amp_dtype or torch.float32,
+                                    enabled=use_amp):
+                    l = float(loss_fn(model(xb), yb).item()) * len(xb)
                 vsum += l; vcnt += len(xb)
             val_l = vsum / max(vcnt, 1)
 

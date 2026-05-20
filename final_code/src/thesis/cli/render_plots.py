@@ -23,17 +23,20 @@ import typer
 
 from thesis.aggregation.registry import load_registry
 from thesis.aggregation.report import (
+    render_dcc_comparison_panel as _render_dcc_comparison_full,
     render_diag_residuals as _render_diag_residuals_full,
     render_drawdown as _render_drawdown_full,
     render_equity_curves as _render_equity_curves_full,
     render_leading_eig as _render_leading_eig_full,
     render_loss_curves as _render_loss_curves_full,
+    render_portfolio_scatter_panel as _render_portfolio_scatter_full,
     render_qlike_box as _render_qlike_box_full,
     render_residual_hist as _render_residual_hist_full,
     render_rolling_sharpe as _render_rolling_sharpe_full,
     render_ordering_delta as _render_ordering_delta_full,
     render_sharpe_bars as _render_sharpe_bars_full,
     render_turnover_box as _render_turnover_box_full,
+    render_universe_stats_panel as _render_universe_stats_full,
 )
 from thesis.logging import get_logger
 from thesis.paths import run_dir  # noqa: F401  (re-exported for test monkeypatch compat)
@@ -172,6 +175,104 @@ def main(
             typer.echo(f"wrote {name} -> {out_dir}")
         except Exception as e:
             log.warning("%s skipped: %s", name, e)
+
+
+# ---------------------------------------------------------------------------
+# Main-text supplementary panels (§4.1.1 universe stats, §4.2.3 DCC comparison,
+# §4.3.1 portfolio risk-return scatter). Each is a sibling Typer command;
+# inputs are read from disk so the cross-run registry is not required.
+# ---------------------------------------------------------------------------
+
+
+@app.command("universe-stats")
+def universe_stats_cmd(
+    out: Path = typer.Option(Path("writing/figures/universe_stats.pdf"), "--out"),
+    universe_name: str = typer.Option("bbg25", "--universe",
+                                      help="universe key: bbg25 (default) or etf26"),
+    start: str = typer.Option("2007-01-01", "--start"),
+    end: str = typer.Option("2025-12-31", "--end"),
+) -> None:
+    """Render the §4.1.1 cross-asset universe summary (per-asset vol + corr block)."""
+    from datetime import date as _date
+
+    from thesis.config import DataCfg
+    from thesis.data import load_returns
+    from thesis.data.universe import universe_group_colors, universe_groups
+
+    cfg = DataCfg(universe=universe_name,
+                  start=_date.fromisoformat(start),
+                  end=_date.fromisoformat(end))
+    returns = load_returns(cfg)
+    out_path = _render_universe_stats_full(
+        returns,
+        groups=universe_groups(universe_name),
+        group_colors=universe_group_colors(universe_name),
+        out_path=out,
+    )
+    typer.echo(f"wrote {out_path}")
+
+
+@app.command("dcc-comparison")
+def dcc_comparison_cmd(
+    out: Path = typer.Option(Path("writing/figures/dcc_comparison.pdf"), "--out"),
+    folds: str = typer.Option("5,6,8", "--folds",
+                              help="comma-separated fold ids (calm/COVID/inflation)"),
+    qlike_csv: Path = typer.Option(
+        None, "--qlike-csv",
+        help="optional override CSV with columns fold,model,qlike. If omitted, "
+             "the CLI builds the table from load_registry() + per-run samples."),
+) -> None:
+    """Render the §4.2.3 grouped bar chart vs the DCC-GARCH(1,1) benchmark."""
+    import pandas as pd
+
+    fold_ids = [int(x) for x in folds.split(",") if x.strip()]
+
+    if qlike_csv and qlike_csv.exists():
+        qlike_table = pd.read_csv(qlike_csv)
+    else:
+        # Build from registry. Filter to chosen folds; tag rows by model name.
+        reg = load_registry()
+        if reg.empty:
+            raise typer.BadParameter("registry empty and no --qlike-csv supplied")
+        keep = reg[reg["fold"].isin(fold_ids)].copy()
+        ordering_col = "cfg.features.ordering"
+        model_col = "model_type" if "model_type" in keep.columns else None
+        rows = []
+        for _, r in keep.iterrows():
+            if model_col and r.get(model_col) == "dcc_garch":
+                m = "dcc_garch"
+            else:
+                m = r.get(ordering_col, "")
+                if m not in {"quasi_diag", "alphabetical"}:
+                    continue
+            q = r.get("test_qlike", float("nan"))
+            rows.append({"fold": int(r["fold"]), "model": m, "qlike": float(q)})
+        qlike_table = pd.DataFrame(rows)
+        if qlike_table.empty:
+            raise typer.BadParameter(
+                "no qlike rows after registry filter; supply --qlike-csv instead")
+
+    out_path = _render_dcc_comparison_full(qlike_table, out_path=out)
+    typer.echo(f"wrote {out_path}")
+
+
+@app.command("portfolio-scatter")
+def portfolio_scatter_cmd(
+    table: Path = typer.Option(
+        Path("writing/figures/portfolio_master_table.csv"), "--table",
+        help="master portfolio table CSV"),
+    out: Path = typer.Option(Path("writing/figures/portfolio_scatter.pdf"), "--out"),
+    cov_window: float = typer.Option(60.0, "--cov-window"),
+    horizon_f: float = typer.Option(60.0, "--horizon-f"),
+) -> None:
+    """Render the §4.3.1 risk-return scatter of the master portfolio table."""
+    import pandas as pd
+    if not table.exists():
+        raise typer.BadParameter(f"table not found: {table}")
+    df = pd.read_csv(table)
+    out_path = _render_portfolio_scatter_full(
+        df, out_path=out, cov_window=cov_window, horizon_F=horizon_f)
+    typer.echo(f"wrote {out_path}")
 
 
 if __name__ == "__main__":

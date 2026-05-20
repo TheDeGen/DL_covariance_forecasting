@@ -11,11 +11,9 @@
 % --- Mathematics ---
 \usepackage{amsmath}
 \usepackage{amssymb}
-\usepackage{mathtools}
 
 % --- Tables ---
 \usepackage{booktabs}
-\usepackage{longtable}
 
 % --- Graphics ---
 \usepackage{graphicx}
@@ -42,8 +40,8 @@
 % --- Draft Watermark ---
 \usepackage[text=DRAFT,scale=1,color=gray!20]{draftwatermark}
 
-% --- To-do Notes ---
-\usepackage{todonotes}
+% --- To-do Notes (inline, no extra package) ---
+\newcommand{\todo}[2][]{\textcolor{red}{\textbf{[TODO: #2]}}}
 
 \author{Nicolas Alioth}
 \date{April 2026}
@@ -315,7 +313,7 @@ The methodology must transform raw daily prices into evaluated portfolio outcome
   proj/.style={block, fill=blue!5},
   rec/.style={block, fill=orange!15},
   att/.style={block, fill=green!15},
-  out/.style={block, fill=red!10},
+  outb/.style={block, fill=red!10},
   io/.style={font=\footnotesize\itshape, align=center},
   arr/.style={-{Latex[length=2mm]}, thick, black!70}
 ]
@@ -326,10 +324,10 @@ The methodology must transform raw daily prices into evaluated portfolio outcome
 \node[rec, right=of lp] (lstm) {LSTM\\full seq.\\$\{h_1{,}\ldots{,}h_T\}$};
 \node[att, right=of lstm] (attn) {Multi-Head\\Self-Attn\\$H$ heads};
 
-\node[out, below=1.4cm of attn] (fc) {Linear\\$N(N{+}1)/2$};
-\node[out, left=of fc] (sym) {Symmetrise\\$\hat M + \hat M^\top - \mathrm{diag}$};
-\node[out, left=of sym] (expm) {Matrix exp\\$\hat\Sigma = \exp(\hat L)$};
-\node[out, left=of expm] (invp) {Inverse\\permutation\\$P^\top(\cdot)P$};
+\node[outb, below=1.4cm of attn] (fc) {Linear\\$N(N{+}1)/2$};
+\node[outb, left=of fc] (sym) {Symmetrise\\$\hat M + \hat M^\top - \mathrm{diag}$};
+\node[outb, left=of sym] (expm) {Matrix exp\\$\hat\Sigma = \exp(\hat L)$};
+\node[outb, left=of expm] (invp) {Inverse\\permutation\\$P^\top(\cdot)P$};
 \node[io, left=of invp] (outp) {Forecast\\$\hat\Sigma_{t+1:t+F}$};
 
 \draw[arr] (in) -- (c1);
@@ -761,7 +759,7 @@ This chapter reports the empirical results in five subsections. Section~4.1 esta
 
 \subsubsection{Return and Volatility Characteristics}
 
-Table~\ref{tab:summary-stats} reports the group-level annualised mean returns, annualised volatilities, daily skewness, and daily excess kurtosis for the 25 macro instruments over the full sample period (January 2007 -- December 2025), pooled by the asset-class labels of Table~\ref{tab:asset-universe}.
+Table~\ref{tab:summary-stats} reports the group-level annualised mean returns, annualised volatilities, daily skewness, and daily excess kurtosis for the 25 macro instruments over the full sample period (January 2007 -- December 2025), pooled by the asset-class labels of Table~\ref{tab:asset-universe}; Figure~\ref{fig:universe-stats} visualises the per-instrument volatility and the corresponding average correlation block structure.
 
 \begin{table}[ht]
 \centering
@@ -779,6 +777,13 @@ Rates     &  1.44   &  5.09 &  0.10 &  3.77 \\
 \caption{Group-level summary statistics for the 25-instrument macro universe, January 2007 -- December 2025. Each cell is the cross-instrument mean of the listed statistic within the group; means and volatilities are annualised at 252 trading days; skewness and excess kurtosis are computed on daily log returns after the QC cleaning pass ($\sigma = 4.0$ trailing-window threshold). The single negative-price observation in WTI crude (CL1, 20 April 2020) and its companion log-return cell are dropped at ingestion.}
 \label{tab:summary-stats}
 \end{table}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.95\textwidth]{figures/universe_stats.pdf}
+\caption{Cross-asset heterogeneity of the 25-instrument universe over the full sample (January 2007 -- December 2025). Left: annualised return volatility per instrument, coloured by asset class. Right: average daily-return Pearson correlation matrix, block-ordered by class (FX, EquityIdx, Commodity, Rates); thin white separators delineate the four blocks. The dense intra-class blocks and sparse off-diagonal entries are the empirical motivation for the quasi-diagonal permutation introduced in Section~3.3.3.}
+\label{fig:universe-stats}
+\end{figure}
 
 The qualitative pattern that the methodology relies upon is visible without the table. Equity-index futures exhibit annualised volatilities in the 15--25\% range, with negatively skewed and leptokurtic daily returns reflecting the well-documented stylised facts of asset-return distributions \citep{cont2001empirical}. Rates futures display substantially lower volatility, with short-end exposure (XM1, TY1) below the long-end (G\,1, RX1). FX volatility spans the two regimes: safe-haven crosses (CHFUSD, JPYUSD) tend toward the lower end of the range and high-beta crosses (BRLUSD, AUDUSD) toward the higher end. Commodity futures inherit the volatility of their underlying spot markets, with crude oil (CL1, CN1) the most volatile and precious metals (GC1, SI1) at moderate levels. This cross-asset heterogeneity is precisely the setting in which a CNN trained on an arbitrarily ordered covariance matrix is asked to learn local structure that does not exist; the quasi-diagonalisation hypothesis predicts that imposing a data-driven ordering reduces this estimation burden (Section~2.3.2).
 
@@ -864,12 +869,12 @@ quasi-diag   &  60 & 60 & 0.679 (0.341) & 18.75 (5.18) & 13.37 (7.51) \\
 
 At the primary cell $W=60$, $F=60$ the ordering effect is small but directionally consistent across metrics. Quasi-diagonalisation edges alphabetical on both Frobenius metrics (0.679 vs.\ 0.695 in raw units of $10^{-3}$; 18.75 vs.\ 19.37 on the log-cov training objective) and on QLIKE (13.37 vs.\ 13.95). The seed-and-fold standard deviation exceeds the mean cross-ordering difference by an order of magnitude, indicating that the ordering effect is not resolvable at the present replication count even though the sign points the same way on every metric.
 
-This is a directionally consistent but statistically unresolved result for the central research question. Quasi-diagonalisation produces a small, sign-consistent improvement across all three matrix-distance criteria on a 25-instrument universe at the fixed $T = 60$ temporal depth and 3-seed budget evaluated here. The locality hypothesis of Section~2.3.2 predicted improvement; the point estimates are consistent with that prediction, but the seed-fold dispersion is an order of magnitude larger than the mean gap, so the ordering effect cannot be resolved at the present replication count. Figure~\ref{fig:ordering-delta} renders the same unresolved differential at the per-replication level: the paired Δ (quasi-diag minus alphabetical) across the 33 (seed, fold) pairs straddles zero on every reported metric, with the QLIKE box wider than the Sharpe boxes by an order of magnitude and the median of every box visually indistinguishable from the zero reference line. The differential is interpreted in Section~5.1 in light of the $K = 8$ multiple-testing budget of Section~3.5.5 and the Deflated Sharpe Ratio adjustment applied in Section~4.3.
+This is a directionally consistent but statistically unresolved result for the central research question. Quasi-diagonalisation produces a small, sign-consistent improvement across all three matrix-distance criteria on a 25-instrument universe at the fixed $T = 60$ temporal depth and 3-seed budget evaluated here. The locality hypothesis of Section~2.3.2 predicted improvement; the point estimates are consistent with that prediction, but the seed-fold dispersion is an order of magnitude larger than the mean gap, so the ordering effect cannot be resolved at the present replication count. Figure~\ref{fig:ordering-delta} renders the same unresolved differential at the per-replication level: the paired $\Delta$ (quasi-diag minus alphabetical) across the 33 (seed, fold) pairs straddles zero on every reported metric, with the QLIKE box wider than the Sharpe boxes by an order of magnitude and the median of every box visually indistinguishable from the zero reference line. The differential is interpreted in Section~5.1 in light of the $K = 8$ multiple-testing budget of Section~3.5.5 and the Deflated Sharpe Ratio adjustment applied in Section~4.3.
 
 \begin{figure}[ht]
 \centering
 \includegraphics[width=0.85\textwidth]{figures/ordering_delta.pdf}
-\caption{Paired ordering contrast (quasi-diagonal minus alphabetical) across the 33 (seed, fold) replications at the single primary cell $W=60$, $F=60$. Each box pools the paired differences for one metric; positive values mean quasi-diagonal wins. QLIKE is sign-flipped ($\alpha - \text{qd}$) so the ``higher is better'' convention holds across panels. The dashed line at zero marks the no-effect null; the boxes straddle it on every metric, with seed-fold dispersion an order of magnitude larger than the median Δ. Source: \texttt{writing/figures/ordering\_delta.pdf}.}
+\caption{Paired ordering contrast (quasi-diagonal minus alphabetical) across the 33 (seed, fold) replications at the single primary cell $W=60$, $F=60$. Each box pools the paired differences for one metric; positive values mean quasi-diagonal wins. QLIKE is sign-flipped ($\alpha - \text{qd}$) so the ``higher is better'' convention holds across panels. The dashed line at zero marks the no-effect null; the boxes straddle it on every metric, with seed-fold dispersion an order of magnitude larger than the median $\Delta$. Source: \texttt{writing/figures/ordering\_delta.pdf}.}
 \label{fig:ordering-delta}
 \end{figure}
 
@@ -914,7 +919,14 @@ DCC-GARCH(1,1)               & 0.888 & \textemdash{}   & 21.79 & 7.90 \\
 \label{tab:dcc-comparison}
 \end{table}
 
-On the three representative folds the deep pipeline attains a lower QLIKE than DCC-GARCH (20.6--21.4 vs.\ 21.8), while DCC-GARCH attains a lower Frobenius distance in the raw covariance space ($0.888 \times 10^{-3}$ vs.\ $0.977$--$0.986 \times 10^{-3}$). The split verdict --- the deep model wins the likelihood-aligned criterion that scales with downstream portfolio loss, the parametric benchmark wins the matrix-Euclidean criterion --- is consistent with the loss-function mismatch noted by \citet{patton2011volproxy} and is reported with the explicit caveat $n_{\text{obs}} = 3$. The Diebold--Mariano pair table (Table~\ref{tab:dm-vs-baseline}) is augmented with two ordering-pair rows comparing each deep ordering against DCC-GARCH on the same restricted subset.\todo[color=orange!30]{TODO: extend the DCC-GARCH(1,1) benchmark from the present three representative folds (5, 6, 8) to the full 11-fold panel. DCC-GARCH is deterministic, so no seed dimension is required and the marginal compute is small ($\sim$8 additional benchmark fits, no GPU). The current three-fold restriction collapses the Diebold--Mariano statistic to DM~$=0$, $p=1$ as a small-sample artefact of the variance estimator (Table~\ref{tab:dm-vs-baseline} footnote); the full panel would supply $n_{\text{obs}} = 11$ and unlock the DM contrast against the deep pipeline at the same resolution as the ordering-pair contrast. \textbf{Options:} \textbf{(A) Full 11-fold DCC re-run, replace 3-fold table.} Refit DCC on all 11 folds and replace the existing 3-fold rows in Tables~\ref{tab:dcc-comparison} and~\ref{tab:dm-vs-baseline}; ~8 extra CPU fits, ~hour wall-clock. Cleanest design; finally unlocks DM at the same $n = 11$ resolution as the ordering pair. \textbf{(B) Keep the 3-fold regime panel, add an 11-fold pooled row.} Preserve the calm/COVID/inflation triptych as the qualitative regime story and add a single ``11-fold pooled'' row beneath for the DM contrast. Compromise narrative; readers get both the per-regime story and the statistically resolved aggregate. \textbf{(C) Keep 3-fold, drop the DM rows.} Cheapest; explicitly retract the degenerate DM rows and rely on the \S5.1 caveat; hides the artefact rather than addressing the underlying gap. \emph{Recommendation: (B) --- the regime breakdown carries qualitative weight that the 11-fold collapse would erase.}}
+On the three representative folds the deep pipeline attains a lower QLIKE than DCC-GARCH (20.6--21.4 vs.\ 21.8), while DCC-GARCH attains a lower Frobenius distance in the raw covariance space ($0.888 \times 10^{-3}$ vs.\ $0.977$--$0.986 \times 10^{-3}$). Figure~\ref{fig:dcc-comparison} renders the per-fold QLIKE breakdown directly, showing that the deep model's QLIKE lead is regime-dependent rather than uniform across the calm, COVID and inflation periods. The split verdict --- the deep model wins the likelihood-aligned criterion that scales with downstream portfolio loss, the parametric benchmark wins the matrix-Euclidean criterion --- is consistent with the loss-function mismatch noted by \citet{patton2011volproxy} and is reported with the explicit caveat $n_{\text{obs}} = 3$.
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.85\textwidth]{figures/dcc_comparison.pdf}
+\caption{Forecast-accuracy comparison against the DCC-GARCH(1,1) benchmark on three representative folds spanning distinct regimes: fold~5 (2019, calm), fold~6 (2020, COVID-19), and fold~8 (2022, inflation tightening). Bars show mean QLIKE per fold (lower is better) for the CNN-LSTM-Attention pipeline under both orderings and the DCC-GARCH(1,1) benchmark. The deep-model lead over DCC-GARCH is concentrated in the 2020 and 2022 regimes; the calm 2019 fold shows the three models within a narrow QLIKE band.}
+\label{fig:dcc-comparison}
+\end{figure} The Diebold--Mariano pair table (Table~\ref{tab:dm-vs-baseline}) is augmented with two ordering-pair rows comparing each deep ordering against DCC-GARCH on the same restricted subset.\todo[color=orange!30]{TODO: extend the DCC-GARCH(1,1) benchmark from the present three representative folds (5, 6, 8) to the full 11-fold panel. DCC-GARCH is deterministic, so no seed dimension is required and the marginal compute is small ($\sim$8 additional benchmark fits, no GPU). The current three-fold restriction collapses the Diebold--Mariano statistic to DM~$=0$, $p=1$ as a small-sample artefact of the variance estimator (Table~\ref{tab:dm-vs-baseline} footnote); the full panel would supply $n_{\text{obs}} = 11$ and unlock the DM contrast against the deep pipeline at the same resolution as the ordering-pair contrast. \textbf{Options:} \textbf{(A) Full 11-fold DCC re-run, replace 3-fold table.} Refit DCC on all 11 folds and replace the existing 3-fold rows in Tables~\ref{tab:dcc-comparison} and~\ref{tab:dm-vs-baseline}; ~8 extra CPU fits, ~hour wall-clock. Cleanest design; finally unlocks DM at the same $n = 11$ resolution as the ordering pair. \textbf{(B) Keep the 3-fold regime panel, add an 11-fold pooled row.} Preserve the calm/COVID/inflation triptych as the qualitative regime story and add a single ``11-fold pooled'' row beneath for the DM contrast. Compromise narrative; readers get both the per-regime story and the statistically resolved aggregate. \textbf{(C) Keep 3-fold, drop the DM rows.} Cheapest; explicitly retract the degenerate DM rows and rely on the \S5.1 caveat; hides the artefact rather than addressing the underlying gap. \emph{Recommendation: (B) --- the regime breakdown carries qualitative weight that the 11-fold collapse would erase.}}
 
 \subsubsection{Block-Aware Decomposition}
 
@@ -963,7 +975,7 @@ This subsection translates the matrix-level forecasts into portfolio outcomes. F
 
 \subsubsection{Master Portfolio Performance Table}
 
-Table~\ref{tab:portfolio-master} reports the headline portfolio statistics for each strategy and each primary-grid cell, pooling the 11 walk-forward folds and 3 seeds (33 evaluations per cell, except for 1/$N$ which has no seed dimension and is replicated for symmetry). Statistics reported: annualised Sharpe ratio (post 10\,bp transaction costs, the primary-grid cost level of Section~3.6.3), Sortino ratio, 95\% Conditional Value-at-Risk, maximum drawdown, and average per-rebalance turnover.
+Table~\ref{tab:portfolio-master} reports the headline portfolio statistics for each strategy and each primary-grid cell, pooling the 11 walk-forward folds and 3 seeds (33 evaluations per cell, except for 1/$N$ which has no seed dimension and is replicated for symmetry). Statistics reported: annualised Sharpe ratio (post 10\,bp transaction costs, the primary-grid cost level of Section~3.6.3), Sortino ratio, 95\% Conditional Value-at-Risk, maximum drawdown, and average per-rebalance turnover. Figure~\ref{fig:portfolio-scatter} renders the same eight configurations plus the 1/$N$ benchmark on a single risk-return plane to make the cross-strategy ordering visible at a glance.
 
 \begin{table}[ht]
 \centering
@@ -987,6 +999,13 @@ HRP  & alphabetical  & 0.343 & 0.520 &  4.19 & $-$2.72 & 0.370 & $<10^{-4}$ \\
 \caption{Master portfolio performance at the primary cell $W=60$, $F=60$. Sharpe ratios are post-cost (10\,bp per unit of turnover) and annualised over the 11 walk-forward test folds. CVaR$_{95}$ and max drawdown are reported in percent. Each row pools 33 evaluations except 1/$N$, which is invariant under ordering and is reported once. DSR $p$ is the Deflated Sharpe $p$-value of \citet{bailey2014deflatedsharpe} adjusted for $n_{\text{trials}} = 5$ configurations per strategy (the two primary orderings plus the three ablation cells). Source: \texttt{writing/figures/portfolio\_master\_table.csv}, \texttt{writing/figures/dsr.csv}.}
 \label{tab:portfolio-master}
 \end{table}
+
+\begin{figure}[ht]
+\centering
+\includegraphics[width=0.85\textwidth]{figures/portfolio_scatter.pdf}
+\caption{Risk-return profile of the eight model configurations (four strategies $\times$ two orderings) and the 1/$N$ benchmark at the primary cell $W=60$, $F=60$, pooled over the 11-fold, 3-seed evaluation. The horizontal axis reports the absolute mean maximum drawdown (\%); the vertical axis reports the post-cost annualised Sharpe ratio. Marker colour denotes the strategy family (1/$N$, RP, GMV, HRP); marker shape distinguishes the quasi-diagonal ($\circ$) and alphabetical ($\square$) orderings, with 1/$N$ rendered as a diamond ($\diamond$) because it does not consume the covariance forecast. Marker size is proportional to mean per-rebalance turnover.}
+\label{fig:portfolio-scatter}
+\end{figure}
 
 The portfolio results admit four readings. First, the 1/$N$ benchmark sets a hard ceiling: its post-cost Sharpe of 1.043 strictly dominates every model-driven strategy on a risk-adjusted basis, with the closest model cell (RP under quasi-diagonalisation, Sharpe 0.667) trailing by approximately 0.38 Sharpe units. This reproduces the central finding of \citet{demiguel2009naive} on a substantially expanded universe: under noisy estimation, the equal-weight portfolio is hard to beat by sophisticated optimisation.
 

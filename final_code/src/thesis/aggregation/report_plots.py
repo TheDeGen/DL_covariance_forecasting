@@ -910,3 +910,228 @@ def _render_loss_curves_panel(reg: pd.DataFrame, out_path: Path, group_by: str) 
     fig.suptitle(f"Loss curves — median ± IQR by {_pretty_groupby(group_by)}", y=1.02, fontsize=11)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     plt.tight_layout(); plt.savefig(out_path, bbox_inches="tight"); plt.close(fig)
+
+
+# ---------------------------------------------------------------------------
+# Main-text supplementary figures (§4.1.1, §4.2.3, §4.3.1)
+# ---------------------------------------------------------------------------
+
+
+def render_universe_stats_panel(
+    returns: pd.DataFrame,
+    groups: dict[str, str] | None = None,
+    group_colors: dict[str, str] | None = None,
+    *,
+    out_path: Path | str,
+    trading_days: int = 252,
+) -> Path:
+    """Two-panel universe summary: per-ticker annualised vol + avg correlation.
+
+    Block-orders both panels by economic group (FX / EquityIdx / Commodity /
+    Rates) so the heatmap exhibits visible class blocks. White separators
+    delineate the four groups.
+    """
+    if groups is None:
+        from thesis.data.universe import GROUPS as _G
+        groups = _G
+    if group_colors is None:
+        from thesis.data.universe import GROUP_COLORS as _C
+        group_colors = _C
+
+    tickers = [t for t in returns.columns if t in groups]
+    if not tickers:
+        raise RuntimeError("no returns columns intersect the group map")
+    order_by_group = sorted(tickers, key=lambda t: (list(group_colors).index(groups[t]), t))
+    R = returns[order_by_group]
+
+    ann_vol = R.std(ddof=0).to_numpy() * np.sqrt(trading_days) * 100.0  # percent
+    corr = R.corr().to_numpy()
+
+    # group block boundaries (cumulative count per group, in render order)
+    grp_seq = [groups[t] for t in order_by_group]
+    boundaries: list[int] = []
+    for i in range(1, len(grp_seq)):
+        if grp_seq[i] != grp_seq[i - 1]:
+            boundaries.append(i)
+
+    fig, (ax_v, ax_c) = plt.subplots(1, 2, figsize=(12.5, max(5, 0.22 * len(tickers))),
+                                     gridspec_kw={"width_ratios": [1.0, 1.4]})
+
+    colors = [group_colors[groups[t]] for t in order_by_group]
+    y = np.arange(len(order_by_group))
+    ax_v.barh(y, ann_vol, color=colors, edgecolor="black", linewidth=0.4)
+    ax_v.set_yticks(y); ax_v.set_yticklabels(order_by_group, fontsize=7)
+    ax_v.invert_yaxis()
+    ax_v.set_xlabel("Annualised volatility (%)", fontsize=9)
+    ax_v.grid(alpha=0.3, axis="x")
+    # vertical group separators (dashed grey)
+    for b in boundaries:
+        ax_v.axhline(b - 0.5, color="grey", lw=0.6, ls="--", alpha=0.7)
+
+    im = ax_c.imshow(corr, cmap="RdBu_r", vmin=-1.0, vmax=1.0, aspect="equal")
+    ax_c.set_xticks(y); ax_c.set_xticklabels(order_by_group, rotation=90, fontsize=6)
+    ax_c.set_yticks(y); ax_c.set_yticklabels(order_by_group, fontsize=6)
+    for b in boundaries:
+        ax_c.axhline(b - 0.5, color="white", lw=1.4)
+        ax_c.axvline(b - 0.5, color="white", lw=1.4)
+    cbar = fig.colorbar(im, ax=ax_c, shrink=0.75, pad=0.02)
+    cbar.set_label("Pearson correlation", fontsize=8)
+    cbar.ax.tick_params(labelsize=7)
+
+    # group-colour legend (top of fig)
+    from matplotlib.patches import Patch
+    legend_handles = [Patch(facecolor=group_colors[g], edgecolor="black", label=g)
+                      for g in group_colors if g in set(grp_seq)]
+    fig.legend(handles=legend_handles, loc="upper center", ncol=len(legend_handles),
+               fontsize=8, frameon=False, bbox_to_anchor=(0.5, 1.02))
+
+    out = Path(out_path); out.parent.mkdir(parents=True, exist_ok=True)
+    plt.tight_layout(); plt.savefig(out, bbox_inches="tight"); plt.close(fig)
+    return out
+
+
+def render_dcc_comparison_panel(
+    qlike_table: pd.DataFrame,
+    *,
+    out_path: Path | str,
+    fold_labels: dict[int, str] | None = None,
+) -> Path:
+    """Grouped bar chart of mean QLIKE per fold across three models.
+
+    ``qlike_table`` columns: ``fold`` (int), ``model`` (str in {'quasi_diag',
+    'alphabetical', 'dcc_garch'}), ``qlike`` (float, mean per fold/model).
+    Missing fold/model cells render as a hatched empty bar so gaps are
+    obvious rather than silently dropped.
+    """
+    required = {"fold", "model", "qlike"}
+    if not required.issubset(qlike_table.columns):
+        raise KeyError(f"qlike_table missing columns: {required - set(qlike_table.columns)}")
+
+    if fold_labels is None:
+        fold_labels = {5: "2019 (calm)", 6: "2020 (COVID)", 8: "2022 (inflation)"}
+    folds = sorted(fold_labels)
+
+    model_order = ["quasi_diag", "alphabetical", "dcc_garch"]
+    model_display = {"quasi_diag": "CNN-LSTM (quasi-diag)",
+                     "alphabetical": "CNN-LSTM (alphabetical)",
+                     "dcc_garch": "DCC-GARCH(1,1)"}
+    palette = plt.get_cmap("tab10")
+    colors = {"quasi_diag": palette(0), "alphabetical": palette(1), "dcc_garch": palette(3)}
+
+    pivot = qlike_table.pivot_table(index="fold", columns="model", values="qlike",
+                                    aggfunc="mean")
+
+    fig, ax = plt.subplots(figsize=(8.5, 4.5))
+    n_models = len(model_order)
+    bar_w = 0.8 / n_models
+    x = np.arange(len(folds))
+    for j, m in enumerate(model_order):
+        vals = [pivot.loc[f, m] if (f in pivot.index and m in pivot.columns
+                                    and pd.notna(pivot.loc[f, m])) else np.nan
+                for f in folds]
+        offsets = x + (j - (n_models - 1) / 2) * bar_w
+        finite = [v if pd.notna(v) else 0.0 for v in vals]
+        ax.bar(offsets, finite, width=bar_w * 0.92, color=colors[m],
+               edgecolor="black", linewidth=0.4, label=model_display[m],
+               hatch="//" if any(pd.isna(v) for v in vals) else None)
+        for xi, v in zip(offsets, vals):
+            if pd.notna(v):
+                ax.text(xi, v, f"{v:.2f}", ha="center", va="bottom", fontsize=7)
+
+    ax.set_xticks(x); ax.set_xticklabels([fold_labels[f] for f in folds], fontsize=9)
+    ax.set_ylabel("Mean QLIKE (lower is better)", fontsize=9)
+    ax.grid(alpha=0.3, axis="y")
+    ax.legend(fontsize=8, ncol=3, loc="upper center", bbox_to_anchor=(0.5, 1.10),
+              frameon=False)
+
+    out = Path(out_path); out.parent.mkdir(parents=True, exist_ok=True)
+    plt.tight_layout(); plt.savefig(out, bbox_inches="tight"); plt.close(fig)
+    return out
+
+
+def render_portfolio_scatter_panel(
+    master_table: pd.DataFrame,
+    *,
+    out_path: Path | str,
+    cov_window: float = 60.0,
+    horizon_F: float = 60.0,
+) -> Path:
+    """Risk-return scatter for the primary (W, F) cell of the master table.
+
+    x = absolute mean max-drawdown (%); y = mean Sharpe (post-cost). Colour by
+    strategy family, marker shape by ordering. ``1/N`` benchmark rendered as
+    a diamond (no ordering distinction). DCC-GARCH rows (empty Sharpe) are
+    filtered out.
+    """
+    df = master_table.copy()
+    # Filter to the primary cell. Rows lacking cov_window / horizon_F (e.g.
+    # DCC benchmark stubs) are dropped because they have no Sharpe to plot.
+    df = df[(df["cov_window"] == cov_window) & (df["horizon_F"] == horizon_F)]
+    df = df.dropna(subset=["mean_sharpe", "mean_maxDD"])
+    if df.empty:
+        raise RuntimeError(
+            f"no rows after filtering to cov_window={cov_window}, horizon_F={horizon_F}")
+
+    # Deduplicate (some cfg_hashes are duplicates within strategy/ordering).
+    df = (df.groupby(["strategy", "ordering"], as_index=False)
+            .agg(mean_sharpe=("mean_sharpe", "mean"),
+                 mean_maxDD=("mean_maxDD", "mean"),
+                 mean_turnover=("mean_turnover", "mean")))
+
+    palette = plt.get_cmap("tab10")
+    fam_color = {"oneN": palette(2), "rp": palette(0), "gmv": palette(1), "hrp": palette(3)}
+    fam_label = {"oneN": "1/N", "rp": "RP", "gmv": "GMV", "hrp": "HRP"}
+    ord_marker = {"quasi_diag": "o", "alphabetical": "s"}
+
+    fig, ax = plt.subplots(figsize=(7.5, 5.5))
+
+    # Marker sizes proportional to turnover (clipped to a readable range).
+    t = df["mean_turnover"].fillna(df["mean_turnover"].median())
+    size = 80 + 700 * (t - t.min()) / max(t.max() - t.min(), 1e-9)
+
+    for _, row in df.iterrows():
+        strat = row["strategy"]; ordg = row["ordering"]
+        marker = "D" if strat == "oneN" else ord_marker.get(ordg, "o")
+        ax.scatter(abs(row["mean_maxDD"]), row["mean_sharpe"],
+                   s=80 + 700 * (row["mean_turnover"] - t.min())
+                     / max(t.max() - t.min(), 1e-9),
+                   c=[fam_color[strat]], marker=marker,
+                   edgecolor="black", linewidth=0.7, alpha=0.9, zorder=3)
+        label = f"{fam_label[strat]}" + ("" if strat == "oneN"
+                                         else f" ({'qd' if ordg == 'quasi_diag' else 'α'})")
+        ax.annotate(label,
+                    xy=(abs(row["mean_maxDD"]), row["mean_sharpe"]),
+                    xytext=(6, 4), textcoords="offset points", fontsize=7)
+
+    ax.set_xlabel("|Mean max drawdown| (%)", fontsize=9)
+    ax.set_ylabel("Mean Sharpe (post-cost)", fontsize=9)
+    ax.grid(alpha=0.3)
+
+    # Two-part legend: colour by family, marker by ordering.
+    from matplotlib.lines import Line2D
+    fam_handles = [Line2D([0], [0], marker="o", linestyle="",
+                          markerfacecolor=fam_color[k], markeredgecolor="black",
+                          markersize=8, label=fam_label[k])
+                   for k in ["oneN", "rp", "gmv", "hrp"]]
+    ord_handles = [
+        Line2D([0], [0], marker="o", linestyle="", markerfacecolor="lightgrey",
+               markeredgecolor="black", markersize=8, label="quasi-diag"),
+        Line2D([0], [0], marker="s", linestyle="", markerfacecolor="lightgrey",
+               markeredgecolor="black", markersize=8, label="alphabetical"),
+        Line2D([0], [0], marker="D", linestyle="", markerfacecolor="lightgrey",
+               markeredgecolor="black", markersize=8, label="1/N benchmark"),
+    ]
+    leg1 = ax.legend(handles=fam_handles, title="Strategy", loc="lower right",
+                     fontsize=8, title_fontsize=8, frameon=True)
+    ax.add_artist(leg1)
+    ax.legend(handles=ord_handles, title="Ordering", loc="upper left",
+              fontsize=8, title_fontsize=8, frameon=True)
+
+    ax.text(0.99, 0.02,
+            "marker size $\\propto$ mean turnover",
+            transform=ax.transAxes, ha="right", va="bottom",
+            fontsize=7, style="italic", color="grey")
+
+    out = Path(out_path); out.parent.mkdir(parents=True, exist_ok=True)
+    plt.tight_layout(); plt.savefig(out, bbox_inches="tight"); plt.close(fig)
+    return out

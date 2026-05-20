@@ -16,3 +16,7 @@ oneAtATime:
   - {features.cluster_linkage: average}
   - {model.lstm_bidirectional: true}
   - {target.horizon_F: 20}        # appendix-only reporting
+  # --- new architecture cells (architecture_ablation_plan.md) ---
+  - {model.attn_heads: 16}         # Cell A: MHA head doubling
+  - {model.cnn_kernel: [3, 5, 5]}  # Cell B: spatial kernel widening
+  - {model.lstm_hidden: 256}       # Cell C: LSTM hidden widening

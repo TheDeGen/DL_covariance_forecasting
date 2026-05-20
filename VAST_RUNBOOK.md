@@ -296,6 +296,8 @@ vastai show instances | head -5  # should be empty
 4. **VRAM = 48 GB on RTX 6000 Ada means at most 4 workers.**
    At 8 workers each peaks at ~6 GB; with caching allocator fragmentation, total ≈ 48 GB. Result: subsequent workers OOM at startup. Stick to 4 on the 6000 Ada, 2 on a 4090.
 
+   **Exception — cells with `attn_dim ≥ 256`** (BiLSTM ablation, the `lstm_hidden=256` architecture ablation, or any future cell that doubles `lstm_hidden`): per-worker peak rises to ~9–11 GB because the LSTM gate matrices scale quadratically in hidden dim and the attention stage's QKV projections scale linearly with `attn_dim`. Four such workers leave no headroom for cuDNN workspace and reproduce the OOM regime of commit `d681773`. Drop to `--workers 3` on RTX 6000 Ada for these cells. Decision rule: `attn_heads * lstm_hidden * (2 if bidirectional else 1) >= 4096`. Free fallbacks if VRAM still tightens: `THESIS_AMP=bfloat16` (halves activation memory, see gotcha 8 below for the open VechHead dtype fix), or drop `train.batch_size` from 128 → 64.
+
 5. **Disk 30 GB is not enough for full sweep + ablation.**
    feature_cache grows by ~3–5 GB per new cfg_hash hit. With 8 ablation cells × ~3 GB it climbs to ~25 GB. Plus runs/ at ~6 GB. Use `--disk 80` at instance create.
 

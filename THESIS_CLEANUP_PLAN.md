@@ -1,5 +1,7 @@
 # Thesis Cleanup — Agent Task List
 
+> **SUPERSEDED — 2026-05-20.** This document records the pre-cutover `bbg25` (Bloomberg-static-export, `DATA.xlsx`) cleanup plan. The active universe is now `fmp32` (32 instruments via Financial Modeling Prep, January 2008 to December 2025); see `writing/thesis_review_log.md` entry of 2026-05-20 for the cutover. References to `bbg25`, `etf26`, `DATA.xlsx`, and `vendor=excel` below are historical; the live methodology is fully described by `final_code/configs/base.yaml` + `final_code/src/thesis/data/universe.py` + §3.2.2 of `thesis_export_v1.tex`.
+
 Sequential TODOs. Execute in order. One commit per TODO. See `CLAUDE.md` for repository conventions (citation style, language, review-log workflow). See `VAST_RUNBOOK.md` for every step that launches a GPU sweep.
 
 ---

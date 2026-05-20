@@ -26,14 +26,16 @@ The rest of this doc explains what those two lines actually do.
 
 ## The setup
 
-- **What we forecast.** A 26-by-26 covariance matrix — basically a square
-  table that says, for 26 ETFs, how much each one moves and how they move
-  together. We predict that table some days into the future.
-- **The 26 ETFs.** A cross-asset menu: 11 US sector ETFs, 3 broad US indices,
-  2 international, 6 bond/credit, 4 real assets (gold, oil, commodities, REIT).
-  Defined in `src/thesis/data/universe.py`.
-- **The data window.** Daily returns from Jan 2007 through Dec 2025. Fetched
-  from FMP, cached on disk.
+- **What we forecast.** A 32-by-32 covariance matrix — basically a square
+  table that says, for 32 instruments, how much each one moves and how they
+  move together. We predict that table some days into the future.
+- **The 32 instruments.** A cross-asset menu spanning four economic blocks:
+  8 FX vs USD direct pairs, 10 equity index ETFs, 6 commodity ETFs, and
+  8 rates / fixed-income ETFs. Defined in `src/thesis/data/universe.py`
+  (`fmp32` universe).
+- **The data window.** Daily returns from Jan 2008 through Dec 2025. Fetched
+  from FMP, cached on disk. Sample start dictated by EMB ETF inception
+  (Dec 2007) — earliest date with a full 32-instrument cross-section.
 - **The model.** A neural net that takes a short movie of recent covariance
   matrices (a stack of square tables), passes it through a 3D-CNN (looks at
   local patterns in time + across pairs), then an LSTM (remembers sequences),
@@ -59,7 +61,7 @@ fully described by three things:
 
 The pipeline for one run, in order:
 
-1. **Load returns.** Read the cached daily-return table for all 26 ETFs.
+1. **Load returns.** Read the cached daily-return table for all 32 instruments.
 2. **Cut into fold windows.** A "fold" defines three slices of time:
    - **train** — what the model learns from
    - **validation** — held-out data the model peeks at to know when to stop

@@ -279,8 +279,8 @@ def main(
     # ---- Phase 6.3 / 6.4: dendrogram + quasidiag side-by-side heatmap ----
     # Both require: returns frame + a Run config + the chosen fold. Derive
     # the universe / vendor from the registry so the visual reflects the
-    # actual swept data, not the bare `Run()` default (which is the legacy
-    # etf26/fmp pair). When the registry is empty fall back to the default.
+    # actual swept data. When the registry is empty fall back to the
+    # canonical fmp32/fmp default.
     if do_dendrogram or do_quasidiag:
         try:
             from thesis.cli._common import load_returns

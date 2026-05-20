@@ -21,7 +21,9 @@ from thesis.aggregation.registry import append_row
 from thesis.benchmarks.dcc_garch import dcc_garch_forecast
 from thesis.config import DataCfg
 from thesis.data import load_returns
+from thesis.eval.backtest import perf_table, run_backtest
 from thesis.eval.matrix_metrics import frobenius, qlike
+from thesis.eval.run_artifacts import _extract_port_metrics
 from thesis.logging import get_logger
 from thesis.walkforward.folds import Fold, build_folds
 
@@ -56,7 +58,9 @@ def _realised_cov(returns: pd.DataFrame, fold: Fold, horizon_F: int) -> np.ndarr
     return (R.T @ R) / max(1, len(window) - 1)
 
 
-def _dcc_run(fold: Fold, returns: pd.DataFrame, horizon_F: int) -> dict:
+def _dcc_run(fold: Fold, returns: pd.DataFrame, horizon_F: int,
+             cov_window: int = 60, tc_bps: float = 10.0,
+             strategies: tuple[str, ...] = ("gmv", "hrp", "oneN")) -> dict:
     train = returns.loc[fold.train_start:fold.train_end]
     log.info("fold %d: DCC-GARCH on %d training rows -> %d-day forecast",
              fold.fold_id, len(train), horizon_F)
@@ -70,7 +74,7 @@ def _dcc_run(fold: Fold, returns: pd.DataFrame, horizon_F: int) -> dict:
                     "(min=%.3e); flooring is not applied for benchmark fidelity",
                     fold.fold_id, int((eigvals <= 0).sum()), float(eigvals.min()))
 
-    return {
+    row = {
         "run_id":       f"dccgarch_f{fold.fold_id:02d}",
         "model_type":   "dcc_garch",
         "cfg_hash":     f"dccgarch_F{horizon_F}",
@@ -81,6 +85,49 @@ def _dcc_run(fold: Fold, returns: pd.DataFrame, horizon_F: int) -> dict:
         "min_eig":       float(eigvals.min()),
         "n_assets":      int(sigma_pred.shape[0]),
     }
+
+    # Portfolio backtest on the DCC-forecasted covariance. DCC produces ONE
+    # covariance per fold; we broadcast it across every rebalance point in
+    # the test window so the per-fold Sharpe is computed on the same daily-
+    # return budget as the deep-model rows.
+    test = returns.loc[fold.test_start:fold.test_end]
+    n_te = len(test)
+    if n_te < horizon_F:
+        log.warning("fold %d: test window %d < horizon_F %d; skipping backtest",
+                    fold.fold_id, n_te, horizon_F)
+        return row
+
+    # Trailing W-day sample covariance for the sample-baseline path inside
+    # HRP/GMV (S_sample); broadcast like S_pred.
+    pre_test_end = returns.index.get_loc(test.index[0])
+    if pre_test_end < cov_window:
+        log.warning("fold %d: only %d pre-test rows < W=%d", fold.fold_id,
+                    pre_test_end, cov_window)
+    trailing = returns.iloc[max(0, pre_test_end - cov_window):pre_test_end]
+    R = trailing.values.astype(np.float64)
+    R = R - R.mean(axis=0, keepdims=True)
+    sample_cov = (R.T @ R) / max(1, len(trailing) - 1)
+
+    n_samples = n_te - horizon_F + 1
+    N = sigma_pred.shape[0]
+    S_pred_arr = np.broadcast_to(sigma_pred, (n_samples, N, N)).copy()
+    S_sample_arr = np.broadcast_to(sample_cov, (n_samples, N, N)).copy()
+    fwd = np.stack([test.iloc[i:i + horizon_F].values.astype(np.float64)
+                    for i in range(n_samples)], axis=0)
+    sample_dates = pd.DatetimeIndex(test.index[:n_samples])
+
+    bt = run_backtest(
+        S_pred_test=S_pred_arr,
+        S_sample_test=S_sample_arr,
+        test_sample_dates=sample_dates,
+        test_forward_returns=fwd,
+        rebalance_days=horizon_F,
+        strategies=strategies,
+        tc_bps=tc_bps,
+    )
+    pt = perf_table(bt, tc=tc_bps * 1e-4)
+    row.update(_extract_port_metrics(pt))
+    return row
 
 
 @app.command()
@@ -93,8 +140,12 @@ def main(
     raw = yaml.safe_load(cfg_path.read_text()) or {}
     data_raw = raw.get("data", {})
     target_raw = raw.get("target", {})
+    features_raw = raw.get("features", {})
+    eval_raw = raw.get("eval", {})
     cfg_data = DataCfg.model_validate(data_raw)
     horizon_F = int(target_raw.get("horizon_F", 60))
+    cov_window = int(features_raw.get("cov_window", 60))
+    tc_bps = float(eval_raw.get("tc_bps", 10.0))
 
     fold_ids = _parse_int_list(folds_spec)
     folds = {f.fold_id: f for f in build_folds(sample_start=cfg_data.start)}
@@ -111,10 +162,12 @@ def main(
 
     returns = load_returns(cfg_data)
     for fid in fold_ids:
-        row = _dcc_run(folds[fid], returns, horizon_F)
+        row = _dcc_run(folds[fid], returns, horizon_F, cov_window=cov_window,
+                       tc_bps=tc_bps)
         append_row(row)
-        log.info("fold %d done: frob=%.3e qlike=%.3f min_eig=%.3e",
-                 fid, row["test_frob_cov"], row["test_qlike"], row["min_eig"])
+        log.info("fold %d done: frob=%.3e qlike=%.3f min_eig=%.3e gmv_sharpe=%s",
+                 fid, row["test_frob_cov"], row["test_qlike"], row["min_eig"],
+                 f"{row.get('gmv_sharpe', float('nan')):.3f}")
 
 
 if __name__ == "__main__":

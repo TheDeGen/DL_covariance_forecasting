@@ -23,13 +23,12 @@ class _Frozen(BaseModel):
 
 
 class DataCfg(_Frozen):
-    universe: Literal["etf26", "bbg25"] = "etf26"                           # [fixed]
-    vendor:   Literal["fmp", "bloomberg", "excel"] = "fmp"                  # [fixed]
-    start:    date = date(2007, 1, 1)                                       # [fixed]
+    universe: Literal["fmp32"] = "fmp32"                                    # [fixed]
+    vendor:   Literal["fmp"] = "fmp"                                        # [fixed]
+    start:    date = date(2008, 1, 2)                                       # [fixed]
     end:      date = date(2025, 12, 31)                                     # [fixed]
     qc_sigma: float = 4.0                                                   # [fixed]
     cache_version: int = 2                                                  # [fixed] bump => invalidate cache
-    excel_path: Path | None = None                                          # [fixed] used when vendor=excel
 
 
 class FeatureCfg(_Frozen):

@@ -28,9 +28,10 @@ instance, not on a local workstation.
    a one-liner; alternatively delete `final_code/runs/registry.parquet`
    and let the sweep regenerate it.
 
-2. **Launch GPU instance** per `VAST_RUNBOOK.md §1–§4`. Ship repo +
-   feature cache (`§3`); the bbg25 feature cache rebuilds on first call
-   because `cache_version` was bumped to 2 in TODO 1.
+2. **Launch GPU instance** per `VAST_RUNBOOK.md §1–§4`. Ship repo only;
+   the fmp32 feature cache rebuilds on first call (any pre-cutover
+   `final_code/feature_cache/*` directories carry stale cfg-hashes from
+   the legacy `bbg25` universe and should be deleted or ignored).
 
 3. **Primary sweep (66 runs):**
    ```bash

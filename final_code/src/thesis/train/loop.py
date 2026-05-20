@@ -18,9 +18,11 @@ from thesis.train.schedules import make_optimizer, make_scheduler
 
 log = get_logger(__name__)
 
-# CNN input shape is fixed across batches, so cudnn benchmark autotuning is a
-# free win on Ada/Hopper-class GPUs. No effect on CPU or MPS.
-torch.backends.cudnn.benchmark = True
+# CNN input shape is fixed across batches, so cudnn benchmark autotuning helps
+# on Ada/Hopper-class GPUs. Off by default: autotune grabs near-all VRAM as
+# workspace, which OOMs parallel-worker sweeps. Opt-in via THESIS_CUDNN_BENCHMARK=1
+# for single-worker training where autotune is unambiguously a win.
+torch.backends.cudnn.benchmark = os.environ.get("THESIS_CUDNN_BENCHMARK", "0") == "1"
 
 
 def _amp_dtype() -> torch.dtype | None:

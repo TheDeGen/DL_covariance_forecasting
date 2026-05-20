@@ -23,18 +23,21 @@ import typer
 
 from thesis.aggregation.registry import load_registry
 from thesis.aggregation.report import (
+    render_block_decomp_bar as _render_block_decomp_full,
     render_dcc_comparison_panel as _render_dcc_comparison_full,
     render_diag_residuals as _render_diag_residuals_full,
     render_drawdown as _render_drawdown_full,
     render_equity_curves as _render_equity_curves_full,
     render_leading_eig as _render_leading_eig_full,
     render_loss_curves as _render_loss_curves_full,
+    render_per_fold_qlike_strip as _render_per_fold_qlike_full,
     render_portfolio_scatter_panel as _render_portfolio_scatter_full,
     render_qlike_box as _render_qlike_box_full,
     render_residual_hist as _render_residual_hist_full,
     render_rolling_sharpe as _render_rolling_sharpe_full,
     render_ordering_delta as _render_ordering_delta_full,
     render_sharpe_bars as _render_sharpe_bars_full,
+    render_sharpe_forest as _render_sharpe_forest_full,
     render_turnover_box as _render_turnover_box_full,
     render_universe_stats_panel as _render_universe_stats_full,
 )
@@ -187,9 +190,9 @@ def main(
 @app.command("universe-stats")
 def universe_stats_cmd(
     out: Path = typer.Option(Path("writing/figures/universe_stats.pdf"), "--out"),
-    universe_name: str = typer.Option("bbg25", "--universe",
-                                      help="universe key: bbg25 (default) or etf26"),
-    start: str = typer.Option("2007-01-01", "--start"),
+    universe_name: str = typer.Option("fmp32", "--universe",
+                                      help="universe key (fmp32)"),
+    start: str = typer.Option("2008-01-02", "--start"),
     end: str = typer.Option("2025-12-31", "--end"),
 ) -> None:
     """Render the §4.1.1 cross-asset universe summary (per-asset vol + corr block)."""
@@ -272,6 +275,57 @@ def portfolio_scatter_cmd(
     df = pd.read_csv(table)
     out_path = _render_portfolio_scatter_full(
         df, out_path=out, cov_window=cov_window, horizon_F=horizon_f)
+    typer.echo(f"wrote {out_path}")
+
+
+@app.command("per-fold-qlike")
+def per_fold_qlike_cmd(
+    out: Path = typer.Option(Path("writing/figures/per_fold_qlike_strip.pdf"), "--out"),
+    cov_window: float = typer.Option(60.0, "--cov-window"),
+    horizon_f: float = typer.Option(60.0, "--horizon-f"),
+) -> None:
+    """Render the §4.2.3 per-fold QLIKE strip plot."""
+    reg = load_registry()
+    if reg.empty:
+        raise typer.BadParameter("registry empty")
+    out_path = _render_per_fold_qlike_full(
+        reg, out_path=out, cov_window=cov_window, horizon_F=horizon_f)
+    typer.echo(f"wrote {out_path}")
+
+
+@app.command("sharpe-forest")
+def sharpe_forest_cmd(
+    table: Path = typer.Option(
+        Path("writing/figures/portfolio_master_table.csv"), "--table",
+        help="master portfolio table CSV"),
+    out: Path = typer.Option(Path("writing/figures/sharpe_forest.pdf"), "--out"),
+    cov_window: float = typer.Option(60.0, "--cov-window"),
+    horizon_f: float = typer.Option(60.0, "--horizon-f"),
+) -> None:
+    """Render the §4.3.1 Sharpe forest plot (strategy × cov source)."""
+    import pandas as pd
+    if not table.exists():
+        raise typer.BadParameter(f"table not found: {table}")
+    df = pd.read_csv(table)
+    out_path = _render_sharpe_forest_full(
+        df, out_path=out, cov_window=cov_window, horizon_F=horizon_f)
+    typer.echo(f"wrote {out_path}")
+
+
+@app.command("block-decomp")
+def block_decomp_cmd(
+    table: Path = typer.Option(
+        Path("writing/figures/block_metrics_table.csv"), "--table",
+        help="block_metrics_table CSV"),
+    out: Path = typer.Option(Path("writing/figures/block_decomp_bar.pdf"), "--out"),
+    partition: str = typer.Option("econ_logcov", "--partition"),
+) -> None:
+    """Render the §4.2.4 block-aware decomposition bar chart."""
+    import pandas as pd
+    if not table.exists():
+        raise typer.BadParameter(f"table not found: {table}")
+    df = pd.read_csv(table)
+    out_path = _render_block_decomp_full(df, out_path=out, partition=partition)
     typer.echo(f"wrote {out_path}")
 
 

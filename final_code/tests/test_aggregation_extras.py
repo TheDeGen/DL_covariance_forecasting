@@ -108,8 +108,8 @@ def test_block_metrics_table_skips_missing_columns():
 def test_portfolio_master_table_basic():
     reg = _block_registry()
     out = portfolio_master_table(reg)
-    # 4 strategies × 3 cfg_hashes
-    assert len(out) == 4 * 3
+    # 3 strategies × 3 cfg_hashes (RP hidden from master table since 2026-05-20)
+    assert len(out) == 3 * 3
     needed = {"strategy", "cfg_hash", "n_runs",
               "mean_sharpe", "mean_sortino", "mean_cvar95", "mean_maxDD", "mean_turnover"}
     assert needed <= set(out.columns)
@@ -163,15 +163,15 @@ def test_portfolio_master_table_handles_missing_phase5_columns():
 
 @pytest.fixture
 def synthetic_returns_and_fold():
-    """A synthetic 26-asset returns frame + a Fold whose train_end is mid-frame."""
-    from thesis.data.universe import TICKERS_ETF26
+    """A synthetic 32-asset returns frame + a Fold whose train_end is mid-frame."""
+    from thesis.data.universe import TICKERS_FMP32
     from thesis.walkforward.folds import Fold
 
     rng = np.random.default_rng(0)
     dates = pd.bdate_range("2010-01-01", periods=400)
     rets = pd.DataFrame(
-        rng.normal(0, 0.01, size=(len(dates), len(TICKERS_ETF26))),
-        index=dates, columns=list(TICKERS_ETF26),
+        rng.normal(0, 0.01, size=(len(dates), len(TICKERS_FMP32))),
+        index=dates, columns=list(TICKERS_FMP32),
     )
     fold = Fold(
         fold_id=6,

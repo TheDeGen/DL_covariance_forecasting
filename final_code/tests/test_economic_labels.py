@@ -3,21 +3,21 @@ from __future__ import annotations
 
 import pytest
 
-from thesis.data.universe import ETF26_GROUPS, GROUPS, TICKERS_ETF26
+from thesis.data.universe import FMP32_GROUPS, GROUPS, TICKERS_FMP32
 from thesis.eval.block_metrics import economic_block_labels
 
 
 def test_economic_labels_matches_groups_for_full_universe():
-    labels = economic_block_labels(TICKERS_ETF26)
-    assert len(labels) == len(TICKERS_ETF26)
-    assert labels == [GROUPS[t] for t in TICKERS_ETF26]
-    # Every economic block of the etf26 universe should be represented.
-    assert set(labels) == set(ETF26_GROUPS.values())
+    labels = economic_block_labels(TICKERS_FMP32)
+    assert len(labels) == len(TICKERS_FMP32)
+    assert labels == [GROUPS[t] for t in TICKERS_FMP32]
+    # Every economic block of the fmp32 universe should be represented.
+    assert set(labels) == set(FMP32_GROUPS.values())
 
 
 def test_economic_labels_preserves_input_order():
     """Labels follow returns.columns order, not GROUPS dict order."""
-    permuted = list(reversed(TICKERS_ETF26))
+    permuted = list(reversed(TICKERS_FMP32))
     labels = economic_block_labels(permuted)
     assert labels == [GROUPS[t] for t in permuted]
 

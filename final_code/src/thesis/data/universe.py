@@ -1,87 +1,51 @@
-"""Asset universes.
+"""Asset universe.
 
-Two are defined:
+``fmp32`` — 32 instruments pulled from Financial Modeling Prep, January 2008
+to December 2025:
 
-* ``etf26`` — original 26-ETF cross-asset universe (thesis Table 1; legacy).
-* ``bbg25`` — 25 Bloomberg macro instruments bundled in ``final_code/DATA.xlsx``
-  (FX vs USD, equity index futures, commodity futures, rates futures).
+* FX vs USD direct pairs (8): AUD, CAD, CHF, EUR, GBP, JPY, NZD, NOK
+* Equity index ETFs (10): SPY, QQQ, IWM, EFA, EEM, EWJ, EWU, FEZ, EWA, EWZ
+* Commodity ETFs (6): GLD, SLV, USO, DBA, DBB, DBC
+* Rates / fixed-income ETFs (8): SHY, IEF, TLT, TIP, LQD, HYG, EMB, BWX
 
-``UNIVERSES`` is the registry keyed by ``DataCfg.universe``; each entry
-exposes the ordered ticker tuple, the per-ticker group label dict, and a
-group-colour map used by the plotting layer.
+All instruments are publicly listed and reproducible from FMP; HYG/EMB/BWX
+have ETF-inception dates in 2007 which is why the canonical sample window
+starts 2008-01-02 (full cross-section availability).
 """
 from __future__ import annotations
 
 from dataclasses import dataclass
 
+
 # ---------------------------------------------------------------------------
-# etf26 (legacy)
+# fmp32
 # ---------------------------------------------------------------------------
 
-TICKERS_ETF26: tuple[str, ...] = (
-    # US Equity Sectors (11)
-    "XLB", "XLE", "XLF", "XLI", "XLK", "XLP", "XLU", "XLV", "XLY", "VOX", "IYR",
-    # US Equity Indices (3)
-    "SPY", "QQQ", "IWM",
-    # International Equity (2)
-    "EFA", "EEM",
-    # Fixed Income (6)
-    "SHY", "IEF", "TLT", "LQD", "HYG", "AGG",
-    # Real Assets (4)
-    "GLD", "USO", "DBC", "VNQ",
+TICKERS_FMP32: tuple[str, ...] = (
+    # FX vs USD direct pairs (8)
+    "AUDUSD", "CADUSD", "CHFUSD", "EURUSD", "GBPUSD", "JPYUSD", "NZDUSD", "NOKUSD",
+    # Equity index ETFs (10)
+    "SPY", "QQQ", "IWM", "EFA", "EEM", "EWJ", "EWU", "FEZ", "EWA", "EWZ",
+    # Commodity ETFs (6)
+    "GLD", "SLV", "USO", "DBA", "DBB", "DBC",
+    # Rates / fixed-income ETFs (8)
+    "SHY", "IEF", "TLT", "TIP", "LQD", "HYG", "EMB", "BWX",
 )
 
-ETF26_GROUPS: dict[str, str] = {
-    **dict.fromkeys(["XLB","XLE","XLF","XLI","XLK","XLP","XLU","XLV","XLY","VOX","IYR"],
-                    "US Equity Sectors"),
-    **dict.fromkeys(["SPY","QQQ","IWM"], "US Equity Indices"),
-    **dict.fromkeys(["EFA","EEM"], "International Equity"),
-    **dict.fromkeys(["SHY","IEF","TLT","LQD","HYG","AGG"], "Fixed Income"),
-    **dict.fromkeys(["GLD","USO","DBC","VNQ"], "Real Assets"),
+FX_TICKERS: frozenset[str] = frozenset({
+    "AUDUSD", "CADUSD", "CHFUSD", "EURUSD", "GBPUSD", "JPYUSD", "NZDUSD", "NOKUSD",
+})
+
+FMP32_GROUPS: dict[str, str] = {
+    **dict.fromkeys(["AUDUSD","CADUSD","CHFUSD","EURUSD","GBPUSD","JPYUSD","NZDUSD","NOKUSD"], "FX"),
+    **dict.fromkeys(["SPY","QQQ","IWM","EFA","EEM","EWJ","EWU","FEZ","EWA","EWZ"], "Equity"),
+    **dict.fromkeys(["GLD","SLV","USO","DBA","DBB","DBC"], "Commodity"),
+    **dict.fromkeys(["SHY","IEF","TLT","TIP","LQD","HYG","EMB","BWX"], "Rates"),
 }
 
-ETF26_GROUP_COLORS: dict[str, str] = {
-    "US Equity Sectors":     "#1f77b4",
-    "US Equity Indices":     "#2ca02c",
-    "International Equity":  "#9467bd",
-    "Fixed Income":          "#d62728",
-    "Real Assets":           "#ff7f0e",
-}
-
-# Backwards-compatible aliases. Populated after BBG25 is defined below.
-GROUPS: dict[str, str]
-GROUP_COLORS: dict[str, str]
-
-
-# ---------------------------------------------------------------------------
-# bbg25 (active)
-# ---------------------------------------------------------------------------
-
-TICKERS_BBG25: tuple[str, ...] = (
-    # FX vs USD (8)
-    "AUDUSD Curncy", "BRLUSD Curncy", "CADUSD Curncy", "CHFUSD Curncy",
-    "EURUSD Curncy", "GBPUSD Curncy", "HKDUSD Curncy", "JPYUSD Curncy",
-    # Equity index futures (9)
-    "BZ1 Index", "ES1 Index", "HI1 Index", "NK1 Index", "NQ1 Index",
-    "SM1 Index", "VG1 Index", "XP1 Index", "Z 1 Index",
-    # Commodity futures (4)
-    "CL1 Comdty", "CN1 Comdty", "GC1 Comdty", "SI1 Comdty",
-    # Rates futures (4)
-    "G 1 Comdty", "RX1 Comdty", "TY1 Comdty", "XM1 Comdty",
-)
-
-BBG25_GROUPS: dict[str, str] = {
-    **dict.fromkeys(["AUDUSD Curncy","BRLUSD Curncy","CADUSD Curncy","CHFUSD Curncy",
-                     "EURUSD Curncy","GBPUSD Curncy","HKDUSD Curncy","JPYUSD Curncy"], "FX"),
-    **dict.fromkeys(["BZ1 Index","ES1 Index","HI1 Index","NK1 Index","NQ1 Index",
-                     "SM1 Index","VG1 Index","XP1 Index","Z 1 Index"], "EquityIdx"),
-    **dict.fromkeys(["CL1 Comdty","CN1 Comdty","GC1 Comdty","SI1 Comdty"], "Commodity"),
-    **dict.fromkeys(["G 1 Comdty","RX1 Comdty","TY1 Comdty","XM1 Comdty"], "Rates"),
-}
-
-BBG25_GROUP_COLORS: dict[str, str] = {
+FMP32_GROUP_COLORS: dict[str, str] = {
     "FX":        "#1f77b4",
-    "EquityIdx": "#2ca02c",
+    "Equity":    "#2ca02c",
     "Commodity": "#ff7f0e",
     "Rates":     "#d62728",
 }
@@ -99,31 +63,27 @@ class UniverseSpec:
 
 
 UNIVERSES: dict[str, UniverseSpec] = {
-    "etf26": UniverseSpec(TICKERS_ETF26, ETF26_GROUPS, ETF26_GROUP_COLORS),
-    "bbg25": UniverseSpec(TICKERS_BBG25, BBG25_GROUPS, BBG25_GROUP_COLORS),
+    "fmp32": UniverseSpec(TICKERS_FMP32, FMP32_GROUPS, FMP32_GROUP_COLORS),
 }
 
-# Union views — populated for legacy callsites (plotting helpers, label lookups)
-# that historically pulled a single global ``GROUPS``/``GROUP_COLORS`` dict.
-# Tickers across the two universes do not collide (etf26 = US 3-letter, bbg25 =
-# Bloomberg vendor strings with suffixes), so the merged view is unambiguous.
-GROUPS = {**ETF26_GROUPS, **BBG25_GROUPS}
-GROUP_COLORS = {**ETF26_GROUP_COLORS, **BBG25_GROUP_COLORS}
+# Module-level aliases for legacy callsites that read a single global mapping.
+GROUPS: dict[str, str] = dict(FMP32_GROUPS)
+GROUP_COLORS: dict[str, str] = dict(FMP32_GROUP_COLORS)
 
 
-def universe(name: str = "etf26") -> tuple[str, ...]:
+def universe(name: str = "fmp32") -> tuple[str, ...]:
     if name not in UNIVERSES:
         raise ValueError(f"unknown universe: {name}")
     return UNIVERSES[name].tickers
 
 
-def universe_groups(name: str = "etf26") -> dict[str, str]:
+def universe_groups(name: str = "fmp32") -> dict[str, str]:
     if name not in UNIVERSES:
         raise ValueError(f"unknown universe: {name}")
     return UNIVERSES[name].groups
 
 
-def universe_group_colors(name: str = "etf26") -> dict[str, str]:
+def universe_group_colors(name: str = "fmp32") -> dict[str, str]:
     if name not in UNIVERSES:
         raise ValueError(f"unknown universe: {name}")
     return UNIVERSES[name].group_colors

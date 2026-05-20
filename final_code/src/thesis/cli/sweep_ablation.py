@@ -48,7 +48,7 @@ def main(
     dry_run: bool = typer.Option(False, "--dry-run"),
     epochs: int | None = typer.Option(None, "--epochs"),
     universe: str | None = typer.Option(None, "--universe",
-                                         help="override data.universe (etf26|bbg25)."),
+                                         help="override data.universe (fmp32)."),
     workers: int | None = typer.Option(None, "--workers",
                                         help="parallel fold workers. Default min(11, cpu_count()//2)."),
 ) -> None:
@@ -70,11 +70,10 @@ def main(
         tmp_grid.unlink(missing_ok=True)
 
     if universe is not None:
-        vendor = "excel" if universe == "bbg25" else "fmp"
         base_cfgs = [
             Run.model_validate({**c.model_dump(mode="json"),
                                  "data": {**c.data.model_dump(mode="json"),
-                                          "universe": universe, "vendor": vendor}})
+                                          "universe": universe, "vendor": "fmp"}})
             for c in base_cfgs
         ]
     expanded = filter_to(base_cfgs, _parse_range(folds), _parse_range(seeds))

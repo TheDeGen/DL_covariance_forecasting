@@ -14,9 +14,12 @@ build/
 
 # Thesis pipeline
 final_code/runs/
+final_code/runs_pre_fmp32_*/
 final_code/feature_cache/
+final_code/feature_cache_pre_fmp32_*/
 final_code/.cache/
 final_code/.data_cache/
+.data_cache/
 testing/.cache/
 
 # Local-only

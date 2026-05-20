@@ -317,12 +317,18 @@ def render_equity_curves(
     return written
 
 
+_ORDERING_INVARIANT_STRATS = frozenset({"oneN"})
+
+
 def _render_equity_panel(reg: pd.DataFrame, out_path: Path,
                           group_by: str) -> None:
     fig, ax = plt.subplots(figsize=(10, 4.5))
     palette = plt.get_cmap("tab10")
     color_idx = 0
     plotted = False
+    # Track ordering-invariant strategies already plotted so 1/N renders once,
+    # not once per ordering group.
+    seen_invariant: set[str] = set()
     for grp_value, run_ids in _group_runs(reg, group_by).items():
         per_strategy: dict[str, list[np.ndarray]] = {}
         for run_id in run_ids:
@@ -330,13 +336,22 @@ def _render_equity_panel(reg: pd.DataFrame, out_path: Path,
             if df is None:
                 continue
             for col in df.columns:
+                # RP is hidden from visualisation; it remains in the parquet.
+                if col == "rp":
+                    continue
                 per_strategy.setdefault(col, []).append(df[col].to_numpy())
         for strat, series_list in per_strategy.items():
             if not series_list:
                 continue
+            if strat in _ORDERING_INVARIANT_STRATS:
+                if strat in seen_invariant:
+                    continue
+                seen_invariant.add(strat)
+                label = "1/N" if strat == "oneN" else strat
+            else:
+                label = f"{grp_value}|{strat}"
             stacked_eq = [np.cumprod(1 + s) for s in series_list]
             med, q25, q75 = _median_iqr_band(stacked_eq)
-            label = f"{grp_value}|{strat}"
             ax.plot(med, label=label, color=palette(color_idx % 10), lw=1.2)
             ax.fill_between(range(len(med)), q25, q75,
                              color=palette(color_idx % 10), alpha=0.12)
@@ -347,6 +362,7 @@ def _render_equity_panel(reg: pd.DataFrame, out_path: Path,
         raise RuntimeError("no daily_returns parquets found in runs/")
     ax.grid(alpha=0.3)
     ax.set_title(f"Equity curves — median ± IQR by {_pretty_groupby(group_by)}")
+    ax.set_xlabel("Trading days from test-window start")
     ax.set_ylabel("Cumulative return")
     ax.legend(ncol=2, fontsize=7)
     out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -400,6 +416,8 @@ def _render_drawdown_panel(reg: pd.DataFrame, out_path: Path, group_by: str) -> 
     if not plotted:
         plt.close(fig); raise RuntimeError("no daily_returns parquets found")
     ax.set_title(f"Drawdown (%) — median ± IQR by {_pretty_groupby(group_by)}")
+    ax.set_xlabel("Trading days from test-window start")
+    ax.set_ylabel("Drawdown from running peak (%)")
     ax.legend(ncol=2, fontsize=7); ax.grid(alpha=0.3)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     plt.tight_layout(); plt.savefig(out_path); plt.close(fig)
@@ -430,6 +448,7 @@ def _render_rolling_sharpe_panel(reg: pd.DataFrame, out_path: Path,
     fig, ax = plt.subplots(figsize=(10, 4))
     palette = plt.get_cmap("tab10")
     color_idx = 0; plotted = False
+    seen_invariant: set[str] = set()
     for grp_value, run_ids in _group_runs(reg, group_by).items():
         per_strategy: dict[str, list[np.ndarray]] = {}
         for run_id in run_ids:
@@ -437,22 +456,35 @@ def _render_rolling_sharpe_panel(reg: pd.DataFrame, out_path: Path,
             if df is None:
                 continue
             for col in df.columns:
+                if col == "rp":
+                    continue
                 s = df[col].rolling(window).mean() / df[col].rolling(window).std() * np.sqrt(TRADING_DAYS_PER_YEAR)
                 per_strategy.setdefault(col, []).append(s.values)
         for strat, series_list in per_strategy.items():
-            arrs = [a[~np.isnan(a)] for a in series_list]
-            arrs = [a for a in arrs if len(a) > 10]
+            # Keep leading-NaN rows in place so all series are aligned on the
+            # same x-axis; _nanpad_median_iqr handles ragged tails as well.
+            arrs = [a for a in series_list if np.isfinite(a).sum() > 10]
             if not arrs:
                 continue
-            med, q25, q75 = _median_iqr_band(arrs)
-            ax.plot(med, label=f"{grp_value}|{strat}", color=palette(color_idx % 10), lw=1.0)
-            ax.fill_between(range(len(med)), q25, q75,
+            if strat in _ORDERING_INVARIANT_STRATS:
+                if strat in seen_invariant:
+                    continue
+                seen_invariant.add(strat)
+                label = "1/N" if strat == "oneN" else strat
+            else:
+                label = f"{grp_value}|{strat}"
+            med, q25, q75 = _nanpad_median_iqr(arrs)
+            x = np.arange(len(med))
+            ax.plot(x, med, label=label, color=palette(color_idx % 10), lw=1.0)
+            ax.fill_between(x, q25, q75,
                              color=palette(color_idx % 10), alpha=0.12)
             color_idx += 1; plotted = True
     if not plotted:
         plt.close(fig); raise RuntimeError("no daily_returns data")
     ax.axhline(0, c="k", lw=0.4)
     ax.set_title(f"Rolling {window}-day Sharpe — median ± IQR by {_pretty_groupby(group_by)}")
+    ax.set_xlabel("Trading days from test-window start")
+    ax.set_ylabel(f"Rolling Sharpe ({window}-day window, annualised)")
     ax.legend(ncol=2, fontsize=7); ax.grid(alpha=0.3)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     plt.tight_layout(); plt.savefig(out_path); plt.close(fig)
@@ -493,6 +525,7 @@ def _render_turnover_panel(reg: pd.DataFrame, out_path: Path, group_by: str) -> 
     fig, ax = plt.subplots(figsize=(11, 4))
     keys = list(series.keys())
     ax.boxplot([series[k] for k in keys], tick_labels=keys, showmeans=True)
+    ax.set_xlabel(f"{_pretty_groupby(group_by)} | strategy")
     ax.set_ylabel(r"$\ell_1$ turnover per rebalance"); ax.set_title(f"Turnover distribution by {_pretty_groupby(group_by)} | strategy")
     ax.grid(alpha=0.3, axis="y"); plt.xticks(rotation=30, ha="right")
     out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -548,6 +581,8 @@ def _render_leading_eig_panel(reg: pd.DataFrame, out_path: Path, group_by: str) 
         plt.close(fig); raise RuntimeError("no samples parquets found in runs/")
     ax.legend(ncol=2, fontsize=8); ax.grid(alpha=0.3)
     ax.set_title(f"Leading eigenvalue — median ± IQR by {_pretty_groupby(group_by)}")
+    ax.set_xlabel("Test-window sample index")
+    ax.set_ylabel(r"$\lambda_1$ of forecast / realised covariance")
     out_path.parent.mkdir(parents=True, exist_ok=True)
     plt.tight_layout(); plt.savefig(out_path); plt.close(fig)
 
@@ -588,6 +623,7 @@ def _render_residual_hist_panel(reg: pd.DataFrame, out_path: Path, group_by: str
     for k, vals in series.items():
         ax.hist(vals, bins=60, alpha=0.5, density=True, label=k)
     ax.set_xlabel("per-sample Frobenius (cov-space)")
+    ax.set_ylabel("Empirical density")
     ax.set_title(f"Forecast-error distribution by {_pretty_groupby(group_by)}")
     ax.legend(); ax.grid(alpha=0.3)
     out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -645,6 +681,7 @@ def _render_diag_residuals_panel(reg: pd.DataFrame, out_path: Path, group_by: st
         ax.bar(x + i * width - 0.4 + width / 2, bar_data[k].reindex(tickers)["diag_rmse"].values,
                 width=width, label=k, color=palette(i % 10), alpha=0.85)
     ax.set_xticks(x); ax.set_xticklabels(tickers, rotation=90, fontsize=8)
+    ax.set_xlabel("Asset (instrument)")
     ax.set_ylabel("Diagonal RMSE (log-cov)"); ax.set_title(f"Per-asset diagonal forecast error by {_pretty_groupby(group_by)}")
     ax.legend(); ax.grid(alpha=0.3, axis="y")
     out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -686,6 +723,7 @@ def _render_qlike_box_panel(reg: pd.DataFrame, out_path: Path, group_by: str) ->
     fig, ax = plt.subplots(figsize=(7, 4))
     ax.boxplot(list(series_per_group.values()), tick_labels=list(series_per_group.keys()),
                 showmeans=True)
+    ax.set_xlabel(_pretty_groupby(group_by))
     ax.set_ylabel("Per-sample QLIKE"); ax.set_title(f"QLIKE distribution by {_pretty_groupby(group_by)}")
     ax.grid(alpha=0.3, axis="y")
     out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -714,7 +752,10 @@ def render_sharpe_bars(
 def _render_sharpe_bars_panel(reg: pd.DataFrame, out_path: Path, group_by: str) -> None:
     if "gmv_sharpe" not in reg.columns:
         raise KeyError("registry missing portfolio sharpe columns")
-    sharpe_cols = [c for c in reg.columns if c.endswith("_sharpe")]
+    # RP is hidden from visualisation; filter the strategy list, not the
+    # registry, so other panels reading from the same reg still see it.
+    sharpe_cols = [c for c in reg.columns if c.endswith("_sharpe")
+                   and not c.startswith("rp_")]
     strats = [c.replace("_sharpe", "") for c in sharpe_cols]
     groups = _group_runs(reg, group_by)
     fig, ax = plt.subplots(figsize=(9, 4))
@@ -729,6 +770,7 @@ def _render_sharpe_bars_panel(reg: pd.DataFrame, out_path: Path, group_by: str) 
                 yerr=stds, capsize=3,
                 label=str(grp_value), color=palette(i % 10), alpha=0.85)
     ax.set_xticks(x); ax.set_xticklabels(strats, rotation=20)
+    ax.set_xlabel("Portfolio strategy")
     ax.set_ylabel("Sharpe (mean ± std over runs)")
     ax.set_title(f"Sharpe by strategy — grouped by {_pretty_groupby(group_by)}")
     ax.legend(); ax.grid(alpha=0.3, axis="y")
@@ -739,7 +781,7 @@ def render_ordering_delta(
     reg: pd.DataFrame,
     out_path: Path | str,
     *,
-    metrics: tuple[str, ...] = ("test_qlike", "gmv_sharpe", "hrp_sharpe", "rp_sharpe"),
+    metrics: tuple[str, ...] = ("test_qlike", "gmv_sharpe", "hrp_sharpe"),
     group_col: str = "cfg.features.ordering",
     a: str = "alphabetical",
     b: str = "quasi_diag",
@@ -1064,8 +1106,16 @@ def render_portfolio_scatter_panel(
     filtered out.
     """
     df = master_table.copy()
-    # Filter to the primary cell. Rows lacking cov_window / horizon_F (e.g.
-    # DCC benchmark stubs) are dropped because they have no Sharpe to plot.
+    # RP is hidden from visualisation per the 2026-05-20 spec; it remains in
+    # the registry and master CSV but is filtered out of the figure.
+    df = df[df["strategy"] != "rp"]
+    # Treat DCC-GARCH benchmark rows as an additional "ordering" so they share
+    # the strategy palette with the deep model but get their own marker shape.
+    dcc_mask = df["cfg_hash"].str.startswith("dccgarch", na=False)
+    df.loc[dcc_mask, "ordering"] = "dcc"
+    df.loc[dcc_mask, "cov_window"] = cov_window
+    df.loc[dcc_mask, "horizon_F"] = horizon_F
+    # Filter to the primary cell.
     df = df[(df["cov_window"] == cov_window) & (df["horizon_F"] == horizon_F)]
     df = df.dropna(subset=["mean_sharpe", "mean_maxDD"])
     if df.empty:
@@ -1079,9 +1129,9 @@ def render_portfolio_scatter_panel(
                  mean_turnover=("mean_turnover", "mean")))
 
     palette = plt.get_cmap("tab10")
-    fam_color = {"oneN": palette(2), "rp": palette(0), "gmv": palette(1), "hrp": palette(3)}
-    fam_label = {"oneN": "1/N", "rp": "RP", "gmv": "GMV", "hrp": "HRP"}
-    ord_marker = {"quasi_diag": "o", "alphabetical": "s"}
+    fam_color = {"oneN": palette(2), "gmv": palette(1), "hrp": palette(3)}
+    fam_label = {"oneN": "1/N", "gmv": "GMV", "hrp": "HRP"}
+    ord_marker = {"quasi_diag": "o", "alphabetical": "s", "dcc": "X"}
 
     fig, ax = plt.subplots(figsize=(7.5, 5.5))
 
@@ -1091,14 +1141,18 @@ def render_portfolio_scatter_panel(
 
     for _, row in df.iterrows():
         strat = row["strategy"]; ordg = row["ordering"]
-        marker = "D" if strat == "oneN" else ord_marker.get(ordg, "o")
+        if strat == "oneN" and ordg != "dcc":
+            marker = "D"
+        else:
+            marker = ord_marker.get(ordg, "o")
         ax.scatter(abs(row["mean_maxDD"]), row["mean_sharpe"],
                    s=80 + 700 * (row["mean_turnover"] - t.min())
                      / max(t.max() - t.min(), 1e-9),
                    c=[fam_color[strat]], marker=marker,
                    edgecolor="black", linewidth=0.7, alpha=0.9, zorder=3)
-        label = f"{fam_label[strat]}" + ("" if strat == "oneN"
-                                         else f" ({'qd' if ordg == 'quasi_diag' else 'α'})")
+        suffix = {"quasi_diag": "qd", "alphabetical": "α", "dcc": "DCC"}.get(ordg, "")
+        label = f"{fam_label[strat]}" + ("" if strat == "oneN" and ordg != "dcc"
+                                          else f" ({suffix})")
         ax.annotate(label,
                     xy=(abs(row["mean_maxDD"]), row["mean_sharpe"]),
                     xytext=(6, 4), textcoords="offset points", fontsize=7)
@@ -1112,12 +1166,14 @@ def render_portfolio_scatter_panel(
     fam_handles = [Line2D([0], [0], marker="o", linestyle="",
                           markerfacecolor=fam_color[k], markeredgecolor="black",
                           markersize=8, label=fam_label[k])
-                   for k in ["oneN", "rp", "gmv", "hrp"]]
+                   for k in ["oneN", "gmv", "hrp"]]
     ord_handles = [
         Line2D([0], [0], marker="o", linestyle="", markerfacecolor="lightgrey",
                markeredgecolor="black", markersize=8, label="quasi-diag"),
         Line2D([0], [0], marker="s", linestyle="", markerfacecolor="lightgrey",
                markeredgecolor="black", markersize=8, label="alphabetical"),
+        Line2D([0], [0], marker="X", linestyle="", markerfacecolor="lightgrey",
+               markeredgecolor="black", markersize=8, label="DCC-GARCH(1,1)"),
         Line2D([0], [0], marker="D", linestyle="", markerfacecolor="lightgrey",
                markeredgecolor="black", markersize=8, label="1/N benchmark"),
     ]
@@ -1135,3 +1191,192 @@ def render_portfolio_scatter_panel(
     out = Path(out_path); out.parent.mkdir(parents=True, exist_ok=True)
     plt.tight_layout(); plt.savefig(out, bbox_inches="tight"); plt.close(fig)
     return out
+
+
+# ---------------------------------------------------------------------------
+# Additional main-text figures (per-fold QLIKE strip, Sharpe forest,
+# block-aware error decomposition)
+# ---------------------------------------------------------------------------
+
+
+def render_per_fold_qlike_strip(
+    registry: pd.DataFrame,
+    *,
+    out_path: Path | str,
+    cov_window: float = 60.0,
+    horizon_F: float = 60.0,
+) -> Path:
+    """Per-fold QLIKE strip across 11 folds: qd / alpha / DCC."""
+    reg = registry.copy()
+    deep = reg[(reg.get("cfg.features.cov_window") == cov_window)
+               & (reg.get("cfg.target.horizon_F") == horizon_F)]
+    deep = deep.dropna(subset=["test_qlike", "fold"])
+    dcc = reg[reg["cfg_hash"].astype(str).str.startswith("dccgarch", na=False)]
+    dcc = dcc.dropna(subset=["test_qlike", "fold"])
+
+    folds = sorted(set(int(f) for f in pd.concat([deep["fold"], dcc["fold"]]).unique()))
+    if not folds:
+        raise RuntimeError("no folds with QLIKE found in registry")
+
+    palette = plt.get_cmap("tab10")
+    colors = {"quasi_diag": palette(0), "alphabetical": palette(1), "dcc": palette(3)}
+
+    fig, ax = plt.subplots(figsize=(11, 5))
+    rng = np.random.default_rng(0)
+    offsets = {"quasi_diag": -0.22, "alphabetical": 0.0, "dcc": 0.22}
+    width = 0.18
+    for i, fold in enumerate(folds):
+        for ordg in ("quasi_diag", "alphabetical"):
+            sub = deep[(deep["fold"] == fold)
+                       & (deep["cfg.features.ordering"] == ordg)]
+            if sub.empty:
+                continue
+            jitter = rng.uniform(-width / 2, width / 2, size=len(sub))
+            x = np.full(len(sub), i + offsets[ordg]) + jitter
+            ax.scatter(x, sub["test_qlike"].to_numpy(),
+                       s=22, color=colors[ordg], alpha=0.65, edgecolor="none",
+                       label=ordg.replace("_", "-") if i == 0 else None)
+        sub_dcc = dcc[dcc["fold"] == fold]
+        if not sub_dcc.empty:
+            ax.scatter(np.full(len(sub_dcc), i + offsets["dcc"]),
+                       sub_dcc["test_qlike"].to_numpy(),
+                       s=80, color=colors["dcc"], marker="X",
+                       edgecolor="black", linewidth=0.6,
+                       label="DCC-GARCH(1,1)" if i == 0 else None)
+    ax.set_xticks(range(len(folds)))
+    ax.set_xticklabels([str(f) for f in folds])
+    ax.set_xlabel("Walk-forward fold")
+    ax.set_ylabel("Per-run QLIKE (lower is better)")
+    ax.set_title("Per-fold QLIKE across orderings and DCC-GARCH baseline")
+    ax.grid(alpha=0.3, axis="y")
+    ax.legend(fontsize=8, loc="upper left", ncol=3, frameon=False)
+
+    out = Path(out_path); out.parent.mkdir(parents=True, exist_ok=True)
+    plt.tight_layout(); plt.savefig(out, bbox_inches="tight"); plt.close(fig)
+    return out
+
+
+def render_sharpe_forest(
+    master_table: pd.DataFrame,
+    *,
+    out_path: Path | str,
+    cov_window: float = 60.0,
+    horizon_F: float = 60.0,
+    strategies: tuple[str, ...] = ("oneN", "gmv", "hrp"),
+) -> Path:
+    """Forest plot of mean post-cost Sharpe with seed-fold CI."""
+    df = master_table.copy()
+    df = df[df["strategy"] != "rp"]
+    dcc_mask = df["cfg_hash"].astype(str).str.startswith("dccgarch", na=False)
+    df.loc[dcc_mask, "ordering"] = "dcc"
+    df.loc[dcc_mask, "cov_window"] = cov_window
+    df.loc[dcc_mask, "horizon_F"] = horizon_F
+    df = df[(df["cov_window"] == cov_window) & (df["horizon_F"] == horizon_F)]
+    df = df.dropna(subset=["mean_sharpe"])
+    if df.empty:
+        raise RuntimeError("no rows for sharpe forest after filtering")
+
+    df = df.copy()
+    df["se"] = 1.96 / np.sqrt(df["n_runs"].clip(lower=1))
+
+    pretty_strat = {"oneN": "1/N", "gmv": "GMV", "hrp": "HRP"}
+    pretty_ord = {"quasi_diag": "qd", "alphabetical": "α", "dcc": "DCC"}
+    fam_color = {"oneN": plt.get_cmap("tab10")(2),
+                 "gmv":  plt.get_cmap("tab10")(1),
+                 "hrp":  plt.get_cmap("tab10")(3)}
+
+    rows: list[tuple[str, str, str]] = []
+    for s in strategies:
+        for o in ("quasi_diag", "alphabetical", "dcc"):
+            if s == "oneN" and o != "quasi_diag":
+                continue
+            sub = df[(df["strategy"] == s) & (df["ordering"] == o)]
+            if sub.empty:
+                continue
+            label = pretty_strat[s] if s == "oneN" else f"{pretty_strat[s]} — {pretty_ord[o]}"
+            rows.append((s, o, label))
+
+    fig, ax = plt.subplots(figsize=(8, max(3.5, 0.55 * len(rows))))
+    for i, (s, o, _label) in enumerate(rows):
+        sub = df[(df["strategy"] == s) & (df["ordering"] == o)].iloc[0]
+        mu = float(sub["mean_sharpe"]); se = float(sub["se"])
+        ax.errorbar(mu, i, xerr=se, fmt="o", color=fam_color[s], ecolor="grey",
+                     elinewidth=1.0, capsize=3, markersize=8,
+                     markeredgecolor="black", zorder=3)
+        ax.text(mu, i + 0.18, f"{mu:.3f}", ha="center", va="bottom", fontsize=7)
+    one_n = df[(df["strategy"] == "oneN")]["mean_sharpe"].mean()
+    if np.isfinite(one_n):
+        ax.axvline(one_n, color="black", lw=0.7, linestyle="--", alpha=0.6,
+                   label=f"1/N Sharpe = {one_n:.3f}")
+    ax.set_yticks(range(len(rows)))
+    ax.set_yticklabels([r[2] for r in rows])
+    ax.invert_yaxis()
+    ax.set_xlabel("Mean Sharpe (post-cost) ± 1.96/√n")
+    ax.set_title("Risk-adjusted return by strategy and covariance source")
+    ax.grid(alpha=0.3, axis="x")
+    ax.legend(fontsize=8, loc="lower right", frameon=False)
+
+    out = Path(out_path); out.parent.mkdir(parents=True, exist_ok=True)
+    plt.tight_layout(); plt.savefig(out, bbox_inches="tight"); plt.close(fig)
+    return out
+
+
+def render_block_decomp_bar(
+    block_metrics: pd.DataFrame,
+    *,
+    out_path: Path | str,
+    partition: str = "econ_logcov",
+    components: tuple[str, ...] = ("diag_mse", "within_mse", "between_mse"),
+    qd_cfg: str = "6add7941af22",
+    alpha_cfg: str = "f2f11d306466",
+) -> Path:
+    """Grouped bar chart of block-aware error decomposition."""
+    df = block_metrics.copy()
+    df = df[df["suffix"] == partition]
+    df = df[df["cfg_hash"].isin([qd_cfg, alpha_cfg])]
+    df = df[df["metric"].isin(components)]
+    if df.empty:
+        raise RuntimeError(
+            f"no rows after filtering partition={partition}, "
+            f"cfg in ({qd_cfg}, {alpha_cfg}), components={components}")
+
+    pretty_comp = {"diag_mse": "Diagonal",
+                   "within_mse": "Within-block",
+                   "between_mse": "Between-block"}
+    palette = plt.get_cmap("tab10")
+    colors = {alpha_cfg: palette(1), qd_cfg: palette(0)}
+    cfg_label = {alpha_cfg: "Alphabetical", qd_cfg: "Quasi-diagonal"}
+
+    n_comp = len(components)
+    x = np.arange(n_comp)
+    width = 0.36
+    fig, ax = plt.subplots(figsize=(7.5, 4.5))
+    for i, cfg in enumerate([alpha_cfg, qd_cfg]):
+        means: list[float] = []
+        stds: list[float] = []
+        for comp in components:
+            row = df[(df["cfg_hash"] == cfg) & (df["metric"] == comp)]
+            if row.empty:
+                means.append(float("nan")); stds.append(float("nan"))
+            else:
+                means.append(float(row["mean"].iloc[0]))
+                stds.append(float(row["std"].iloc[0]))
+        offset = (i - 0.5) * width
+        ax.bar(x + offset, means, width=width * 0.92,
+               yerr=stds, capsize=3,
+               color=colors[cfg], edgecolor="black", linewidth=0.4,
+               label=cfg_label[cfg])
+        for xi, mu in zip(x + offset, means):
+            if np.isfinite(mu):
+                ax.text(xi, mu, f"{mu:.4f}", ha="center", va="bottom", fontsize=7)
+    ax.set_xticks(x); ax.set_xticklabels([pretty_comp.get(c, c) for c in components])
+    ax.set_xlabel(f"Block decomposition component ({partition})")
+    ax.set_ylabel("Mean MSE ± std across replications")
+    ax.set_title("Block-aware decomposition of log-cov forecast error")
+    ax.grid(alpha=0.3, axis="y")
+    ax.legend(fontsize=9, loc="upper right", frameon=True)
+
+    out = Path(out_path); out.parent.mkdir(parents=True, exist_ok=True)
+    plt.tight_layout(); plt.savefig(out, bbox_inches="tight"); plt.close(fig)
+    return out
+

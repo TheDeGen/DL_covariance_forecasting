@@ -21,9 +21,9 @@ from thesis.walkforward.folds import Fold
 from thesis.walkforward.harness import FeatureBundle
 
 
-# 6 real ETF tickers across 3 economic groups so block_metrics has both within-
-# block and between-block pairs (per `data/universe.GROUPS`).
-_TICKERS = ("XLK", "XLF", "SPY", "QQQ", "IEF", "TLT")  # Sectors x2, Indices x2, FI x2
+# 6 fmp32 tickers spanning 3 economic groups so block_metrics has both
+# within-block and between-block pairs (per `data/universe.GROUPS`).
+_TICKERS = ("SPY", "QQQ", "GLD", "USO", "IEF", "TLT")  # Equity x2, Commodity x2, Rates x2
 
 
 class _ScriptedModel(nn.Module):

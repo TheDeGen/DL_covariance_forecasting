@@ -4,8 +4,10 @@
 
 base:
   data:
-    universe: bbg25
-    vendor:   excel
+    universe: fmp32
+    vendor:   fmp
+    start:    2008-01-02
+    end:      2025-12-31
   # remaining `base` fields supplied via `thesis-sweep-ablation --base-run <run_id>`
 
 oneAtATime:

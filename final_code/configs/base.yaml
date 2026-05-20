@@ -2,12 +2,12 @@
 # Every field has a default in `thesis.config.Run`; YAML only needs to carry overrides.
 
 data:
-  universe: etf26
+  universe: fmp32
   vendor:   fmp
-  start:    2007-01-01
+  start:    2008-01-02
   end:      2025-12-31
   qc_sigma: 4.0
-  cache_version: 1
+  cache_version: 2
 
 features:
   cov_window: 60

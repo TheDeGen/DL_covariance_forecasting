@@ -727,7 +727,7 @@ def block_metrics_table(
 # ---------------------------------------------------------------------------
 
 
-_MASTER_STRATS: tuple[str, ...] = ("gmv", "hrp", "rp", "oneN")
+_MASTER_STRATS: tuple[str, ...] = ("gmv", "hrp", "oneN")
 
 def portfolio_master_table(
     registry: pd.DataFrame | None = None,

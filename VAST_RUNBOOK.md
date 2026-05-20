@@ -1,8 +1,16 @@
 # Vast.ai Runbook — Thesis Pipeline (CNN-LSTM-Attention covariance forecast)
 
-End-to-end flow for running the `thesis-sweep` grid (Sec 3.5.5: 12 cells × 11 folds × 3 seeds = 396 runs) on a rented GPU. Single-fold `thesis-run` works the same way; just swap the command in step 5.
+End-to-end flow for running the `thesis-sweep` grid (Sec 3.5.5: 2 cells × 11 folds × 3 seeds = 66 primary runs, plus 165 ablation, plus 11-fold DCC-GARCH benchmark) on a rented GPU.
 
-CLI is already authed and the local SSH key is already registered with vast.ai — skip step 0 unless you are on a fresh laptop.
+Last measured: 2026-05-20, RTX 6000 Ada, 24 vCPU @ 4.0 GHz, 258 GB RAM, $0.60/hr.
+
+**Headline numbers from that run:**
+- 66 primary runs: ~1h45min wall, 0 failed
+- 11 DCC folds: ~10 min wall (CPU only)
+- ~113 ablation runs (of 165): ~2h before disk full
+- Total bill: ~$3 for what completed
+
+CLI is already authed and the local SSH key is registered with vast.ai — skip step 0 unless you are on a fresh laptop.
 
 ## 0. One-time local setup (skip if already done)
 
@@ -23,67 +31,48 @@ ssh-add -l
 
 ## 1. Pick offer
 
-**This pipeline is CPU-bound, not GPU-bound.** Measured on a sweep: ~30s training + ~9 min CPU diagnose phase per run (matplotlib renders + numpy backtest + matrix metrics). GPU sits at 0–35% utilisation. A more powerful GPU buys you nothing here — pick the cheapest GPU with adequate CPU instead.
+**The bottleneck profile shifted between runs.** Earlier measurement (2026-05-04) put the diagnose phase at ~9 min CPU per run; latest measurement (2026-05-20) shows ~2.3 min total per run on the same GPU class with a fresher feature cache. Either way, two resources dominate:
 
-What actually matters for wall time:
+| Resource | Why | Floor |
+|---|---|---|
+| **GPU VRAM** | Each fold-parallel worker holds a CUDA context + cudnn workspace + activations. ~6 GB peak with default cudnn settings. | ≥24 GB for 4-way, ≥48 GB for 8-way |
+| **cpu_ghz × cores** | Diagnose phase (matplotlib + numpy backtest) is single-thread per worker. | ≥3.8 GHz × 16+ cores |
+| **RAM** | Workers spike during diagnose (~6–8 GB each). | ≥128 GB at 16-way |
+| **Disk** | feature_cache balloons to 20+ GB after a few primary/ablation cfg_hashes; runs/ adds 5–10 GB. | **`--disk 80` minimum** |
 
-| Resource          | Why                                                                     |
-|-------------------|-------------------------------------------------------------------------|
-| **`cpu_ghz`**     | Diagnose phase is largely single-threaded matplotlib — clock dominates. |
-| **`cpus` (cores)**| For parallel sweep workers (see §5 below); 16+ recommended.             |
-| **RAM ≥ 64 GB**   | Multi-worker numpy cov-matrix ops + matplotlib peak memory.             |
-| **GPU**           | Any modern card. Tiny model (~587K params, 26×26 cov, batch 32).        |
-
-Defaults that have been verified to work: **RTX 6000 Ada** (~$0.45/hr) is fine; **RTX 4090** (~$0.30/hr) is the cheaper drop-in with no measured speed loss for this pipeline. Skip A100/H100 — they cost 5–8× more and finish at the same wall time because the CPU dominates.
-
-### Standard tier (cheapest, ~8h for 396 runs, ~$4–5)
+**Verified-good config (recommended):**
 
 ```bash
 vastai search offers \
-  'gpu_name in [RTX_4090,RTX_6000Ada] reliability>0.98 rentable=true num_gpus=1 \
-   direct_port_count>=1 cpu_ghz>=3.5 cpu_cores>=16 cpu_ram>=64' \
+  'gpu_name in [RTX_6000Ada,RTX_4090] reliability>0.98 rentable=true num_gpus=1 \
+   direct_port_count>=1 cpu_ghz>=3.8 cpu_cores>=24 cpu_ram>=128' \
   -o 'dph+' | head -10
 ```
 
-Run 4–8 parallel workers (§5). Drop to `cpu_cores>=12` if 16-core offers are unavailable.
+- **RTX 6000 Ada (48 GB VRAM)** is the sweet spot: enables 4-way parallel sweep without VRAM contention. ~$0.45–0.60/hr.
+- RTX 4090 (24 GB) works but caps parallelism at 2-way before OOM. ~$0.30/hr — only worth it if the sweep is small.
+- **Skip H100 / A100** unless you have also wired up AMP + torch.compile + dataloader workers. With current code the GPU is mostly idle anyway; you pay 5–8× for nothing.
 
-### Fast tier (more $, ~2–4h for 396 runs)
-
-For 16–32 parallel workers, you need a beefier CPU box. AMD EPYC / Threadripper are common on Vast.ai for this profile.
-
-```bash
-# 32-core EPYC class, 128+ GB RAM, NVMe, modest GPU:
-vastai search offers \
-  'gpu_name in [RTX_4090,RTX_3090] reliability>0.98 rentable=true num_gpus=1 \
-   direct_port_count>=1 cpu_ghz>=3.5 cpu_cores>=32 cpu_ram>=128 disk_space>=50' \
-  -o 'dph+' | head -10
-```
-
-For maximum parallelism (32-way, ~2h), aim higher:
+**For maximum parallelism on big ablations** (16+ workers, ~2h for 396 runs):
 
 ```bash
 vastai search offers \
-  'gpu_name in [RTX_4090,RTX_3090] reliability>0.98 rentable=true num_gpus=1 \
-   direct_port_count>=1 cpu_ghz>=3.8 cpu_cores>=64 cpu_ram>=256' \
+  'gpu_name in [RTX_6000Ada] reliability>0.98 rentable=true num_gpus=1 \
+   direct_port_count>=1 cpu_ghz>=3.8 cpu_cores>=32 cpu_ram>=256 disk_space>=120' \
   -o 'dph+' | head -10
 ```
-
-Caveats for the fast tier:
-- **Sub-linear scaling past ~16 workers** is expected: `runs/registry.parquet` is `fcntl.flock`-guarded, and matplotlib temp-file I/O contends. Run a 4-worker calibration first on the new box and measure per-run time before launching the full sweep.
-- **GPU is still cheap-cheap** — every worker peaks at ~3 GB VRAM during training, so a 24 GB card handles 8 workers comfortably. Skip H100/A100; they cost more and finish at the same wall time because each worker spends 95% of its time in CPU-bound diagnose.
-- **More cores ≠ proportional speedup if RAM is tight.** Each worker peaks at ~6–8 GB during diagnose; 16 workers → ~128 GB. Undersize RAM and the kernel will swap or OOM.
 
 Note the `ID` column of the row you pick.
 
-**Measured baseline (this repo, 2026-05-04):** RTX 6000 Ada, 12 vCPUs @ 3.6 GHz, 129 GB RAM, single sweep worker → 9.6 min/run × 90 runs = ~14h, ~$6.50. With 4-way parallel workers on the same box: ~4h. Scaling to the new sweep (396 runs) on the same box at 4-way: ~16h. At 8-way on a 32-core box: ~8h. At 16–32 way on the fast tier: 2–4h.
-
 ## 2. Launch instance
+
+**Use `--disk 80` or higher.** The default 30 GB ran out at 113/165 ablation runs because feature_cache cumulatively pulled in ~23 GB across 8 cfg_hashes plus ~6 GB of runs/.
 
 ```bash
 OFFER_ID=<paste_id_here>
 INSTANCE_ID=$(vastai create instance $OFFER_ID \
   --image pytorch/pytorch:2.5.1-cuda12.4-cudnn9-runtime \
-  --disk 30 \
+  --disk 80 \
   --ssh --direct \
   2>&1 | python3 -c "import sys,re,ast; print(ast.literal_eval(re.search(r'\{.*\}', sys.stdin.read()).group(0))['new_contract'])")
 echo "Instance: $INSTANCE_ID"
@@ -118,14 +107,20 @@ ssh -o StrictHostKeyChecking=no -p $GPU_PORT root@$GPU_HOST \
   "nvidia-smi -L && python -c 'import torch; print(torch.__version__, torch.cuda.is_available())'"
 ```
 
+If you plan to enable `THESIS_TORCH_COMPILE=1` (see §5), install gcc up-front — the image ships without it:
+
+```bash
+ssh -p $GPU_PORT root@$GPU_HOST "apt-get update -qq && apt-get install -y -qq build-essential"
+```
+
 ## 3. Ship repo + feature cache
 
-Ship `final_code/feature_cache/` so the run skips FMP refetch and feature rebuild — the most expensive setup steps. Walk-forward training is GPU-bound and cheap once the cache is warm.
+The GitHub repo is **private** — `git clone` on the remote will not work. Always `rsync` from the local checkout.
 
 ```bash
 cd /Users/nicolas/Desktop/Repos/zhaw_thesis
 
-rsync -avz --progress \
+rsync -az \
   -e "ssh -o StrictHostKeyChecking=no -p $GPU_PORT" \
   --exclude='.git/' \
   --exclude='.conda/' \
@@ -137,204 +132,199 @@ rsync -avz --progress \
   --exclude='.ruff_cache/' \
   --exclude='.mypy_cache/' \
   --exclude='final_code/runs/' \
+  --exclude='final_code/.venv/' \
   --exclude='final_code/src/thesis.egg-info/' \
   --exclude='writing/' \
   --exclude='autoresearch-results*.tsv' \
   ./ root@$GPU_HOST:/workspace/zhaw_thesis/
 ```
 
-`final_code/feature_cache/` (~1.1 GB) ships with it. `.env` (FMP_API_KEY) is **not** in `.gitignore`'s rsync exclude list above — it ships too, so the remote can refetch any missing fold. Never commit it.
+`final_code/feature_cache/` (~1–2 GB at start, grows during sweep) ships with it. `final_code/.venv/` is excluded — the remote uses the conda Python from the PyTorch image. `writing/` is excluded — the GPU has no business compiling LaTeX. `final_code/runs/` is excluded so prior local results don't collide with the remote registry.
 
-Note: `writing/` is excluded — the GPU has no business compiling LaTeX. `final_code/runs/` is excluded so prior local results don't collide with the remote registry.
+**Wait for rsync to finish before pip install** — the first run of this runbook installed the package against a half-transferred source tree, which yielded `ModuleNotFoundError: No module named 'thesis.cli.smoke'`. If unsure, `ssh ... "ls /workspace/zhaw_thesis/final_code/src/thesis/cli/ | wc -l"` should be ≥13.
 
 ## 4. Install package on instance
 
 ```bash
 ssh -p $GPU_PORT root@$GPU_HOST \
-  "cd /workspace/zhaw_thesis && pip install --quiet -e 'final_code[dev]'"
+  "cd /workspace/zhaw_thesis && pip install --quiet -e 'final_code[dev]' --root-user-action ignore"
 ```
-
-The PyTorch image already has torch+CUDA; `pip install -e` adds pandas, scipy, scikit-learn, optuna, arch, pyarrow, etc. and registers the `thesis-*` console scripts.
 
 Quick sanity check:
 
 ```bash
-ssh -p $GPU_PORT root@$GPU_HOST \
-  "cd /workspace/zhaw_thesis && thesis-smoke"
+ssh -p $GPU_PORT root@$GPU_HOST "cd /workspace/zhaw_thesis && thesis-smoke"
 ```
 
-`thesis-smoke` runs a 30 s synthetic end-to-end check — if it fails, do not start the sweep.
+`thesis-smoke` runs a synthetic end-to-end check in ~30 s. Expect to see the new `device=cuda:0 name=... vram_total=...` log line from `train/loop.py`. If smoke fails, do not start the sweep.
 
-## 5. Run the sweep (or single fold)
+## 5. Run the sweep
 
-Detach with `nohup` so the run survives ssh disconnects. Full primary grid:
+**DO NOT shard by spawning multiple `thesis-sweep` processes.** The sweep CLI is *already* fold-parallel internally — it spawns a worker pool sized by `--workers` (default `min(11, cpu_count()//2)`). Spawning N copies of `thesis-sweep` creates N² total workers and OOMs the GPU.
 
-```bash
-ssh -p $GPU_PORT root@$GPU_HOST \
-  "cd /workspace/zhaw_thesis && \
-   nohup thesis-sweep --grid final_code/configs/primary_grid.yaml \
-                      --folds 1-11 --seeds 0-2 \
-                      > run.log 2>&1 & \
-   echo PID=\$!"
-```
+Use one `thesis-sweep` call with `--workers tuned to VRAM`.
 
-Single fold (e.g. for triage):
-
-```bash
-ssh -p $GPU_PORT root@$GPU_HOST \
-  "cd /workspace/zhaw_thesis && \
-   nohup thesis-run --cfg final_code/configs/base.yaml --fold 6 --seed 0 \
-                    > run.log 2>&1 & \
-   echo PID=\$!"
-```
-
-### Parallel sweep workers (linear-ish speedup up to ~16–32 workers)
-
-The sweep CLI is sequential, but `runs/registry.parquet` is `fcntl.flock`-guarded for concurrent appends (per `final_code/README.md` design notes). Shard the (fold, seed) space across N workers — N is bounded by `cpu_cores / 2` (each worker peaks at ~1.5 cores during diagnose) and by RAM (~6–8 GB / worker).
-
-The full sweep is 11 folds × 3 seeds = 33 (fold, seed) tuples × 12 cells = 396 runs. Pick a sharding strategy that matches your worker count:
-
-**3-way shard (seed only)** — 132 runs each, fits 16-core boxes:
+### Recommended single-launch config (verified 2026-05-20)
 
 ```bash
 ssh -p $GPU_PORT root@$GPU_HOST "cd /workspace/zhaw_thesis && \
-  nohup thesis-sweep --grid final_code/configs/primary_grid.yaml --folds 1-11 --seeds 0 > run0.log 2>&1 & \
-  nohup thesis-sweep --grid final_code/configs/primary_grid.yaml --folds 1-11 --seeds 1 > run1.log 2>&1 & \
-  nohup thesis-sweep --grid final_code/configs/primary_grid.yaml --folds 1-11 --seeds 2 > run2.log 2>&1 & \
-  echo started 3 workers"
+  PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True \
+  nohup thesis-sweep --grid final_code/configs/primary_grid.yaml \
+                     --folds 1-11 --seeds 0-2 --workers 4 \
+                     > run_primary.log 2>&1 < /dev/null &"
 ```
 
-**11-way shard (fold only)** — 36 runs each, fits 32-core boxes, ~3.5h:
+- **`--workers 4`** is the safe ceiling on RTX 6000 Ada (48 GB). Each worker holds ~6 GB peak. 8 workers OOM. Drop to 2 on a 24 GB card.
+- **`PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True`** reduces caching-allocator fragmentation; helps multi-worker headroom.
+- **`< /dev/null`** detaches stdin so the SSH session can close cleanly.
+
+### Ablation sweep
+
+Needs `--base-run` derived from primary. Pick the run_id with the best val loss:
 
 ```bash
 ssh -p $GPU_PORT root@$GPU_HOST "cd /workspace/zhaw_thesis && \
-  for f in 1 2 3 4 5 6 7 8 9 10 11; do \
-    nohup thesis-sweep --grid final_code/configs/primary_grid.yaml --folds \$f --seeds 0-2 > run_f\$f.log 2>&1 & \
-  done; echo started 11 workers"
+  BASE_RUN=\$(python -c 'from thesis.aggregation.registry import load_registry; \
+    print(load_registry().sort_values(\"val_frob2_logcov\").iloc[0][\"run_id\"])') && \
+  PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True \
+  nohup thesis-sweep-ablation --grid final_code/configs/ablation.yaml \
+                              --base-run \$BASE_RUN --workers 4 \
+                              > run_ablation.log 2>&1 < /dev/null &"
 ```
 
-**33-way shard (fold × seed)** — 12 runs each, for 64+ core boxes, ~2h:
+### DCC-GARCH benchmark
 
-```bash
-ssh -p $GPU_PORT root@$GPU_HOST "cd /workspace/zhaw_thesis && \
-  for f in 1 2 3 4 5 6 7 8 9 10 11; do \
-    for s in 0 1 2; do \
-      nohup thesis-sweep --grid final_code/configs/primary_grid.yaml --folds \$f --seeds \$s > run_f\${f}_s\${s}.log 2>&1 & \
-    done; \
-  done; echo started 33 workers"
-```
-
-Monitor:
+CPU-only, ~10 min for 11 folds. **Use absolute paths** — nohup loses the cwd otherwise:
 
 ```bash
 ssh -p $GPU_PORT root@$GPU_HOST \
-  "cd /workspace/zhaw_thesis && \
-   python -c 'import pandas as pd; r=pd.read_parquet(\"final_code/runs/registry.parquet\"); print(len(r), \"runs;\", r[\"run_id\"].str[:12].nunique(), \"cells\")' && \
-   tail -3 run0.log run1.log run2.log run3.log"
+  "nohup bash -c 'cd /workspace/zhaw_thesis && thesis-benchmark \
+     --cfg /workspace/zhaw_thesis/final_code/configs/dcc_garch.yaml \
+     --folds 1-11' > /workspace/zhaw_thesis/run_dcc.log 2>&1 < /dev/null &"
 ```
 
-Caveats:
-- Inner Optuna search assumes single-process per (cfg, fold, seed). Sharding by **(fold, seed)** keeps each worker's Optuna study independent — safe.
-- All workers will refetch features once on first launch unless cache is warm. Ship `final_code/feature_cache/` (step 3) to avoid simultaneous FMP fetches.
-- Watch `nvidia-smi` once: if VRAM > 80% of card capacity, drop the worker count. RTX 4090 has 24 GB; ~8 workers × 3 GB peak fits easily, 16+ workers may need to be staggered.
-- Disk: `runs/` grows ~3–5 MB per completed run × 396 = 1–2 GB total. The 30 GB instance disk has plenty of headroom; bump `--disk 50` for the fast tier just to be safe.
-- If you see workers stalling on `flock`, the registry write is blocking. Symptom: `tail run_*.log` shows several workers paused at "writing registry" simultaneously. Mitigation: stagger worker launch by 30 s, or accept the contention — flock waits are typically <1 s.
-- **Sub-linear scaling past ~16 workers** is expected (matplotlib temp-file I/O, registry flock). Run a 4-worker calibration first on the new box and measure per-run time before launching the full sweep.
+### Optional: AMP / torch.compile
 
-Tail progress:
+The training loop supports two env-gated speedups; both are **off by default** because the last run hit known issues:
+
+- `THESIS_AMP=bfloat16` — bfloat16 autocast. Currently triggers `expected scalar type BFloat16 but found Float` in `VechHead` (`models/heads.py:28`). One-line fix: cast `M` to `v.dtype`. **Do not enable until that lands.**
+- `THESIS_TORCH_COMPILE=1` — `torch.compile(model, mode=reduce-overhead)`. Requires `build-essential` on the image. Workspace overhead is non-trivial; lower `--workers` by 1 if enabling.
+- `THESIS_CUDNN_BENCHMARK=1` — cudnn autotune. Off by default because autotune grabs near-all VRAM as workspace, OOMing parallel sweeps. **Only enable for single-worker runs.**
+
+### Monitoring
+
+The per-run completion event in the log is `run_one: done run_id=... wall=...s` (not the per-epoch lines, which can fire many times per second). Reliable progress probe:
 
 ```bash
-ssh -p $GPU_PORT root@$GPU_HOST "tail -f /workspace/zhaw_thesis/run.log"
+ssh -p $GPU_PORT root@$GPU_HOST \
+  "find /workspace/zhaw_thesis/final_code/runs -maxdepth 2 -name metrics.json | wc -l"
 ```
 
-Or poll registry growth without holding ssh open:
+Tail the log:
 
 ```bash
-watch -n 300 "ssh -p $GPU_PORT root@$GPU_HOST \
-  'cd /workspace/zhaw_thesis && python -c \"import pandas as pd; \
-   r=pd.read_parquet(\\\"final_code/runs/registry.parquet\\\"); print(len(r), r.tail(3))\"'"
+ssh -p $GPU_PORT root@$GPU_HOST "tail -F /workspace/zhaw_thesis/run_primary.log" \
+  | grep --line-buffered -E "wall_s=|sweep complete|run failed|OOM"
 ```
+
+### Killing a sweep (cleanly)
+
+`pkill -f thesis-sweep` only kills the parent. The multiprocessing pool children show up as `python3 -c from multiprocessing.spawn import spawn_main ...` and need to be killed separately:
+
+```bash
+ssh -p $GPU_PORT root@$GPU_HOST \
+  "for p in \$(ps -ef | grep -E 'thesis|spawn_main' | grep -v grep | awk '{print \$2}'); do \
+     kill -9 \$p 2>/dev/null; \
+   done; sleep 3; nvidia-smi --query-gpu=memory.used --format=csv,noheader"
+```
+
+VRAM should return to ~2 MiB. If it doesn't, repeat — orphan workers can hold the CUDA context for several seconds after SIGKILL.
 
 ## 6. Pull results back
 
-The registry + per-run diagnostics are what you want. Skip checkpoints (`ckpt.pt`) unless you intend to resume training locally — they bloat the transfer.
+**Use TCP keepalive on the rsync SSH options.** Long transfers from vast.ai over a flaky link drop without it. Verified pattern:
 
 ```bash
-rsync -avz --progress \
-  -e "ssh -p $GPU_PORT" \
+rsync -az --partial \
+  -e "ssh -o StrictHostKeyChecking=no \
+         -o ServerAliveInterval=15 \
+         -o ServerAliveCountMax=20 \
+         -o TCPKeepAlive=yes -p $GPU_PORT" \
   --exclude='ckpt.pt' \
   root@$GPU_HOST:/workspace/zhaw_thesis/final_code/runs/ \
   /Users/nicolas/Desktop/Repos/zhaw_thesis/final_code/runs/
 
-rsync -avz -e "ssh -p $GPU_PORT" \
-  root@$GPU_HOST:/workspace/zhaw_thesis/run.log \
-  /Users/nicolas/Desktop/Repos/zhaw_thesis/
+rsync -az \
+  -e "ssh -o StrictHostKeyChecking=no -p $GPU_PORT" \
+  root@$GPU_HOST:/workspace/zhaw_thesis/run_*.log \
+  /Users/nicolas/Desktop/Repos/zhaw_thesis/final_code/
 ```
 
-If the remote feature cache rebuilt (e.g. you bumped `cache_version`) and you want it locally:
-
-```bash
-rsync -avz -e "ssh -p $GPU_PORT" \
-  root@$GPU_HOST:/workspace/zhaw_thesis/final_code/feature_cache/ \
-  /Users/nicolas/Desktop/Repos/zhaw_thesis/final_code/feature_cache/
-```
-
-Render tables + figures for Section 4 locally (LaTeX lives only on the laptop):
+Render tables + figures locally (LaTeX lives only on the laptop):
 
 ```bash
 cd /Users/nicolas/Desktop/Repos/zhaw_thesis
+source final_code/.venv/bin/activate
 thesis-report --out writing/figures/
+thesis-render-plots universe-stats   --out writing/figures/universe_stats.pdf
+thesis-render-plots dcc-comparison   --out writing/figures/dcc_comparison.pdf --folds 5,6,8
+thesis-render-plots portfolio-scatter --table writing/figures/portfolio_master_table.csv \
+                                       --out writing/figures/portfolio_scatter.pdf
 ```
+
+`thesis-render-plots universe-stats` pulls the fmp32 panel from FMP via `thesis.data.fetch`. Set `FMP_API_KEY` in `.env`; no Excel dependency.
 
 ## 7. Destroy instance (stop billing)
 
 ```bash
-vastai destroy instance $INSTANCE_ID
+echo y | vastai destroy instance $INSTANCE_ID
+vastai show instances | head -5  # should be empty
 ```
 
-Verify gone:
-
-```bash
-vastai show instances
-```
-
-## Gotchas
+## Gotchas (updated 2026-05-20)
 
 1. **`Permission denied (publickey)` right after launch.**
-   Two independent causes:
    - SSH key must be registered **before** `create instance` — the container bakes `authorized_keys` at creation time. `vastai attach ssh $ID ...` on a running instance returns `success: True` but the key never lands. Fix: `vastai create ssh-key`, then destroy+recreate.
-   - macOS default ed25519 key is passphrase-protected; non-interactive SSH silently fails (`read_passphrase: can't open /dev/tty`). Fix: `ssh-add --apple-use-keychain ~/.ssh/id_ed25519` once per login session.
-   Verify: `ssh -v ... 2>&1 | grep "Server accepts key"` then a successful auth line.
+   - macOS default ed25519 key is passphrase-protected; non-interactive SSH silently fails. Fix: `ssh-add --apple-use-keychain ~/.ssh/id_ed25519` once per login session.
 
-2. **`execute` command rejected on running instance.**
-   `vastai execute ID "..."` only works on *stopped* instances. For running ones, use `ssh`.
+2. **Sweep CLI is already parallel — do NOT shard with multiple `thesis-sweep` processes.**
+   `--workers N` runs N folds concurrently in one process. Running M copies of the CLI gives M×N concurrent workers and OOMs the GPU. The previous version of this runbook recommended a "3-way seed shard" — that recommendation was wrong and caused the OOM cascade documented in commit `d681773`.
 
-3. **Two SSH endpoints are advertised.**
-   `ssh_host`/`ssh_port` = proxy (`ssh*.vast.ai`, works everywhere but higher latency). `public_ipaddr` + `ports['22/tcp']` = direct (faster, blocked on some networks). Prefer direct; fall back to proxy if your network blocks non-22 outbound.
+3. **`thesis.cli.smoke: No module named` after fresh install.**
+   The pip install ran against a half-rsync'd source tree. Always wait for rsync to finish before `pip install -e`. Verify with `ls /workspace/zhaw_thesis/final_code/src/thesis/cli/ | wc -l` (expect ≥13).
 
-4. **`vastai copy` vs `rsync`.**
-   `vastai copy` works without SSH but has no `--exclude`, no resume, no delta. For repos use rsync.
+4. **VRAM = 48 GB on RTX 6000 Ada means at most 4 workers.**
+   At 8 workers each peaks at ~6 GB; with caching allocator fragmentation, total ≈ 48 GB. Result: subsequent workers OOM at startup. Stick to 4 on the 6000 Ada, 2 on a 4090.
 
-5. **Image choice.**
-   `pytorch/pytorch:2.5.1-cuda12.4-cudnn9-runtime` matches `torch>=2.3` in `pyproject.toml`. The `-devel` variant adds 2 GB for `nvcc` — not needed.
+5. **Disk 30 GB is not enough for full sweep + ablation.**
+   feature_cache grows by ~3–5 GB per new cfg_hash hit. With 8 ablation cells × ~3 GB it climbs to ~25 GB. Plus runs/ at ~6 GB. Use `--disk 80` at instance create.
 
-6. **Disk sizing.**
-   30 GB is comfortable: ~5 GB image + ~50 MB repo + ~1.1 GB feature cache + headroom for `final_code/runs/` (one full grid ≈ 1–2 GB of diagnostics + checkpoints). No HuggingFace download in this pipeline.
+6. **`torch.compile` needs `build-essential`.**
+   The PyTorch image ships without gcc; Inductor errors with `Failed to find C compiler. Please specify via CC`. `apt-get install build-essential` before enabling `THESIS_TORCH_COMPILE=1`.
 
-7. **Registry collisions.**
-   `final_code/runs/registry.parquet` is `fcntl.flock`-guarded for parallel workers, but if you ship a non-empty local `runs/` to the remote you will *append* to it, not overwrite. The rsync in step 3 excludes `final_code/runs/` for that reason — keep it that way.
+7. **`cudnn.benchmark = True` grabs all VRAM.**
+   It is now env-gated by `THESIS_CUDNN_BENCHMARK=1` and defaults off. Only enable for single-worker runs; with parallel workers it OOMs at worker startup.
 
-8. **`.env` on remote.**
-   FMP_API_KEY is needed only if a fold's feature cache is missing — i.e. the cache was warm locally. Confirm with `ls final_code/feature_cache/` before launching to skip a 30 min refetch.
+8. **AMP dtype mismatch in VechHead.**
+   `THESIS_AMP=bfloat16` triggers `expected scalar type BFloat16 but found Float` because `M = z.new_zeros(...)` interacts with the advanced index put in `models/heads.py:28`. Fix is one line — cast on assignment. Defer enabling AMP until that lands.
 
-9. **`writing/` is excluded from rsync.**
-   The GPU does not need LaTeX. Render `thesis-report` outputs locally in step 6 after pulling `runs/` back.
+9. **Killing multiprocessing children.**
+   `pkill -f thesis-sweep` does not kill `python3 -c from multiprocessing.spawn ...` children. Use the loop in §5 (kill by PID). Otherwise VRAM stays pinned.
 
-10. **GPU sits idle most of the time — this is normal.**
-    Per-run breakdown: ~10–30s training (GPU 35–50%), then ~9 min CPU diagnose (GPU 0%, single CPU core pegged at 99%). Vast dashboard will show low GPU utilisation. Do not interpret as a bug or a misconfigured run; it is matplotlib + numpy post-processing. The implication for instance choice is in §1: spend the budget on CPU clock + cores, not on a beefier GPU. To actually use the GPU more, run parallel sweep workers (§5).
+10. **`nohup` loses cwd.**
+    `nohup thesis-benchmark --cfg final_code/configs/dcc_garch.yaml ...` fails with `Path '...' does not exist` if invoked without a fresh `cd`. Either use absolute paths or wrap in `bash -c 'cd /workspace/zhaw_thesis && ...'`.
 
-11. **`run.log` looks frozen for minutes at a time.**
-    The diagnose phase emits no per-step log lines — only one summary line per run. Between successive `done run_id=...` lines you will see 4–5 min of silence followed by the next run's training output. Verify liveness with `ps -ef | grep run_one` and registry row count, not with `tail -f`.
+11. **rsync from vast.ai drops without keepalive.**
+    Long transfers (>1 min) fail with `Read from remote host: Operation timed out`. Add `ServerAliveInterval=15 ServerAliveCountMax=20 TCPKeepAlive=yes` to the rsync ssh options and use `--partial` to resume.
+
+12. **GitHub repo is private.**
+    The remote VAST box has no GitHub credentials. Rsync from local; do not try `git clone`.
+
+13. **GPU sits idle a lot — that's normal.**
+    Even with `--workers 4` the GPU averages 35–60% utilisation because each worker spends a significant fraction of per-run time in CPU-bound diagnose (matplotlib, numpy backtest, matrix metrics). Higher GPU class only helps when paired with `THESIS_AMP=bfloat16` + `THESIS_TORCH_COMPILE=1` + a diagnose-phase refactor; none of those are on the default path yet.
+
+14. **Two SSH endpoints are advertised.**
+    `ssh_host`/`ssh_port` = proxy (`ssh*.vast.ai`, works everywhere but higher latency). `public_ipaddr` + `ports['22/tcp']` = direct (faster, blocked on some networks). Prefer direct; fall back to proxy if your network blocks non-22 outbound.
 
 ## One-shot script
 

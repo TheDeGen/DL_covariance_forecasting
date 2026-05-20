@@ -35,7 +35,7 @@ class Fold:
             "fold_id","train_start","train_end","val_start","val_end","test_start","test_end")}
 
 
-def build_folds(sample_start: date = date(2007, 1, 1),
+def build_folds(sample_start: date = date(2008, 1, 2),
                 anchor_first_test_year: int = 2015,
                 n_folds: int = 11,
                 buffer_days: int = BUFFER_DAYS,

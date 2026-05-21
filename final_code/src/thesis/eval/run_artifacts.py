@@ -217,7 +217,7 @@ def compute_run_artifacts(
     # (residuals in the parametrisation the model is actually trained on).
     # HRP labels are derived from the fold-training dendrogram and are computed
     # for both orderings — the labels live in the original ticker order so they
-    # apply equally to alphabetical and quasi_diag runs.
+    # apply equally to asset-class-grouped and quasi_diag runs.
     L_pred_orig = np.stack([undo_permutation(l, bundle.perm) for l in ea.L_pred_calibrated])
     L_true_orig = np.stack([undo_permutation(l, bundle.perm) for l in ea.L_true])
 
@@ -292,7 +292,7 @@ def _fit_hrp_labels(
     diagnostics. The returned labels are independent of
     ``cfg.features.ordering`` — the dendrogram cuts the same training data
     regardless of the feature-side permutation, so HRP-block metrics are
-    available for both the alphabetical and quasi_diag runs."""
+    available for both the asset-class-grouped and quasi_diag runs."""
     cov_stack_features = build_cov_stack(
         returns.values.astype(np.float64),
         cfg.features.cov_window,

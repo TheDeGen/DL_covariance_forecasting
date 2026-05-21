@@ -246,7 +246,7 @@ def dcc_comparison_cmd(
                 m = "dcc_garch"
             else:
                 m = r.get(ordering_col, "")
-                if m not in {"quasi_diag", "alphabetical"}:
+                if m not in {"quasi_diag", "alphabetical", "asset_class_grouped"}:
                     continue
             q = r.get("test_qlike", float("nan"))
             rows.append({"fold": int(r["fold"]), "model": m, "qlike": float(q)})

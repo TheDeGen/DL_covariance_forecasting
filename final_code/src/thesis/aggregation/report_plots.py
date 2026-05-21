@@ -29,6 +29,13 @@ from thesis.eval.backtest import TRADING_DAYS_PER_YEAR
 log = logging.getLogger(__name__)
 
 
+# Canonical key for the formerly-"alphabetical" ordering (FINDINGS §8 rename).
+# The deep model still emits both labels in legacy run registries, so any
+# df.isin(...) / membership check uses LEGACY_ALPHABETICAL_KEYS to match both.
+ALPHABETICAL_ALIAS = "asset_class_grouped"
+LEGACY_ALPHABETICAL_KEYS = ("alphabetical", "asset_class_grouped")
+
+
 _GROUPBY_LABELS = {
     "cfg.features.ordering": "ordering",
     "cfg.target.horizon_F": "horizon F",
@@ -45,7 +52,7 @@ def _pretty_groupby(gb: str) -> str:
 def primary_grid_heatmap(metric: str = "gmv_sharpe", out_path: Path | str = "primary_grid.pdf") -> None:
     """Render a per-ordering side-by-side heatmap (cov_window × horizon_F).
 
-    The previous implementation pooled ``quasi_diag`` and ``alphabetical`` into
+    The previous implementation pooled ``quasi_diag`` and ``asset-class-grouped`` into
     one cell, hiding the central thesis comparison. This version facets by
     ``cfg.features.ordering`` (one panel per value, rendered side-by-side) and
     selects the colormap based on metric direction so that "green = good" is
@@ -132,7 +139,7 @@ def dendrogram_figure(
     Parameters
     ----------
     returns
-        Daily returns frame; columns are tickers in original (alphabetical /
+        Daily returns frame; columns are tickers in original (asset-class-grouped /
         thesis-Table-1) order.
     cfg
         :class:`thesis.config.Run` config — ``cfg.features.cov_window`` /
@@ -217,10 +224,10 @@ def quasidiag_heatmap_pair(
     *,
     out_path: Path | str,
 ) -> Path:
-    """Side-by-side training-window correlation heatmaps: alphabetical vs quasi-diag.
+    """Side-by-side training-window correlation heatmaps: asset-class-grouped vs quasi-diag.
 
     Shows the training-window mean correlation matrix in two orderings:
-    (left) alphabetical / Table-1 input order, (right) the quasi-diagonal
+    (left) asset-class-grouped / Table-1 input order, (right) the quasi-diagonal
     permutation produced by :func:`thesis.features.cluster.fit_training_permutation`
     on the same training window. The contrast is the central thesis
     Sec 3.3.3 visualisation.
@@ -266,7 +273,7 @@ def quasidiag_heatmap_pair(
         axes,
         [C_alpha, C_qd],
         [tickers, qd_tickers],
-        ["alphabetical (Table 1) ordering", "quasi-diagonal (HRP) ordering"],
+        ["asset-class-grouped (Table 1) ordering", "quasi-diagonal (HRP) ordering"],
     ):
         im = ax.imshow(C, cmap="RdBu_r", vmin=-1, vmax=1)
         ax.set_xticks(range(len(lab))); ax.set_xticklabels(lab, rotation=90, fontsize=7)
@@ -783,10 +790,10 @@ def render_ordering_delta(
     *,
     metrics: tuple[str, ...] = ("test_qlike", "gmv_sharpe", "hrp_sharpe"),
     group_col: str = "cfg.features.ordering",
-    a: str = "alphabetical",
+    a: str = "asset_class_grouped",
     b: str = "quasi_diag",
 ) -> Path:
-    """Paired Δ-plot: ``quasi_diag − alphabetical`` per ``(seed, fold)``.
+    """Paired Δ-plot: ``quasi_diag − asset-class-grouped`` per ``(seed, fold)``.
 
     This is the headline ordering-contrast figure. For each metric column the
     registry is pivoted on ``group_col``; the per-(seed, fold) difference
@@ -820,11 +827,19 @@ def render_ordering_delta(
     for m in keep:
         piv = reg.pivot_table(index=["fold", "seed"], columns=group_col,
                               values=m, aggfunc="mean")
-        if a not in piv.columns or b not in piv.columns:
-            log.warning("ordering_delta: %s missing %s/%s — skipping metric", m, a, b)
+        # Fall back to the legacy "alphabetical" label when the canonical
+        # "asset_class_grouped" column is absent (older run registries).
+        a_eff = a
+        if a_eff not in piv.columns and a_eff in LEGACY_ALPHABETICAL_KEYS:
+            for alt in LEGACY_ALPHABETICAL_KEYS:
+                if alt in piv.columns:
+                    a_eff = alt
+                    break
+        if a_eff not in piv.columns or b not in piv.columns:
+            log.warning("ordering_delta: %s missing %s/%s — skipping metric", m, a_eff, b)
             continue
         sign = -1.0 if m.endswith("qlike") or "qlike" in m else 1.0
-        d = sign * (piv[b] - piv[a]).to_numpy()
+        d = sign * (piv[b] - piv[a_eff]).to_numpy()
         d = d[np.isfinite(d)]
         if d.size:
             deltas[m] = d
@@ -852,7 +867,7 @@ def render_ordering_delta(
                    s=12, alpha=0.45, color="C0", edgecolor="none")
     ax.axhline(0.0, color="k", lw=0.8, linestyle="--")
     ax.set_ylabel("Paired Δ across (seed, fold) replications")
-    ax.set_title("Ordering contrast: quasi-diagonal minus alphabetical")
+    ax.set_title("Ordering contrast: quasi-diagonal minus asset-class-grouped")
     ax.grid(alpha=0.3, axis="y")
     out.parent.mkdir(parents=True, exist_ok=True)
     plt.tight_layout(); plt.savefig(out); plt.close(fig)
@@ -1041,9 +1056,9 @@ def render_dcc_comparison_panel(
     """Grouped bar chart of mean QLIKE per fold across three models.
 
     ``qlike_table`` columns: ``fold`` (int), ``model`` (str in {'quasi_diag',
-    'alphabetical', 'dcc_garch'}), ``qlike`` (float, mean per fold/model).
-    Missing fold/model cells render as a hatched empty bar so gaps are
-    obvious rather than silently dropped.
+    'asset_class_grouped' (legacy: 'alphabetical'), 'dcc_garch'}), ``qlike``
+    (float, mean per fold/model). Missing fold/model cells render as a hatched
+    empty bar so gaps are obvious rather than silently dropped.
     """
     required = {"fold", "model", "qlike"}
     if not required.issubset(qlike_table.columns):
@@ -1053,24 +1068,31 @@ def render_dcc_comparison_panel(
         fold_labels = {5: "2019 (calm)", 6: "2020 (COVID)", 8: "2022 (inflation)"}
     folds = sorted(fold_labels)
 
-    model_order = ["quasi_diag", "alphabetical", "dcc_garch"]
+    model_order = ["quasi_diag", ALPHABETICAL_ALIAS, "dcc_garch"]
     model_display = {"quasi_diag": "CNN-LSTM (quasi-diag)",
-                     "alphabetical": "CNN-LSTM (alphabetical)",
+                     ALPHABETICAL_ALIAS: "CNN-LSTM (asset-class-grouped)",
                      "dcc_garch": "DCC-GARCH(1,1)"}
     palette = plt.get_cmap("tab10")
-    colors = {"quasi_diag": palette(0), "alphabetical": palette(1), "dcc_garch": palette(3)}
+    colors = {"quasi_diag": palette(0), ALPHABETICAL_ALIAS: palette(1), "dcc_garch": palette(3)}
 
     pivot = qlike_table.pivot_table(index="fold", columns="model", values="qlike",
                                     aggfunc="mean")
+
+    def _pivot_lookup(f, m):
+        # Coalesce legacy/canonical labels so older qlike_tables that still
+        # carry model="alphabetical" remain matchable to the canonical key.
+        candidates = LEGACY_ALPHABETICAL_KEYS if m == ALPHABETICAL_ALIAS else (m,)
+        for cand in candidates:
+            if f in pivot.index and cand in pivot.columns and pd.notna(pivot.loc[f, cand]):
+                return pivot.loc[f, cand]
+        return np.nan
 
     fig, ax = plt.subplots(figsize=(8.5, 4.5))
     n_models = len(model_order)
     bar_w = 0.8 / n_models
     x = np.arange(len(folds))
     for j, m in enumerate(model_order):
-        vals = [pivot.loc[f, m] if (f in pivot.index and m in pivot.columns
-                                    and pd.notna(pivot.loc[f, m])) else np.nan
-                for f in folds]
+        vals = [_pivot_lookup(f, m) for f in folds]
         offsets = x + (j - (n_models - 1) / 2) * bar_w
         finite = [v if pd.notna(v) else 0.0 for v in vals]
         ax.bar(offsets, finite, width=bar_w * 0.92, color=colors[m],
@@ -1131,7 +1153,9 @@ def render_portfolio_scatter_panel(
     palette = plt.get_cmap("tab10")
     fam_color = {"oneN": palette(2), "gmv": palette(1), "hrp": palette(3)}
     fam_label = {"oneN": "1/N", "gmv": "GMV", "hrp": "HRP"}
-    ord_marker = {"quasi_diag": "o", "alphabetical": "s", "dcc": "X"}
+    # Marker registered under both legacy "alphabetical" and canonical
+    # "asset_class_grouped" keys so legacy master tables still resolve.
+    ord_marker = {"quasi_diag": "o", "alphabetical": "s", ALPHABETICAL_ALIAS: "s", "dcc": "X"}
 
     fig, ax = plt.subplots(figsize=(7.5, 5.5))
 
@@ -1150,7 +1174,7 @@ def render_portfolio_scatter_panel(
                      / max(t.max() - t.min(), 1e-9),
                    c=[fam_color[strat]], marker=marker,
                    edgecolor="black", linewidth=0.7, alpha=0.9, zorder=3)
-        suffix = {"quasi_diag": "qd", "alphabetical": "α", "dcc": "DCC"}.get(ordg, "")
+        suffix = {"quasi_diag": "qd", "alphabetical": "α", ALPHABETICAL_ALIAS: "α", "dcc": "DCC"}.get(ordg, "")
         label = f"{fam_label[strat]}" + ("" if strat == "oneN" and ordg != "dcc"
                                           else f" ({suffix})")
         ax.annotate(label,
@@ -1171,7 +1195,7 @@ def render_portfolio_scatter_panel(
         Line2D([0], [0], marker="o", linestyle="", markerfacecolor="lightgrey",
                markeredgecolor="black", markersize=8, label="quasi-diag"),
         Line2D([0], [0], marker="s", linestyle="", markerfacecolor="lightgrey",
-               markeredgecolor="black", markersize=8, label="alphabetical"),
+               markeredgecolor="black", markersize=8, label="asset-class-grouped"),
         Line2D([0], [0], marker="X", linestyle="", markerfacecolor="lightgrey",
                markeredgecolor="black", markersize=8, label="DCC-GARCH(1,1)"),
         Line2D([0], [0], marker="D", linestyle="", markerfacecolor="lightgrey",
@@ -1219,23 +1243,29 @@ def render_per_fold_qlike_strip(
         raise RuntimeError("no folds with QLIKE found in registry")
 
     palette = plt.get_cmap("tab10")
-    colors = {"quasi_diag": palette(0), "alphabetical": palette(1), "dcc": palette(3)}
+    # Color/offset maps include legacy and canonical labels so historical
+    # registries (where cfg.features.ordering == "alphabetical") still draw.
+    colors = {"quasi_diag": palette(0), "alphabetical": palette(1),
+              ALPHABETICAL_ALIAS: palette(1), "dcc": palette(3)}
 
     fig, ax = plt.subplots(figsize=(11, 5))
     rng = np.random.default_rng(0)
-    offsets = {"quasi_diag": -0.22, "alphabetical": 0.0, "dcc": 0.22}
+    offsets = {"quasi_diag": -0.22, "alphabetical": 0.0,
+               ALPHABETICAL_ALIAS: 0.0, "dcc": 0.22}
     width = 0.18
     for i, fold in enumerate(folds):
-        for ordg in ("quasi_diag", "alphabetical"):
+        for ordg in ("quasi_diag", ALPHABETICAL_ALIAS):
+            match_keys = LEGACY_ALPHABETICAL_KEYS if ordg == ALPHABETICAL_ALIAS else (ordg,)
             sub = deep[(deep["fold"] == fold)
-                       & (deep["cfg.features.ordering"] == ordg)]
+                       & (deep["cfg.features.ordering"].isin(match_keys))]
             if sub.empty:
                 continue
             jitter = rng.uniform(-width / 2, width / 2, size=len(sub))
             x = np.full(len(sub), i + offsets[ordg]) + jitter
+            label = "asset-class-grouped" if ordg == ALPHABETICAL_ALIAS else ordg.replace("_", "-")
             ax.scatter(x, sub["test_qlike"].to_numpy(),
                        s=22, color=colors[ordg], alpha=0.65, edgecolor="none",
-                       label=ordg.replace("_", "-") if i == 0 else None)
+                       label=label if i == 0 else None)
         sub_dcc = dcc[dcc["fold"] == fold]
         if not sub_dcc.empty:
             ax.scatter(np.full(len(sub_dcc), i + offsets["dcc"]),
@@ -1280,17 +1310,19 @@ def render_sharpe_forest(
     df["se"] = 1.96 / np.sqrt(df["n_runs"].clip(lower=1))
 
     pretty_strat = {"oneN": "1/N", "gmv": "GMV", "hrp": "HRP"}
-    pretty_ord = {"quasi_diag": "qd", "alphabetical": "α", "dcc": "DCC"}
+    pretty_ord = {"quasi_diag": "qd", "alphabetical": "α",
+                  ALPHABETICAL_ALIAS: "α", "dcc": "DCC"}
     fam_color = {"oneN": plt.get_cmap("tab10")(2),
                  "gmv":  plt.get_cmap("tab10")(1),
                  "hrp":  plt.get_cmap("tab10")(3)}
 
     rows: list[tuple[str, str, str]] = []
     for s in strategies:
-        for o in ("quasi_diag", "alphabetical", "dcc"):
+        for o in ("quasi_diag", ALPHABETICAL_ALIAS, "dcc"):
             if s == "oneN" and o != "quasi_diag":
                 continue
-            sub = df[(df["strategy"] == s) & (df["ordering"] == o)]
+            match_keys = LEGACY_ALPHABETICAL_KEYS if o == ALPHABETICAL_ALIAS else (o,)
+            sub = df[(df["strategy"] == s) & (df["ordering"].isin(match_keys))]
             if sub.empty:
                 continue
             label = pretty_strat[s] if s == "oneN" else f"{pretty_strat[s]} — {pretty_ord[o]}"
@@ -1298,7 +1330,8 @@ def render_sharpe_forest(
 
     fig, ax = plt.subplots(figsize=(8, max(3.5, 0.55 * len(rows))))
     for i, (s, o, _label) in enumerate(rows):
-        sub = df[(df["strategy"] == s) & (df["ordering"] == o)].iloc[0]
+        match_keys = LEGACY_ALPHABETICAL_KEYS if o == ALPHABETICAL_ALIAS else (o,)
+        sub = df[(df["strategy"] == s) & (df["ordering"].isin(match_keys))].iloc[0]
         mu = float(sub["mean_sharpe"]); se = float(sub["se"])
         ax.errorbar(mu, i, xerr=se, fmt="o", color=fam_color[s], ecolor="grey",
                      elinewidth=1.0, capsize=3, markersize=8,

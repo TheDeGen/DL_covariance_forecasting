@@ -189,7 +189,7 @@ def main(
         help="Fold id (1..11) for dendrogram_figure. Default 6 (mid-sweep)."),
     do_quasidiag: bool = typer.Option(
         True, "--quasidiag/--no-quasidiag",
-        help="Phase 6.4: emit quasidiag_heatmap_fold{N}.pdf (alphabetical vs HRP)."),
+        help="Phase 6.4: emit quasidiag_heatmap_fold{N}.pdf (asset-class-grouped vs HRP)."),
     quasidiag_fold: int = typer.Option(
         6, "--quasidiag-fold",
         help="Fold id (1..11) for quasidiag_heatmap_pair. Default 6."),

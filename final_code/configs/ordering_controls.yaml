@@ -1,7 +1,6 @@
 # Ordering-control sweep: introduces a true lexicographic ordering and a
-# random null control to address the misnamed "alphabetical" label
-# (it was identity / input-grouped-by-asset-class). 2 cells x 11 folds x
-# 3 seeds = 66 runs.
+# random null control to address the misnamed "alphabetical" label (now
+# "asset_class_grouped"). 2 cells x 11 folds x 3 seeds = 66 runs.
 
 base:
   data:

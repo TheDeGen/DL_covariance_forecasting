@@ -245,7 +245,7 @@ def plot_block_diagonality(C_raw: np.ndarray, C_qd: np.ndarray, out: Path) -> No
     raw = [_band(C_raw, k) for k in ks]
     qd  = [_band(C_qd,  k) for k in ks]
     fig, ax = plt.subplots(figsize=(7, 3.5))
-    ax.plot(ks, raw, "o-", label="alphabetical")
+    ax.plot(ks, raw, "o-", label="asset-class-grouped")
     ax.plot(ks, qd,  "s-", label="quasi-diag")
     ax.set_xlabel("band half-width k"); ax.set_ylabel("|corr| share in band")
     ax.set_title("block-diagonality concentration"); ax.legend(); ax.grid(alpha=0.3)

@@ -89,16 +89,14 @@ def fit_training_hrp_labels(
     return labels
 
 
-def alphabetical_permutation(n: int) -> np.ndarray:
-    """Legacy control ordering: identity permutation (tickers stay in *input* order).
-
-    Misnamed: the historical label ``alphabetical`` was applied to the identity
-    permutation, but `TICKERS_FMP32` is grouped by asset class, not alphabetised.
-    Kept for backwards-compatibility with earlier runs/figures. Use
-    :func:`lexsorted_permutation` for a true lex sort of the column labels and
-    :func:`random_permutation` for a genuine null control.
+def asset_class_grouped_permutation(n: int) -> np.ndarray:
+    """Identity permutation — tickers stay in input order (which for `TICKERS_FMP32` is asset-class-grouped: FX, Equity, Commodity, Rates). Use :func:`lexsorted_permutation` for a true lex sort and :func:`random_permutation` for a null control.
     """
     return np.arange(n, dtype=np.int64)
+
+
+# Deprecated alias retained for backwards compatibility with legacy run registries; new code should use asset_class_grouped_permutation.
+alphabetical_permutation = asset_class_grouped_permutation
 
 
 def lexsorted_permutation(tickers: list[str] | tuple[str, ...] | np.ndarray) -> np.ndarray:

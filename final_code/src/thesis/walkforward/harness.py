@@ -14,6 +14,7 @@ import pandas as pd
 from thesis.config import Run
 from thesis.features.cluster import (
     alphabetical_permutation,
+    asset_class_grouped_permutation,
     fit_training_permutation,
     lexsorted_permutation,
     random_permutation,
@@ -54,8 +55,8 @@ def build_features(cfg: Run, fold: Fold, returns: pd.DataFrame) -> FeatureBundle
     cov_dates = returns.index[W - 1:]                                      # date for each cov row
 
     # ---- permutation (computed from linear-space correlations) -------------------
-    if cfg.features.ordering == "alphabetical":
-        perm = alphabetical_permutation(N)
+    if cfg.features.ordering in ("alphabetical", "asset_class_grouped"):
+        perm = asset_class_grouped_permutation(N)
     elif cfg.features.ordering == "lexsorted":
         perm = lexsorted_permutation(list(returns.columns))
     elif cfg.features.ordering == "random":

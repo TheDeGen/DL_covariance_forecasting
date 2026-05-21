@@ -9,7 +9,7 @@ into the :class:`Run` schema:
       target: {horizon_F: 20}
     grid:
       features.cov_window: [60, 120]
-      features.ordering:   [quasi_diag, alphabetical]
+      features.ordering:   [quasi_diag, asset_class_grouped]
       target.horizon_F:    [5, 20, 60]
       train.seed:          [0, 1, 2, 3, 4]
 """

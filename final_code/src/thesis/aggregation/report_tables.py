@@ -34,7 +34,7 @@ def dcc_garch_comparison_table(
     folds: tuple[int, ...] = (5, 6, 8),
     out_csv: Path | None = None,
 ) -> pd.DataFrame:
-    """3-fold §4.2 comparison: alphabetical + quasi-diag CNN-LSTM-Attn vs DCC-GARCH(1,1).
+    """3-fold §4.2 comparison: asset-class-grouped + quasi-diag CNN-LSTM-Attn vs DCC-GARCH(1,1).
 
     Reads the merged registry (deep-model rows + DCC-GARCH rows produced by the
     ``thesis-benchmark`` CLI), restricts to the requested fold subset, and
@@ -43,7 +43,7 @@ def dcc_garch_comparison_table(
     Sharpe.
 
     DCC-GARCH rows carry ``model_type = 'dcc_garch'`` and no ordering column;
-    deep-model rows carry ``cfg.features.ordering ∈ {quasi_diag, alphabetical}``.
+    deep-model rows carry ``cfg.features.ordering ∈ {quasi_diag, asset_class_grouped, alphabetical}`` (legacy alias included).
     """
     reg = registry if registry is not None else load_registry()
     if reg.empty:

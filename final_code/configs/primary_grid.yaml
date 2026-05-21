@@ -25,6 +25,6 @@ base:
     tc_bps: 10.0
 
 grid:
-  features.ordering:   [quasi_diag, alphabetical]
+  features.ordering:   [quasi_diag, asset_class_grouped]
   features.cov_window: [60]
   target.horizon_F:    [60]

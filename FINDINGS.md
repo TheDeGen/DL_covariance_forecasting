@@ -109,3 +109,60 @@ All five CNN-LSTM × GMV configurations clear DSR significance at p < 1e-4. HRP 
 5. **DCC table**: when reporting block-error metrics, mark DCC cells as N/A — pipeline does not produce them.
 
 Raw run registry available locally at `final_code/runs/` (231 `metrics.json` files).
+
+---
+
+## 8. Update (2026-05-21, later that day) — proper ordering controls
+
+The original "alphabetical" cell was a **misnomer**: `alphabetical_permutation(n)` in `final_code/src/thesis/features/cluster.py` returned the identity permutation, and `TICKERS_FMP32` in `final_code/src/thesis/data/universe.py` is **grouped by asset class** (FX → Equity → Commodity → Rates), not lexicographic. So the original "alphabetical vs quasi_diag" head-to-head was actually *asset-class-grouped ordering* vs *HRP-clustered ordering* — two pre-blocked orderings.
+
+To make the ordering claim honest, two new permutations were added in `final_code/src/thesis/features/cluster.py` and a focused 2-cell × 11-fold × 3-seed sweep was run (`configs/ordering_controls.yaml`):
+
+- `lexsorted` — true lex sort of the ticker labels (mixes asset classes: `AUDUSD, BWX, CADUSD, CHFUSD, DBA, DBB, …`)
+- `random`    — seeded random permutation per training seed (the proper null control)
+
+Same architecture (W=60, F=60), same training schedule.
+
+**Head-to-head, 33 paired runs per ordering, same primary cfg:**
+
+| ordering | `cfg_hash` | mean val Frob² log-cov | mean GMV Sharpe | mean HRP Sharpe | mean QLIKE |
+|---|---|---:|---:|---:|---:|
+| `quasi_diag` (HRP-clustered) | `83e8f4b19ca7` | 18.13 | **0.871** | 0.812 | 20.19 |
+| `lexsorted` (true alphabetical) | `77bcfce518fb` | 18.24 | **0.858** | 0.808 | 19.70 |
+| `random` (proper null) | `c3912f6bed2e` | 18.28 | 0.832 | 0.798 | 19.81 |
+| `alphabetical` (identity / asset-class-grouped, legacy label) | `ac88e674d565` | 18.27 | 0.795 | 0.798 | 19.57 |
+
+**Pairwise paired-t tests on GMV Sharpe (per fold×seed):**
+
+| A | B | mean(A−B) | t | p |
+|---|---|---:|---:|---:|
+| quasi_diag | lexsorted | +0.013 | +0.50 | **0.62** |
+| quasi_diag | random | +0.039 | +1.58 | 0.12 |
+| quasi_diag | alphabetical (grouped) | +0.076 | +2.66 | **0.012** |
+| lexsorted | random | +0.026 | +0.80 | 0.43 |
+| lexsorted | alphabetical (grouped) | +0.063 | +1.66 | 0.11 |
+| random | alphabetical (grouped) | +0.037 | +1.05 | 0.30 |
+
+**What the original §2 claim actually showed:** `quasi_diag` beats *asset-class-grouped* at p = 0.012 paired-t (or p = 0.0 by DM on Frob loss). That part holds.
+
+**What it did not show, but Section 2 of FINDINGS implied:**
+
+1. **quasi-diag does *not* beat true alphabetical** in this sample. Mean GMV Sharpe gap is +0.013 with p = 0.62 — indistinguishable from noise.
+2. **quasi-diag does *not* beat a proper random null** at p < 0.05 either (p = 0.12, n = 33).
+3. **The asset-class-grouped ordering is the worst of the four** — strictly *worse* than random. Hypothesis: pre-blocking by asset class biases the CNN kernels toward an input-order block structure that does not match the true cross-class covariance pattern, while quasi-diag, lex, and random all expose more varied local neighbourhoods.
+
+**Take-aways for the manuscript (updated):**
+
+- The "quasi-diagonalisation helps" narrative needs to be rewritten as "HRP-clustered ordering helps **vs an asset-class-grouped baseline**, but the effect is statistically indistinguishable from a true lexicographic ordering at this sample size." That is a different claim and a much weaker headline.
+- Rename `alphabetical` → `input_grouped` (or `asset_class_grouped`) in code and prose. The legacy label is actively misleading.
+- Re-frame Section §2: the "central claim" is no longer "HRP beats no-structure" but "structured *non-asset-grouped* orderings beat asset-grouped orderings" — and HRP is one example of such an ordering, not uniquely best.
+- Add `lexsorted` and `random` baselines to the main ordering table; do not bury them.
+
+**New tables on disk**: the ordering-control runs live at `final_code/runs/{77bcfce518fb,c3912f6bed2e}_f{01..11}_s{0..2}/`. The mini-sweep adds 66 runs (298 total `metrics.json` on disk). Headline aggregates are not yet wired into the `thesis-report` plotters because those filter on the legacy `{quasi_diag, alphabetical}` two-class set — extending the plotters and re-rendering the figures is the next step.
+
+Code changes for this update:
+- `final_code/src/thesis/features/cluster.py` — added `lexsorted_permutation`, `random_permutation`, kept `alphabetical_permutation` as a backwards-compat legacy alias with an explicit deprecation docstring.
+- `final_code/src/thesis/config.py` — `ordering` Literal extended to `{quasi_diag, alphabetical, lexsorted, random}`.
+- `final_code/src/thesis/walkforward/harness.py` — dispatch on the new ordering labels.
+- `final_code/configs/ordering_controls.yaml` — 2-cell sweep grid.
+

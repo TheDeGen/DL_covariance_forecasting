@@ -12,7 +12,12 @@ import numpy as np
 import pandas as pd
 
 from thesis.config import Run
-from thesis.features.cluster import alphabetical_permutation, fit_training_permutation
+from thesis.features.cluster import (
+    alphabetical_permutation,
+    fit_training_permutation,
+    lexsorted_permutation,
+    random_permutation,
+)
 from thesis.features.cov import build_cov_stack
 from thesis.features.quasidiag import apply_permutation
 from thesis.features.scaling import PerEntryScaler, make_scaler
@@ -51,6 +56,12 @@ def build_features(cfg: Run, fold: Fold, returns: pd.DataFrame) -> FeatureBundle
     # ---- permutation (computed from linear-space correlations) -------------------
     if cfg.features.ordering == "alphabetical":
         perm = alphabetical_permutation(N)
+    elif cfg.features.ordering == "lexsorted":
+        perm = lexsorted_permutation(list(returns.columns))
+    elif cfg.features.ordering == "random":
+        # Derive a deterministic per-(seed) permutation. Mixing fold_id would
+        # change the ordering across folds, which breaks the comparison.
+        perm = random_permutation(N, seed=cfg.train.seed)
     elif cfg.features.ordering == "quasi_diag":
         perm = fit_training_permutation(
             S, cov_dates, train_end=fold.train_end,

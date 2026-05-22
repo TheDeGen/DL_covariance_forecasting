@@ -23,11 +23,13 @@ import typer
 
 from thesis.aggregation.registry import load_registry
 from thesis.aggregation.report import (
+    render_attention_heatmap as _render_attention_heatmap_full,
     render_block_decomp_bar as _render_block_decomp_full,
     render_dcc_comparison_panel as _render_dcc_comparison_full,
     render_diag_residuals as _render_diag_residuals_full,
     render_drawdown as _render_drawdown_full,
     render_equity_curves as _render_equity_curves_full,
+    render_lambda_min_hist as _render_lambda_min_hist_full,
     render_leading_eig as _render_leading_eig_full,
     render_loss_curves as _render_loss_curves_full,
     render_per_fold_qlike_strip as _render_per_fold_qlike_full,
@@ -114,6 +116,7 @@ _PLOT_DISPATCH: dict[str, str] = {
     "residual_hist":   "residual_hist.pdf",
     "diag_residuals":  "diag_residuals.pdf",
     "leading_eig":     "leading_eig.pdf",
+    "lambda_min_hist": "lambda_min_hist.pdf",
     "loss_curves":     "loss_curves.pdf",
     "ordering_delta":  "ordering_delta.pdf",
 }
@@ -165,6 +168,8 @@ def main(
             reg, out_dir / _PLOT_DISPATCH["diag_residuals"], group_by=group_by, facet=facet),
         "leading_eig":     lambda: _render_leading_eig_full(
             reg, out_dir / _PLOT_DISPATCH["leading_eig"], group_by=group_by, facet=facet),
+        "lambda_min_hist": lambda: _render_lambda_min_hist_full(
+            reg, out_dir / _PLOT_DISPATCH["lambda_min_hist"], group_by=group_by, facet=facet),
         "loss_curves":     lambda: _render_loss_curves_full(
             reg, out_dir / _PLOT_DISPATCH["loss_curves"], group_by=group_by, facet=facet),
         "ordering_delta":  lambda: _render_ordering_delta_full(
@@ -275,6 +280,32 @@ def portfolio_scatter_cmd(
     df = pd.read_csv(table)
     out_path = _render_portfolio_scatter_full(
         df, out_path=out, cov_window=cov_window, horizon_F=horizon_f)
+    typer.echo(f"wrote {out_path}")
+
+
+@app.command("attention-heatmap")
+def attention_heatmap_cmd(
+    out: Path = typer.Option(
+        Path("writing/figures/attention_heatmap_calm_stress.pdf"), "--out"),
+    folds: str = typer.Option(
+        "5:calm,6:COVID,8:inflation", "--folds",
+        help="comma-separated fold_id:label pairs. Maps registry fold ids "
+             "to regime labels for the side-by-side panels."),
+) -> None:
+    """Render the §3.5.3 mean-MHA-weight heatmap faceted by calm vs stress folds."""
+    reg = load_registry()
+    if reg.empty:
+        raise typer.BadParameter("registry empty")
+    mapping: dict[int, str] = {}
+    for tok in folds.split(","):
+        tok = tok.strip()
+        if not tok or ":" not in tok:
+            continue
+        fid, label = tok.split(":", 1)
+        mapping[int(fid)] = label.strip()
+    if not mapping:
+        raise typer.BadParameter("no valid fold:label pairs in --folds")
+    out_path = _render_attention_heatmap_full(reg, out_path=out, regime_fold_map=mapping)
     typer.echo(f"wrote {out_path}")
 
 

@@ -51,6 +51,10 @@ class EvalArrays:
     S_sample_test:     np.ndarray  # (B, N, N) trailing sample cov, original ticker order
     diag_delta:        np.ndarray  # (N,) fitted diagonal calibration in log space
     post_processing:   EvalPostProcessing
+    # Optional MHA weights captured during the test forward pass. Shape
+    # (B, T, T) after averaging across heads. ``None`` when the model does
+    # not expose attention capture (e.g. CNN-only ablation).
+    attn_weights:      np.ndarray | None = None
 
     def metadata_dict(self) -> dict[str, float | str]:
         """Serialisable record of the post-processing settings + fitted diagonal correction."""
@@ -86,11 +90,20 @@ def compute_eval_arrays(
     device = next(model.parameters()).device
     was_training = model.training
     model.eval()
+    # Toggle attention capture only if the model exposes the hook (CNNLSTMAttn).
+    prev_capture = getattr(model, "capture_attn", None)
+    if prev_capture is not None:
+        model.capture_attn = True
+    attn_weights: np.ndarray | None = None
     try:
         with torch.no_grad():
             L_pred_va = model(torch.from_numpy(X_va).to(device)).cpu().numpy()
             L_pred_raw = model(torch.from_numpy(X_te).to(device)).cpu().numpy()
+        if prev_capture is not None and getattr(model, "last_attn_weights", None) is not None:
+            attn_weights = model.last_attn_weights.cpu().numpy()
     finally:
+        if prev_capture is not None:
+            model.capture_attn = prev_capture
         if was_training:
             model.train()
     L_true = np.asarray(Y_te)
@@ -128,4 +141,5 @@ def compute_eval_arrays(
         S_sample_test=S_sample_test,
         diag_delta=delta,
         post_processing=post,
+        attn_weights=attn_weights,
     )

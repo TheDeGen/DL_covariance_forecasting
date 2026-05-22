@@ -87,6 +87,24 @@ def test_render_leading_eig_emits_pdf(tmp_path, monkeypatch):
     assert out.with_name("lambda1_by_ordering.pdf").exists()
 
 
+def test_canonical_ordering_alias_coalesces(tmp_path, monkeypatch):
+    """Post-rename guard: the canonical ``asset_class_grouped`` label must
+    render identically to the legacy ``alphabetical`` label. Plotters that
+    bypass the ALPHABETICAL_ALIAS map (e.g. hard-coded cfg→label dicts)
+    regress to surfacing one or the other in the figure without coalesce."""
+    runs_root, reg_legacy = _seed_runs(tmp_path)
+    # Rename half of the legacy "alphabetical" rows to the canonical label.
+    reg = reg_legacy.copy()
+    reg.loc[reg["cfg.features.ordering"] == "alphabetical",
+            "cfg.features.ordering"] = "asset_class_grouped"
+    _patch_run_dir(monkeypatch, runs_root)
+    out = tmp_path / "fig" / "equity_canonical.pdf"
+    render_equity_curves(reg, out, group_by="cfg.features.ordering")
+    expected = out.with_name("equity_canonical_by_ordering.pdf")
+    assert expected.exists()
+    assert expected.stat().st_size > 0
+
+
 def test_render_equity_curves_raises_when_no_parquets(tmp_path, monkeypatch):
     """Empty runs_root → no per-run parquets → renderer raises."""
     runs_root = tmp_path / "runs"

@@ -121,6 +121,8 @@ def dendrogram_figure(
     fold,
     *,
     out_path: Path | str,
+    cluster_labels_path: Path | str | None = None,
+    n_clusters: int = 6,
 ) -> Path:
     """Render a fold-training-window HRP dendrogram with economic-group leaf colours.
 
@@ -210,6 +212,22 @@ def dendrogram_figure(
     fig.tight_layout()
     fig.savefig(out)
     plt.close(fig)
+
+    if cluster_labels_path is not None:
+        from scipy.cluster.hierarchy import cut_tree, leaves_list
+        leaf_order = leaves_list(Z).astype(np.int64)
+        cluster_id = cut_tree(Z, n_clusters=n_clusters).ravel().astype(np.int64)
+        leaf_rank = {int(idx): rank for rank, idx in enumerate(leaf_order)}
+        labels_df = pd.DataFrame({
+            "instrument": tickers,
+            "economic_group": [GROUPS.get(t, "") for t in tickers],
+            "cluster_id":  cluster_id,
+            "leaf_order":  [leaf_rank[i] for i in range(len(tickers))],
+        }).sort_values("leaf_order").reset_index(drop=True)
+        labels_out = Path(cluster_labels_path)
+        labels_out.parent.mkdir(parents=True, exist_ok=True)
+        labels_df.to_csv(labels_out, index=False)
+
     return out
 
 
@@ -592,6 +610,141 @@ def _render_leading_eig_panel(reg: pd.DataFrame, out_path: Path, group_by: str) 
     ax.set_ylabel(r"$\lambda_1$ of forecast / realised covariance")
     out_path.parent.mkdir(parents=True, exist_ok=True)
     plt.tight_layout(); plt.savefig(out_path); plt.close(fig)
+
+_REGIME_FOLD_MAP: dict[int, str] = {5: "calm", 6: "COVID", 8: "inflation"}
+
+
+def render_attention_heatmap(
+    reg: pd.DataFrame,
+    out_path: Path | str,
+    *,
+    regime_fold_map: dict[int, str] | None = None,
+) -> Path:
+    """Mean MHA weights over the temporal window, faceted calm vs stress folds.
+
+    Pools every per-run ``attn_weights.parquet`` whose ``fold`` is in
+    ``regime_fold_map``, groups by regime label, averages over (run, date),
+    and renders one (T × T) heatmap per regime. Diagonal-heavy mass means the
+    head leans on recent windows; off-diagonal mass signals long-range borrowing.
+    """
+    mapping = regime_fold_map if regime_fold_map is not None else _REGIME_FOLD_MAP
+    if "fold" not in reg.columns or "run_id" not in reg.columns:
+        raise RuntimeError("render_attention_heatmap: registry missing fold or run_id")
+
+    # Group runs by regime; pool weights as a sum + count for mean.
+    regime_sums: dict[str, np.ndarray] = {}
+    regime_counts: dict[str, int] = {}
+    for _, row in reg.iterrows():
+        fold_id = row.get("fold")
+        if pd.isna(fold_id):
+            continue
+        regime = mapping.get(int(fold_id))
+        if regime is None:
+            continue
+        df = _load_artifact(row["run_id"], "attn_weights")
+        if df is None:
+            continue
+        # Long-form -> (T, T) per date, average across dates within this run.
+        if not {"query_t", "key_t", "weight"} <= set(df.columns):
+            continue
+        T = int(df["query_t"].max()) + 1
+        pivot = df.pivot_table(
+            index="query_t", columns="key_t", values="weight", aggfunc="mean",
+        ).reindex(index=range(T), columns=range(T)).to_numpy()
+        prev = regime_sums.get(regime)
+        regime_sums[regime] = pivot if prev is None else (prev + pivot)
+        regime_counts[regime] = regime_counts.get(regime, 0) + 1
+
+    if not regime_sums:
+        raise RuntimeError("render_attention_heatmap: no attn_weights parquets matched the regime fold map")
+
+    n_panels = len(regime_sums)
+    fig, axes = plt.subplots(1, n_panels, figsize=(4.0 * n_panels, 4.2),
+                              squeeze=False)
+    vmax = max((m / regime_counts[k]).max() for k, m in regime_sums.items())
+    for ax, (regime, summ) in zip(axes[0], regime_sums.items()):
+        mean = summ / regime_counts[regime]
+        im = ax.imshow(mean, origin="lower", cmap="viridis", vmin=0, vmax=vmax,
+                        aspect="equal")
+        ax.set_title(f"{regime} (n={regime_counts[regime]})")
+        ax.set_xlabel("key time step")
+        ax.set_ylabel("query time step")
+    fig.colorbar(im, ax=axes[0].tolist(), shrink=0.85, label="mean attention weight")
+    out = Path(out_path)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    plt.tight_layout()
+    plt.savefig(out, bbox_inches="tight")
+    plt.close(fig)
+    return out
+
+
+def render_lambda_min_hist(
+    reg: pd.DataFrame,
+    out_path: Path | str,
+    *,
+    group_by: str = "cfg.features.ordering",
+    facet: str = "ordering",
+    eigen_floor: float = 1e-8,
+) -> dict[str, Path]:
+    """Minimum-eigenvalue histogram of forecast covariances per group.
+
+    Documents the residual failure rate of the eigen-floor safeguard
+    (thesis §3.4.2). Reads the smallest descending-rank eigenvalue
+    (``eig_pred_rank{N}``) from each run's ``samples.parquet`` and pools
+    across runs within each facet group.
+    """
+    written: dict[str, Path] = {}
+    for f, p, gb in _for_each_facet(out_path, facet, group_by):
+        if gb not in reg.columns:
+            log.warning("lambda_min_hist: registry missing %s — skipping panel", gb)
+            continue
+        _render_lambda_min_hist_panel(reg, p, group_by=gb, eigen_floor=eigen_floor)
+        written[f] = p
+    if not written:
+        raise RuntimeError("no lambda_min_hist panels written")
+    return written
+
+
+def _render_lambda_min_hist_panel(reg: pd.DataFrame, out_path: Path,
+                                   group_by: str, eigen_floor: float) -> None:
+    series: dict[str, np.ndarray] = {}
+    for grp_value, run_ids in _group_runs(reg, group_by).items():
+        vals: list[np.ndarray] = []
+        for run_id in run_ids:
+            df = _load_artifact(run_id, "samples")
+            if df is None:
+                continue
+            rank_cols = [c for c in df.columns if c.startswith("eig_pred_rank")]
+            if not rank_cols:
+                continue
+            # Smallest descending-rank index = minimum eigenvalue.
+            last_rank = max(int(c[len("eig_pred_rank"):]) for c in rank_cols)
+            col = f"eig_pred_rank{last_rank}"
+            vals.append(df[col].to_numpy())
+        if vals:
+            series[str(grp_value)] = np.concatenate(vals)
+    if not series:
+        raise RuntimeError("no samples parquets with eig_pred_rank* columns found")
+    fig, ax = plt.subplots(figsize=(8, 4))
+    for k, vals in series.items():
+        finite = vals[np.isfinite(vals)]
+        if finite.size == 0:
+            continue
+        # Log10 transform for a stable axis spanning many orders of magnitude.
+        log10_vals = np.log10(np.maximum(finite, np.finfo(float).tiny))
+        ax.hist(log10_vals, bins=60, alpha=0.5, density=True, label=k)
+        below_floor = int((finite < eigen_floor).sum())
+        log.info("lambda_min_hist: %s n=%d below_floor=%d (eps=%.1e)",
+                 k, finite.size, below_floor, eigen_floor)
+    ax.axvline(np.log10(eigen_floor), color="red", linestyle="--", lw=1.0,
+               label=fr"$\varepsilon = 10^{{{int(np.log10(eigen_floor))}}}$")
+    ax.set_xlabel(r"$\log_{10}\,\lambda_{\min}$ of forecast covariance")
+    ax.set_ylabel("density")
+    ax.set_title(f"Minimum-eigenvalue distribution by {_pretty_groupby(group_by)}")
+    ax.legend(fontsize=8); ax.grid(alpha=0.3)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    plt.tight_layout(); plt.savefig(out_path); plt.close(fig)
+
 
 def render_residual_hist(
     reg: pd.DataFrame,
@@ -1343,6 +1496,7 @@ def render_sharpe_forest(
                    label=f"1/N Sharpe = {one_n:.3f}")
     ax.set_yticks(range(len(rows)))
     ax.set_yticklabels([r[2] for r in rows])
+    ax.set_ylabel("Strategy × ordering")
     ax.invert_yaxis()
     ax.set_xlabel("Mean Sharpe (post-cost) ± 1.96/√n")
     ax.set_title("Risk-adjusted return by strategy and covariance source")
@@ -1378,7 +1532,7 @@ def render_block_decomp_bar(
                    "between_mse": "Between-block"}
     palette = plt.get_cmap("tab10")
     colors = {alpha_cfg: palette(1), qd_cfg: palette(0)}
-    cfg_label = {alpha_cfg: "Alphabetical", qd_cfg: "Quasi-diagonal"}
+    cfg_label = {alpha_cfg: "Asset-class-grouped", qd_cfg: "Quasi-diagonal"}
 
     n_comp = len(components)
     x = np.arange(n_comp)

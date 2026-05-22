@@ -19,6 +19,8 @@ import yaml
 
 from thesis.aggregation.registry import append_row
 from thesis.benchmarks.dcc_garch import dcc_garch_forecast
+from thesis.benchmarks.ewma_riskmetrics import ewma_riskmetrics_forecast
+from thesis.benchmarks.ledoit_wolf import lw_linear
 from thesis.config import DataCfg
 from thesis.data import load_returns
 from thesis.eval.backtest import perf_table, run_backtest
@@ -58,26 +60,49 @@ def _realised_cov(returns: pd.DataFrame, fold: Fold, horizon_F: int) -> np.ndarr
     return (R.T @ R) / max(1, len(window) - 1)
 
 
-def _dcc_run(fold: Fold, returns: pd.DataFrame, horizon_F: int,
-             cov_window: int = 60, tc_bps: float = 10.0,
-             strategies: tuple[str, ...] = ("gmv", "hrp", "oneN")) -> dict:
+_CLASSICAL_REGISTRY: dict[str, dict] = {
+    "dcc_garch": {
+        "forecast": dcc_garch_forecast,
+        "run_id_stem": "dccgarch",
+        "cfg_hash_stem": "dccgarch_F",
+        "needs_horizon": True,
+    },
+    "ledoit_wolf": {
+        "forecast": lambda train, h: lw_linear(train.values),
+        "run_id_stem": "lwlinear",
+        "cfg_hash_stem": "lwlinear_F",
+        "needs_horizon": False,
+    },
+    "ewma": {
+        "forecast": lambda train, h: ewma_riskmetrics_forecast(train.values, h),
+        "run_id_stem": "ewma094",
+        "cfg_hash_stem": "ewma094_F",
+        "needs_horizon": False,
+    },
+}
+
+
+def _classical_run(model: str, fold: Fold, returns: pd.DataFrame, horizon_F: int,
+                    cov_window: int = 60, tc_bps: float = 10.0,
+                    strategies: tuple[str, ...] = ("gmv", "hrp", "oneN")) -> dict:
+    spec = _CLASSICAL_REGISTRY[model]
     train = returns.loc[fold.train_start:fold.train_end]
-    log.info("fold %d: DCC-GARCH on %d training rows -> %d-day forecast",
-             fold.fold_id, len(train), horizon_F)
-    sigma_pred = dcc_garch_forecast(train, horizon_F)
+    log.info("fold %d: %s on %d training rows -> %d-day forecast",
+             fold.fold_id, model, len(train), horizon_F)
+    sigma_pred = np.asarray(spec["forecast"](train, horizon_F), dtype=np.float64)
     sigma_true = _realised_cov(returns, fold, horizon_F)
 
     # SPD diagnostics
     eigvals = np.linalg.eigvalsh(0.5 * (sigma_pred + sigma_pred.T))
     if (eigvals <= 0).any():
-        log.warning("fold %d: DCC-GARCH forecast has %d non-positive eigenvalues "
+        log.warning("fold %d: %s forecast has %d non-positive eigenvalues "
                     "(min=%.3e); flooring is not applied for benchmark fidelity",
-                    fold.fold_id, int((eigvals <= 0).sum()), float(eigvals.min()))
+                    fold.fold_id, model, int((eigvals <= 0).sum()), float(eigvals.min()))
 
     row = {
-        "run_id":       f"dccgarch_f{fold.fold_id:02d}",
-        "model_type":   "dcc_garch",
-        "cfg_hash":     f"dccgarch_F{horizon_F}",
+        "run_id":       f"{spec['run_id_stem']}_f{fold.fold_id:02d}",
+        "model_type":   model,
+        "cfg_hash":     f"{spec['cfg_hash_stem']}{horizon_F}",
         "fold":         fold.fold_id,
         "seed":         0,
         "test_frob_cov": float(frobenius(sigma_pred, sigma_true)),
@@ -135,6 +160,9 @@ def main(
     cfg_path: Path = typer.Option(..., "--cfg", exists=True),
     folds_spec: str = typer.Option("5,6,8", "--folds",
                                     help="comma/range fold spec, e.g. '5,6,8' or '5-8'"),
+    model: str = typer.Option(
+        "dcc_garch", "--model",
+        help="classical benchmark to run: dcc_garch | ledoit_wolf | ewma"),
     dry_run: bool = typer.Option(False, "--dry-run"),
 ) -> None:
     raw = yaml.safe_load(cfg_path.read_text()) or {}
@@ -153,8 +181,10 @@ def main(
     if missing:
         raise SystemExit(f"unknown fold ids: {missing}")
 
-    log.info("benchmark: DCC-GARCH on folds %s, F=%d, universe=%s",
-             fold_ids, horizon_F, cfg_data.universe)
+    if model not in _CLASSICAL_REGISTRY:
+        raise SystemExit(f"unknown --model {model}; options: {list(_CLASSICAL_REGISTRY)}")
+    log.info("benchmark: %s on folds %s, F=%d, universe=%s",
+             model, fold_ids, horizon_F, cfg_data.universe)
     if dry_run:
         for fid in fold_ids:
             log.info("[dry-run] fold=%d", fid)
@@ -162,8 +192,8 @@ def main(
 
     returns = load_returns(cfg_data)
     for fid in fold_ids:
-        row = _dcc_run(folds[fid], returns, horizon_F, cov_window=cov_window,
-                       tc_bps=tc_bps)
+        row = _classical_run(model, folds[fid], returns, horizon_F,
+                              cov_window=cov_window, tc_bps=tc_bps)
         append_row(row)
         log.info("fold %d done: frob=%.3e qlike=%.3f min_eig=%.3e gmv_sharpe=%s",
                  fid, row["test_frob_cov"], row["test_qlike"], row["min_eig"],

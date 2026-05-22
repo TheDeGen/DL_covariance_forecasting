@@ -431,6 +431,115 @@ def dm_pairwise_table(
 
     return out.sort_values("p_two_sided")
 
+
+# ---------------------------------------------------------------------------
+# Per-fold QLIKE differentials (regime-conditional audit trail)
+# ---------------------------------------------------------------------------
+
+# Legacy registry label for the asset-class-grouped ordering (kept under its
+# pre-rename name; see report_plots.ALPHABETICAL_ALIAS).
+_ASSET_CLASS_GROUPED_LABEL = "alphabetical"
+
+
+def per_fold_qlike_diffs_table(
+    registry: pd.DataFrame | None = None,
+    *,
+    quasi_diag_cfg_hash: str | None = None,
+    metric: str = "test_qlike",
+    obs_col: str = "fold",
+    method_col: str = "cfg_hash",
+    ordering_col: str = "cfg.features.ordering",
+    horizon_F: int = 60,
+    cov_window: int = 60,
+) -> pd.DataFrame:
+    """Per-fold QLIKE differentials anchored on the primary quasi-diag cell.
+
+    For each fold, computes the seed-averaged QLIKE for the canonical
+    quasi-diagonal cfg cell and subtracts the seed-averaged QLIKE for the
+    asset-class-grouped (legacy registry label ``alphabetical``) and
+    ``lexsorted`` baselines at the same ``(cov_window, horizon_F)``. Negative
+    entries indicate quasi-diag wins.
+
+    Columns: ``fold, fold_test_start, fold_test_end,
+    qd_minus_asset_class_grouped, qd_minus_lexsorted``. Baseline columns are
+    NaN for folds where the baseline cfg has no rows in the registry.
+
+    ``quasi_diag_cfg_hash`` selects the anchor cell explicitly; when ``None``
+    we pick the unique quasi-diag cfg matching ``(cov_window, horizon_F)``.
+    Raises ``KeyError`` if the anchor or no baselines can be resolved.
+    """
+    reg = registry if registry is not None else load_registry()
+    if reg.empty:
+        return pd.DataFrame(columns=[
+            "fold", "fold_test_start", "fold_test_end",
+            "qd_minus_asset_class_grouped", "qd_minus_lexsorted",
+        ])
+    needed = {metric, obs_col, method_col, ordering_col,
+              "cfg.features.cov_window", "cfg.target.horizon_F"}
+    missing = needed - set(reg.columns)
+    if missing:
+        raise KeyError(f"per_fold_qlike_diffs_table: missing registry columns {missing}")
+
+    cell = reg[(reg["cfg.features.cov_window"] == cov_window)
+               & (reg["cfg.target.horizon_F"] == horizon_F)].copy()
+    if cell.empty:
+        raise KeyError(f"no rows at cov_window={cov_window}, horizon_F={horizon_F}")
+
+    def _cfg_for(label: str) -> str | None:
+        sub = cell[cell[ordering_col] == label]
+        if sub.empty:
+            return None
+        hashes = sub[method_col].unique()
+        if len(hashes) > 1:
+            log.warning("per_fold_qlike_diffs_table: %s has %d cfg_hashes %s; "
+                        "picking first by seed-mean", label, len(hashes), list(hashes))
+        return str(hashes[0])
+
+    qd_cfg = quasi_diag_cfg_hash or _cfg_for("quasi_diag")
+    if qd_cfg is None:
+        raise KeyError("no quasi_diag cfg at the requested primary cell")
+    ag_cfg = _cfg_for(_ASSET_CLASS_GROUPED_LABEL)
+    lx_cfg = _cfg_for("lexsorted")
+
+    def _per_fold_mean(cfg: str | None) -> pd.Series:
+        if cfg is None:
+            return pd.Series(dtype=float)
+        sub = cell[cell[method_col] == cfg]
+        return sub.groupby(obs_col)[metric].mean()
+
+    qd_means = _per_fold_mean(qd_cfg)
+    ag_means = _per_fold_mean(ag_cfg)
+    lx_means = _per_fold_mean(lx_cfg)
+    if qd_means.empty:
+        raise KeyError(f"quasi_diag cfg {qd_cfg} has no per-fold rows")
+
+    # Fold date map from build_folds — keeps the CSV self-describing for
+    # downstream regime-conditional readers without re-querying the registry.
+    try:
+        from thesis.walkforward.folds import build_folds
+        fold_dates = {f.fold_id: (f.test_start, f.test_end) for f in build_folds()}
+    except Exception as e:
+        log.warning("per_fold_qlike_diffs_table: fold date lookup failed (%s); "
+                    "emitting NaT dates", e)
+        fold_dates = {}
+
+    rows: list[dict[str, object]] = []
+    for fold_id, qd in qd_means.items():
+        ts, te = fold_dates.get(int(fold_id), (pd.NaT, pd.NaT))
+        rows.append({
+            "fold":            int(fold_id),
+            "fold_test_start": ts,
+            "fold_test_end":   te,
+            "qd_minus_asset_class_grouped":
+                float(qd - ag_means[fold_id]) if fold_id in ag_means.index else float("nan"),
+            "qd_minus_lexsorted":
+                float(qd - lx_means[fold_id]) if fold_id in lx_means.index else float("nan"),
+        })
+    return (pd.DataFrame(rows)
+            .sort_values("fold")
+            .reset_index(drop=True))
+
+
 def _stack_per_sample_losses(
     reg: pd.DataFrame,
     *,
@@ -646,6 +755,141 @@ def dsr_table(
         return pd.DataFrame()
     out = pd.DataFrame(rows).sort_values(["strategy", "sharpe"], ascending=[True, False])
     return out
+
+
+# ---------------------------------------------------------------------------
+# Jobson–Korkie–Memmel pairwise Sharpe-difference test
+# ---------------------------------------------------------------------------
+
+
+def _load_per_cfg_daily_returns(
+    reg: pd.DataFrame,
+    *,
+    strategy: str,
+    method_col: str = "cfg_hash",
+) -> dict[str, pd.Series]:
+    """For each cfg_hash, build the cross-fold concatenated daily-return series
+    for ``strategy``. Averages across seeds at each date when present.
+    """
+    out: dict[str, pd.Series] = {}
+    if "run_id" not in reg.columns:
+        return out
+    for cfg_hash, sub in reg.groupby(method_col):
+        frames: list[pd.Series] = []
+        for run_id in sub["run_id"].unique():
+            df = _load_artifact(run_id, "daily_returns")
+            if df is None or strategy not in df.columns:
+                continue
+            s = df[strategy].dropna()
+            if s.empty:
+                continue
+            frames.append(s)
+        if not frames:
+            continue
+        cat = pd.concat(frames, axis=0)
+        try:
+            agg = cat.groupby(level=0).mean().sort_index()
+        except (TypeError, KeyError):
+            agg = cat
+        out[str(cfg_hash)] = agg
+    return out
+
+
+def _memmel_jkm(r_a: np.ndarray, r_b: np.ndarray, *, T: int = TRADING_DAYS_PER_YEAR
+                ) -> tuple[float, float, float, float, int]:
+    """Memmel (2003) correction of Jobson–Korkie (1981).
+
+    Returns ``(sharpe_a_ann, sharpe_b_ann, z, p_two_sided, n)``. Sharpe ratios
+    are annualised with the trading-day count ``T``; the test statistic is
+    computed on daily moments.
+    """
+    a = np.asarray(r_a, dtype=np.float64)
+    b = np.asarray(r_b, dtype=np.float64)
+    mask = np.isfinite(a) & np.isfinite(b)
+    a = a[mask]; b = b[mask]
+    n = a.size
+    if n < 30:
+        return (float("nan"),) * 4 + (n,)
+    mu_a, mu_b = a.mean(), b.mean()
+    s_a, s_b = a.std(ddof=1), b.std(ddof=1)
+    if s_a == 0 or s_b == 0:
+        return (float("nan"),) * 4 + (n,)
+    sr_a, sr_b = mu_a / s_a, mu_b / s_b
+    rho = float(np.corrcoef(a, b)[0, 1])
+    # Memmel (2003) variance of the daily Sharpe difference.
+    theta = (1.0 / n) * (
+        2.0 * (1.0 - rho)
+        + 0.5 * (sr_a ** 2 + sr_b ** 2 - 2.0 * sr_a * sr_b * rho ** 2)
+    )
+    if theta <= 0:
+        return (float("nan"),) * 4 + (n,)
+    z = (sr_a - sr_b) / np.sqrt(theta)
+    from scipy.stats import norm
+    p = 2.0 * (1.0 - norm.cdf(abs(z)))
+    sqrtT = np.sqrt(T)
+    return (float(sr_a * sqrtT), float(sr_b * sqrtT), float(z), float(p), int(n))
+
+
+def jkm_sharpe_pairs(
+    registry: pd.DataFrame | None = None,
+    *,
+    strategies: Iterable[str] = ("gmv", "hrp", "oneN"),
+    method_col: str = "cfg_hash",
+    T: int = TRADING_DAYS_PER_YEAR,
+) -> pd.DataFrame:
+    """Pairwise Jobson–Korkie–Memmel Sharpe-difference tests, per strategy.
+
+    For each strategy, builds the per-cfg daily-return series via
+    :func:`_load_per_cfg_daily_returns` and runs every unordered cfg pair
+    through :func:`_memmel_jkm`. Output: ``strategy, cfg_a, cfg_b,
+    sharpe_a, sharpe_b, sharpe_diff, jkm_z, jkm_p, n``.
+    """
+    reg = registry if registry is not None else load_registry()
+    if reg.empty:
+        return pd.DataFrame()
+
+    labels = _cfg_labels(reg, method_col=method_col).set_index(method_col)
+    rows: list[dict[str, object]] = []
+    for strat in strategies:
+        per_cfg = _load_per_cfg_daily_returns(reg, strategy=strat, method_col=method_col)
+        cfgs = sorted(per_cfg.keys())
+        for i in range(len(cfgs)):
+            for j in range(i + 1, len(cfgs)):
+                c_a, c_b = cfgs[i], cfgs[j]
+                # Date-align before testing so n is identical for both legs.
+                joined = pd.concat([per_cfg[c_a], per_cfg[c_b]], axis=1, join="inner")
+                if joined.empty:
+                    continue
+                sr_a, sr_b, z, p, n = _memmel_jkm(
+                    joined.iloc[:, 0].to_numpy(),
+                    joined.iloc[:, 1].to_numpy(),
+                    T=T,
+                )
+                row: dict[str, object] = {
+                    "strategy":     strat,
+                    "cfg_a":        c_a,
+                    "cfg_b":        c_b,
+                    "sharpe_a":     sr_a,
+                    "sharpe_b":     sr_b,
+                    "sharpe_diff":  sr_a - sr_b if np.isfinite(sr_a) and np.isfinite(sr_b) else float("nan"),
+                    "jkm_z":        z,
+                    "jkm_p":        p,
+                    "n":            n,
+                }
+                if c_a in labels.index:
+                    for k in ("ordering", "cov_window", "horizon_F"):
+                        if k in labels.columns:
+                            row[f"a_{k}"] = labels.loc[c_a][k]
+                if c_b in labels.index:
+                    for k in ("ordering", "cov_window", "horizon_F"):
+                        if k in labels.columns:
+                            row[f"b_{k}"] = labels.loc[c_b][k]
+                rows.append(row)
+    if not rows:
+        return pd.DataFrame()
+    return (pd.DataFrame(rows)
+            .sort_values(["strategy", "jkm_p"], na_position="last")
+            .reset_index(drop=True))
 
 
 # ---------------------------------------------------------------------------

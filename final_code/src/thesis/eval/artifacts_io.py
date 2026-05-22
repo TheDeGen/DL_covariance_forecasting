@@ -52,12 +52,35 @@ def write_per_run_parquets(
 
     written["samples"] = _write_samples(art, art_dir, sample_dates)
     written["diag_residuals"] = _write_diag_residuals(art, art_dir, tickers, inv_perm)
+    if getattr(art.ea, "attn_weights", None) is not None:
+        written["attn_weights"] = _write_attn_weights(art, art_dir, sample_dates)
 
     if art.backtest is not None:
         written["rebalances"] = _write_rebalances(art, art_dir, tickers)
         written["daily_returns"] = _write_daily_returns(art, art_dir)
 
     return written
+
+
+def _write_attn_weights(art, art_dir: Path, sample_dates: pd.DatetimeIndex) -> Path:
+    """Long-form per-sample MHA weights: (date, query_t, key_t, weight).
+
+    Stored long-form so downstream readers (calm/stress-faceted heatmap) can
+    group by ``(date)`` and average without re-shaping a tensor. Drives the
+    §3.5.3 interpretability heatmap.
+    """
+    W = np.asarray(art.ea.attn_weights)  # (B, T, T)
+    B, T, _ = W.shape
+    rows = {
+        "date":    np.repeat(np.asarray(sample_dates, dtype="datetime64[ns]"), T * T),
+        "query_t": np.tile(np.repeat(np.arange(T), T), B),
+        "key_t":   np.tile(np.arange(T), B * T),
+        "weight":  W.reshape(-1).astype(np.float64),
+    }
+    df = pd.DataFrame(rows)
+    out = art_dir / "attn_weights.parquet"
+    df.to_parquet(out, index=False)
+    return out
 
 
 def _write_samples(art, art_dir: Path, sample_dates: pd.DatetimeIndex) -> Path:

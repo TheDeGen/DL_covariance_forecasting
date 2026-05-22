@@ -16,7 +16,9 @@ from thesis.aggregation.report import (
     dsr_table,
     friedman_nemenyi_table,
     horizon_robustness_table,
+    jkm_sharpe_pairs,
     mcs_table,
+    per_fold_qlike_diffs_table,
     portfolio_master_table,
     quasidiag_heatmap_pair,
 )
@@ -239,6 +241,42 @@ def main(
         except Exception as e:
             log.warning("DSR skipped: %s", e)
 
+    # ---- JKM pairwise Sharpe-difference tests ----
+    if do_dsr and not skip_stats:
+        try:
+            jkm = jkm_sharpe_pairs(reg)
+            if jkm.empty:
+                log.warning("jkm_sharpe_pairs empty")
+            else:
+                jkm.to_csv(out_dir / "jkm_sharpe_pairs.csv", index=False)
+                typer.echo("\nJKM-Memmel pairwise Sharpe tests (top 10 by p):")
+                typer.echo(jkm.round(4).head(10).to_string(index=False))
+        except Exception as e:
+            log.warning("jkm_sharpe_pairs skipped: %s", e)
+
+    # ---- MCS portfolio-Sharpe survivor set ----
+    if do_mcs and not skip_stats:
+        for sharpe_metric in ("gmv_sharpe", "hrp_sharpe", "oneN_sharpe"):
+            try:
+                m = mcs_table(reg, metric=sharpe_metric, alpha=mcs_alpha, n_boot=mcs_n_boot)
+                m.to_csv(out_dir / f"mcs_{sharpe_metric}.csv", index=False)
+                typer.echo(f"\nMCS ({sharpe_metric}, alpha={mcs_alpha}, in_mcs first):")
+                typer.echo(m.round(4).head(10).to_string())
+            except (KeyError, ValueError) as e:
+                log.warning("[%s] MCS skipped: %s", sharpe_metric, e)
+
+    # ---- Per-fold QLIKE differentials (regime-conditional audit trail) ----
+    try:
+        pf_diffs = per_fold_qlike_diffs_table(reg)
+        if pf_diffs.empty:
+            log.warning("per_fold_qlike_diffs_table empty")
+        else:
+            pf_diffs.to_csv(out_dir / "per_fold_qlike_diffs.csv", index=False)
+            typer.echo("\nper_fold_qlike_diffs (quasi_diag minus baselines, neg = qd wins):")
+            typer.echo(pf_diffs.round(4).to_string(index=False))
+    except (KeyError, ValueError) as e:
+        log.warning("per_fold_qlike_diffs_table skipped: %s", e)
+
     # ---- Phase 6.1: block-aware metrics aggregate ----
     if do_block_table:
         try:
@@ -303,6 +341,7 @@ def main(
                 dendrogram_figure(
                     returns, cfg_d, fold,
                     out_path=out_dir / f"dendrogram_fold{fold.fold_id}.pdf",
+                    cluster_labels_path=out_dir / f"cluster_labels_fold{fold.fold_id}.csv",
                 )
                 typer.echo(f"wrote dendrogram_fold{fold.fold_id}.pdf -> {out_dir}")
             if do_quasidiag:

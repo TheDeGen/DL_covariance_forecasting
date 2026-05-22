@@ -18,7 +18,9 @@ from thesis.aggregation.report_tables import (
     dsr_table,
     friedman_nemenyi_table,
     horizon_robustness_table,
+    jkm_sharpe_pairs,
     mcs_table,
+    per_fold_qlike_diffs_table,
     portfolio_master_table,
 )
 from thesis.aggregation.report_plots import (
@@ -30,6 +32,8 @@ from thesis.aggregation.report_plots import (
     render_diag_residuals,
     render_drawdown,
     render_equity_curves,
+    render_attention_heatmap,
+    render_lambda_min_hist,
     render_leading_eig,
     render_loss_curves,
     render_ordering_delta,
@@ -52,7 +56,9 @@ __all__ = [
     "dsr_table",
     "friedman_nemenyi_table",
     "horizon_robustness_table",
+    "jkm_sharpe_pairs",
     "mcs_table",
+    "per_fold_qlike_diffs_table",
     "portfolio_master_table",
     # plots
     "dendrogram_figure",
@@ -63,6 +69,8 @@ __all__ = [
     "render_diag_residuals",
     "render_drawdown",
     "render_equity_curves",
+    "render_attention_heatmap",
+    "render_lambda_min_hist",
     "render_leading_eig",
     "render_loss_curves",
     "render_ordering_delta",

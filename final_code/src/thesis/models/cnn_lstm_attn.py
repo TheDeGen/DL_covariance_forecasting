@@ -19,7 +19,7 @@ class CNNLSTMAttn(nn.Module):
 
     def __init__(
         self,
-        N: int = 25,
+        N: int = 32,
         T: int = 60,
         cnn_kernel: tuple[int, int, int] = (3, 3, 3),
         cnn_filters: tuple[int, int] = (32, 64),
@@ -65,6 +65,12 @@ class CNNLSTMAttn(nn.Module):
         self.layernorm = nn.LayerNorm(attn_dim)
         self.head = VechHead(attn_dim, N)
 
+        # Optional attention-weight capture for §3.5.3 interpretability
+        # diagnostics. Off by default — flipping costs nothing in training but
+        # disables the MHA fast path, so the eval CLIs toggle it explicitly.
+        self.capture_attn: bool = False
+        self.last_attn_weights: torch.Tensor | None = None
+
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         """x: (B, T, N, N) -> (B, N, N) predicted log-covariance (permuted space)."""
         B, T, N, _ = x.shape
@@ -76,7 +82,11 @@ class CNNLSTMAttn(nn.Module):
         h = self.proj(h)
         h = self.var_dropout(h)
         h, _ = self.lstm(h)
-        a, _ = self.attn(h, h, h, need_weights=False)
+        if self.capture_attn:
+            a, w = self.attn(h, h, h, need_weights=True, average_attn_weights=True)
+            self.last_attn_weights = w.detach()
+        else:
+            a, _ = self.attn(h, h, h, need_weights=False)
         h = self.layernorm(h + a)                            # residual + pre-head LN
         z = h[:, -1, :]                                      # last time step
         return self.head(z)                                  # (B, N, N), symmetric

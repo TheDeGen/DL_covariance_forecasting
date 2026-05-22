@@ -1028,6 +1028,33 @@ The four-way ordering analysis reported in Appendix~\ref{app:ordering-controls} 
 
 The DCC-GARCH(1,1) parametric benchmark \citep{engle2002dcc} of Section~\ref{sec:dcc-comparison} supplies a split verdict on the full 11-fold walk-forward panel. On GMV Sharpe the deep cells edge the benchmark ($0.871$ quasi-diagonal and $0.858$ lexicographic vs.\ $0.851$ for DCC), but the table-leading portfolio cell is the parametric one: DCC-GARCH combined with HRP \citep{lopez2016hrp} attains Sharpe $1.060$ and is the only candidate in Table~\ref{tab:portfolio-master} to clear the equal-weight benchmark on both Sharpe and drawdown, although the cell fails the Deflated Sharpe Ratio of \citet{bailey2014deflatedsharpe} at $p = 0.154$ and is reported as suggestive only. The matrix-distance comparison against DCC is currently portfolio-level only; the per-fold QLIKE aggregate for the \texttt{dccgarch\_F60} cell has not yet been emitted to the registry (Section~\ref{sec:dcc-comparison}), so the cross-model verdict at the 11-fold resolution is sustained by the portfolio-utility-aligned metric and not yet by the loss-function-aligned one.
 
+\subsubsection{Regime-Conditional Sub-Period Analysis}\label{sec:regime-conditional}
+
+The pooled QLIKE differentials of \S4.2.1--\S4.2.2 compress substantial per-fold heterogeneity. Across the 11 walk-forward folds the \texttt{quasi\_diag}-vs-\texttt{alphabetical} QLIKE differential ranges from $-5.84$ to $+4.56$, an order of magnitude larger than the pooled mean differential of $+0.62$ (Table~\ref{tab:forecast-accuracy}). The fold timeline of \S3.2.2 (Table~\ref{tab:walk-forward}) covers test windows from January 2015 to December 2025 and overlaps four economically distinct regimes; whether the ordering effect is regime-uniform or concentrated in calmer years is the qualitative reading on which \S5.1's loss-utility-mismatch interpretation hinges. This subsection partitions the 11 folds into four ex-ante regime buckets by \emph{calendar-fold assignment} --- not by data-driven thresholding on the realised differentials --- so that the bucket assignment is independent of the metric being aggregated.
+
+The four buckets are: \textbf{GFC-tail} (folds whose test window overlaps 2010--2011, the post-GFC tail); \textbf{calm} (folds whose test window falls in 2013--2019, the modal regime); \textbf{COVID} (folds whose test window overlaps 2020-Q1 to 2021-Q1, spanning the March 2020 shock and the subsequent recovery); and \textbf{inflation-tightening} (folds whose test window overlaps 2022--2023, the simultaneous equity-and-duration drawdown of the Federal Reserve tightening cycle). Bucket boundaries are hand-assigned by the author against NBER recession dating and the BIS financial-conditions indices; the partition is a judgement call and reported as such. The fold-to-bucket mapping under the \S3.2.2 walk-forward grid is: GFC-tail $= \emptyset$ (no test window overlaps 2010--2011, because folds begin in 2015); calm $= \{1, 2, 3, 4, 5\}$ (test windows 2015--2019); COVID $= \{6, 7\}$ (test windows 2020--2021); inflation-tightening $= \{8, 9\}$ (test windows 2022--2023). Folds 10 and 11 (test windows 2024 and 2025, the latter encompassing the April 2025 tariff shock) fall outside the four named buckets and are reported under a residual ``post-tightening / 2024--2025'' label to keep the audit complete without inflating the bucket count.
+
+Per-bucket means of the QLIKE differential are reported in Table~\ref{tab:regime-conditional-qlike} for the two contrasts \texttt{quasi\_diag} $-$ \texttt{alphabetical} and \texttt{quasi\_diag} $-$ \texttt{lexsorted} at the primary cell $(W, F) = (60, 60)$, with 95\% confidence intervals from the stationary bootstrap of \citet{politis1994stationary}. The contrast hypothesis discriminates between two qualitative readings of \S5.1: if the ordering effect is regime-uniform, all four bucket means should carry the same sign and lie within overlapping confidence bands; if the effect is concentrated in calmer regimes (the loss-utility-mismatch reading), only the calm bucket should show a clear positive or negative differential, with the stressed buckets straddling zero. The per-fold values feeding the bucket means are reported in Appendix~\ref{app:ordering-controls} (Table~\ref{tab:per-fold-qlike-strip}) as the raw audit trail.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{lrrr}
+\toprule
+Regime bucket & $n$ folds & qd $-$ alph & qd $-$ lex \\
+\midrule
+GFC-tail (2010--2011)             & 0  & ---    & ---    \\
+calm (2013--2019)                 & 5  & [tbd]  & [tbd]  \\
+COVID (2020-Q1 -- 2021-Q1)        & 2  & [tbd]  & [tbd]  \\
+inflation-tightening (2022--2023) & 2  & [tbd]  & [tbd]  \\
+post-tightening (2024--2025)      & 2  & [tbd]  & [tbd]  \\
+\bottomrule
+\end{tabular}
+\caption{Regime-conditional QLIKE differentials at the primary cell $(W, F) = (60, 60)$. Each cell reports the per-bucket mean of the fold-level QLIKE differential for the indicated contrast (\texttt{quasi\_diag} $-$ \texttt{alphabetical} and \texttt{quasi\_diag} $-$ \texttt{lexsorted}); negative entries indicate that \texttt{quasi\_diag} attains the lower (better) QLIKE on average within the bucket. Bucket assignment is by calendar-fold (Table~\ref{tab:walk-forward}) against NBER recession dating and BIS financial-conditions indices and is a hand-made partition. 95\% confidence intervals from the stationary bootstrap of \citet{politis1994stationary} accompany each cell once the underlying CSV is emitted. The GFC-tail bucket is empty because the \S3.2.2 walk-forward design has no test window overlapping 2010--2011. Source: \texttt{writing/figures/per\_fold\_qlike\_diffs.csv} (pending emission; see BLOCKED note below).}
+\label{tab:regime-conditional-qlike}
+\end{table}
+\todo[color=orange!30]{BLOCKED: per-fold QLIKE differential CSV (\texttt{per\_fold\_qlike\_diffs.csv}) is not present in \texttt{writing/figures/}; resolution requires re-aggregation of the existing 33-replicate registry to emit per-fold $(\texttt{quasi\_diag} - \texttt{alphabetical})$ and $(\texttt{quasi\_diag} - \texttt{lexsorted})$ QLIKE means with their fold-test-window dates, after which the bucket and per-fold tables can be populated. No additional training runs needed.}
+
 \subsection{Portfolio Performance Results}
 
 This subsection translates the matrix-level forecasts into portfolio outcomes. Four strategies are evaluated: GMV, HRP, RP, and the equal-weight 1/$N$ benchmark (Section~3.6.1). The 1/$N$ portfolio does not use the predicted covariance matrix and is therefore identical across orderings within each $(W, F)$ cell; this is exploited as a sanity check on the registry below.
@@ -1296,6 +1323,34 @@ The four-way pattern sustains a sharper interpretation than the original two-row
 The most parsimonious mechanism consistent with this pattern is that pre-blocking the input tensor by asset class induces a structural mismatch with the CNN's local receptive field: the convolutional filters spend their inductive capacity on adjacency within a block partition (FX-FX, equity-equity, commodity-commodity, rates-rates) that does not reflect the true cross-class covariance pattern, while any non-grouped ordering exposes the filters to more varied local neighbourhoods and allows the model to discover the relevant cross-class adjacency during training. Under this reading the dominant effect is the avoidance of the asset-class-grouped block structure, and the further refinement that hierarchical clustering offers over lexicographic or random orderings is a smaller second-order effect that the present design lacks the power to resolve.
 
 The QLIKE column of Table~\ref{tab:ordering-fourway} runs in the opposite direction: asset-class-grouped attains the lowest mean QLIKE ($19.57$), quasi-diagonal the highest ($20.19$), with the three non-grouped rows spanning a $0.49$-unit range against the $0.039$-Sharpe range cited above. This is the loss-utility mismatch of \citet{laurent2013loss} made concrete and is consistent with QLIKE penalising the variance-margin overshoot that hierarchical pre-organisation appears to induce; the Sharpe ranking is reported in the body because Sharpe is the portfolio-utility-aligned metric, but the QLIKE inversion is a genuine feature of the data that future replication should resolve.
+
+\subsection{Per-fold QLIKE differential strip}
+
+Table~\ref{tab:per-fold-qlike-strip} reports the raw per-fold QLIKE differentials feeding the regime-conditional bucket means of \S\ref{sec:regime-conditional}. The strip is the un-aggregated audit trail: one row per walk-forward fold, the test-window date range from Table~\ref{tab:walk-forward}, and the fold-level \texttt{quasi\_diag} $-$ \texttt{alphabetical} QLIKE differential. The reader can re-bucket the folds against any alternative regime partition without consulting the source registry.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{clr}
+\toprule
+Fold & Test window & qd $-$ alph (QLIKE) \\
+\midrule
+1  & Jan -- Dec 2015 & [tbd] \\
+2  & Jan -- Dec 2016 & [tbd] \\
+3  & Jan -- Dec 2017 & [tbd] \\
+4  & Jan -- Dec 2018 & [tbd] \\
+5  & Jan -- Dec 2019 & [tbd] \\
+6  & Jan -- Dec 2020 & [tbd] \\
+7  & Jan -- Dec 2021 & [tbd] \\
+8  & Jan -- Dec 2022 & [tbd] \\
+9  & Jan -- Dec 2023 & [tbd] \\
+10 & Jan -- Dec 2024 & [tbd] \\
+11 & Jan -- Dec 2025 & [tbd] \\
+\bottomrule
+\end{tabular}
+\caption{Per-fold \texttt{quasi\_diag} $-$ \texttt{alphabetical} QLIKE differentials at the primary cell $(W, F) = (60, 60)$. Negative entries indicate that \texttt{quasi\_diag} attains the lower (better) QLIKE on the fold. Raw audit trail accompanying \S\ref{sec:regime-conditional}; see that section's BLOCKED note for the aggregation emission spec. Source: \texttt{writing/figures/per\_fold\_qlike\_diffs.csv} (pending emission).}
+\label{tab:per-fold-qlike-strip}
+\end{table}
 
 \section{Supplementary Figures}\label{app:supp-figures}
 

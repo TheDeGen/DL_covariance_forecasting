@@ -183,12 +183,10 @@ everything Section 4 of the thesis cites:
   visually.
 - **Equity curves.** Cumulative wealth over the test years for the
   winning configs, by strategy.
-- **Statistical tests.** Three layers of "is this difference real?":
+- **Statistical tests.** Layers of "is this difference real?":
   - **Friedman-Nemenyi** — non-parametric ranking test across configs.
-  - **Diebold-Mariano with Romano-Wolf adjustment** — pairwise forecast-
-    accuracy comparison, controlling for multiple testing.
-  - **Model Confidence Set (MCS)** — the smallest set of configs that
-    are statistically indistinguishable from the best.
+  - **JKM (Memmel-corrected Sharpe difference)** — pairwise Sharpe
+    comparison.
   - **Deflated Sharpe Ratio (DSR)** — Sharpe ratio penalised for the
     number of strategies tried (otherwise the best looks too good).
 - **Block-metric tables.** Mean and standard deviation of the
@@ -222,7 +220,7 @@ runs/registry.parquet  (one row per run, all metrics)
         ▼
    thesis-report
         │
-        │  ranking tables, heatmaps, equity curves, DM/MCS/DSR tests, dendrograms
+        │  ranking tables, heatmaps, equity curves, JKM/DSR tests, dendrograms
         ▼
 writing/figures/  →  the thesis pulls these in directly
 ```

@@ -1218,7 +1218,13 @@ def render_dcc_comparison_panel(
         raise KeyError(f"qlike_table missing columns: {required - set(qlike_table.columns)}")
 
     if fold_labels is None:
-        fold_labels = {5: "2019 (calm)", 6: "2020 (COVID)", 8: "2022 (inflation)"}
+        fold_labels = {
+            5: "2019 (calm)",
+            6: "2020 (COVID)",
+            8: "2022 (inflation)",
+            9: "2023 (tightening)",
+            11: "2025 (tariff)",
+        }
     folds = sorted(fold_labels)
 
     model_order = ["quasi_diag", ALPHABETICAL_ALIAS, "dcc_garch"]

@@ -9,8 +9,8 @@ to emit. One run produces a ``runs/{run_id}/artifacts/`` directory holding:
 - ``diag_residuals.parquet`` — per-asset diagonal RMSE + bias
 
 These feed the sweep-level renderer (``cli/render_plots.py``) and the
-significance tables in ``aggregation/report.py`` (Diebold-Mariano on
-``samples.parquet`` per-sample QLIKE/Frobenius losses).
+aggregation tables in ``aggregation/report.py`` (per-sample QLIKE/Frobenius
+losses from ``samples.parquet``).
 """
 from __future__ import annotations
 

@@ -1,6 +1,5 @@
-"""Phase 6 + 7b coverage: block_metrics_table, portfolio_master_table,
-dendrogram_figure, quasidiag_heatmap_pair, and per-sample DM plumbing in
-dm_pairwise_table.
+"""Phase 6 coverage: block_metrics_table, portfolio_master_table,
+dendrogram_figure, and quasidiag_heatmap_pair.
 
 Fixtures avoid touching the real registry / runs/ tree by building synthetic
 DataFrames in-memory and patching ``thesis.paths.run_dir`` to a tmp path
@@ -18,7 +17,6 @@ import pytest
 from thesis.aggregation.report import (
     block_metrics_table,
     dendrogram_figure,
-    dm_pairwise_table,
     portfolio_master_table,
     quasidiag_heatmap_pair,
 )
@@ -59,7 +57,6 @@ def _block_registry(n_methods: int = 3, n_folds: int = 5, seeds: int = 2,
                     row[f"{strat}_cvar95"]   = float(-0.025 + 0.001 * m + rng.normal(0, 0.001))
                     row[f"{strat}_maxDD"]    = float(-0.30 + 0.02 * m + rng.normal(0, 0.01))
                     row[f"{strat}_turnover"] = float(0.05 + 0.005 * m + rng.normal(0, 0.001))
-                # Used by mcs_table / dm_pairwise_table.
                 row["test_qlike"] = float(base + rng.normal(0, 0.005))
                 rows.append(row)
     return pd.DataFrame(rows)
@@ -120,25 +117,16 @@ def test_portfolio_master_table_basic():
     assert out["mean_turnover"].notna().all()
 
 
-def test_portfolio_master_table_joins_dsr_and_mcs():
+def test_portfolio_master_table_joins_dsr():
     reg = _block_registry()
-    # Build minimal mcs_results + dsr_results on the same cfg_hash space.
-    mcs = pd.DataFrame({
-        "cfg_hash": ["cfg_00", "cfg_01", "cfg_02"],
-        "in_mcs":   [True, True, False],
-    })
     dsr = pd.DataFrame({
         "strategy": ["gmv", "gmv", "gmv", "hrp", "hrp", "hrp"] * 2,
         "cfg_hash": (["cfg_00", "cfg_01", "cfg_02"] * 2) * 2,
         "dsr_pvalue": [0.05, 0.10, 0.50, 0.04, 0.20, 0.60,
                        0.06, 0.15, 0.55, 0.05, 0.18, 0.55],
     })
-    out = portfolio_master_table(reg, mcs_results=mcs, dsr_results=dsr)
-    assert "in_mcs_qlike" in out.columns
+    out = portfolio_master_table(reg, dsr_results=dsr)
     assert "dsr_pvalue" in out.columns
-    # cfg_02 should be False on the in_mcs join.
-    cfg02 = out[out["cfg_hash"] == "cfg_02"]
-    assert (cfg02["in_mcs_qlike"] == False).all()  # noqa: E712
 
 
 def test_portfolio_master_table_handles_missing_phase5_columns():
@@ -207,70 +195,3 @@ def test_quasidiag_heatmap_pair_emits_pdf(tmp_path, synthetic_returns_and_fold):
     assert written.stat().st_size > 0
 
 
-# ---------------------------------------------------------------------------
-# Phase 7b — per-sample DM plumbing in dm_pairwise_table
-# ---------------------------------------------------------------------------
-
-
-def _seed_per_sample_runs(tmp_path, reg, *, n_samples: int = 30, seed: int = 0):
-    """Drop a samples.parquet under runs/<run_id>/artifacts for every run in reg."""
-    rng = np.random.default_rng(seed)
-    runs_root = tmp_path / "runs"
-    runs_root.mkdir(exist_ok=True)
-    for _, row in reg.iterrows():
-        run_dir_p = runs_root / row["run_id"] / "artifacts"
-        run_dir_p.mkdir(parents=True, exist_ok=True)
-        # Per-method baseline noise; lower mean for cfg_00, higher for cfg_02.
-        m = int(row["cfg_hash"].split("_")[-1])
-        base = 0.10 + 0.02 * m
-        df = pd.DataFrame({
-            "qlike":     rng.exponential(base, size=n_samples),
-            "frobenius": rng.exponential(base * 0.5, size=n_samples),
-        }, index=pd.bdate_range("2020-01-01", periods=n_samples, name="date"))
-        df.to_parquet(run_dir_p / "samples.parquet")
-    return runs_root
-
-
-def _patch_run_dir(monkeypatch, runs_root):
-    from thesis import paths as paths_mod
-    from thesis.cli import render_plots as rp_mod
-    monkeypatch.setattr(paths_mod, "run_dir", lambda run_id: runs_root / run_id, raising=True)
-    monkeypatch.setattr(rp_mod, "run_dir", lambda run_id: runs_root / run_id, raising=True)
-
-
-def test_dm_pairwise_table_per_sample_adds_n_samples_used(tmp_path, monkeypatch):
-    reg = _block_registry()
-    runs_root = _seed_per_sample_runs(tmp_path, reg, n_samples=40)
-    _patch_run_dir(monkeypatch, runs_root)
-    out = dm_pairwise_table(reg, metric="test_qlike", do_per_sample=True, do_rw=False)
-    assert "n_samples_used" in out.columns
-    # Per-sample sample size dominates the per-fold count (5).
-    assert (out["n_samples_used"] >= 30).all()
-
-
-def test_dm_pairwise_table_per_sample_falls_back_when_parquet_missing(tmp_path, monkeypatch):
-    reg = _block_registry()
-    # Don't seed runs/ directory: per-sample read returns nothing.
-    runs_root = tmp_path / "empty_runs"
-    runs_root.mkdir()
-    _patch_run_dir(monkeypatch, runs_root)
-    # Fall back gracefully to per-fold means.
-    out = dm_pairwise_table(reg, metric="test_qlike", do_per_sample=True, do_rw=False)
-    assert "n_samples_used" in out.columns
-    # Per-fold mean fallback gives n_samples_used == n_folds (5).
-    assert (out["n_samples_used"] == 5).all()
-
-
-def test_dm_pairwise_table_per_sample_with_rw_uses_bootstrap(tmp_path, monkeypatch):
-    """With do_per_sample=True AND do_rw=True we should hit the new bootstrap RW path."""
-    reg = _block_registry()
-    runs_root = _seed_per_sample_runs(tmp_path, reg, n_samples=50)
-    _patch_run_dir(monkeypatch, runs_root)
-    out = dm_pairwise_table(
-        reg, metric="test_qlike", do_per_sample=True, do_rw=True, rw_n_boot=200,
-    )
-    assert "p_rw_adjusted" in out.columns
-    # Adjusted p-values must be in [0, 1] (or NaN on failure).
-    finite = out["p_rw_adjusted"].dropna()
-    if len(finite):
-        assert (finite >= 0).all() and (finite <= 1).all()

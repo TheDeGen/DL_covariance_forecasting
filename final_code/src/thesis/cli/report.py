@@ -12,12 +12,10 @@ from thesis.aggregation.report import (
     ablation_table,
     block_metrics_table,
     dendrogram_figure,
-    dm_pairwise_table,
     dsr_table,
     friedman_nemenyi_table,
     horizon_robustness_table,
     jkm_sharpe_pairs,
-    mcs_table,
     per_fold_qlike_diffs_table,
     portfolio_master_table,
     quasidiag_heatmap_pair,
@@ -45,12 +43,7 @@ def _emit_for_metric(
     metric: str,
     skip_stats: bool,
     facet_horizon: bool,
-    do_mcs: bool,
     do_fnem: bool,
-    do_rw: bool,
-    mcs_alpha: float,
-    mcs_n_boot: int,
-    do_per_sample_dm: bool = False,
 ) -> None:
     """Run the full report bundle for a single ``metric`` into ``out_dir``."""
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -84,36 +77,6 @@ def _emit_for_metric(
             except (KeyError, ValueError) as e:
                 log.warning("[%s] Friedman-Nemenyi skipped: %s", metric, e)
 
-        # Diebold-Mariano (Romano-Wolf adjustment optional via do_rw;
-        # per-sample DM via do_per_sample_dm — much higher power, gated OFF
-        # by default per the Phase 7b lock-in).
-        try:
-            dm = dm_pairwise_table(
-                reg, metric=metric, do_rw=do_rw,
-                do_per_sample=do_per_sample_dm,
-            )
-            dm.to_csv(out_dir / "dm_pairwise.csv", index=False)
-            typer.echo(f"\n[{metric}] Diebold-Mariano (vs best baseline, lowest p first):")
-            typer.echo(dm.round(4).head(10).to_string())
-            if do_per_sample_dm and "n_samples_used" in dm.columns:
-                # Emit a per-pair n_samples_used trace so the user can verify
-                # that per-sample plumbing actually picked up samples.parquet
-                # (vs falling back to per-fold means on missing parquets).
-                typer.echo(f"[{metric}] per-sample DM n_samples_used:")
-                typer.echo(dm[["cfg_hash", "n_samples_used"]].head(20).to_string(index=False))
-        except (KeyError, ValueError) as e:
-            log.warning("[%s] Diebold-Mariano skipped: %s", metric, e)
-
-        # MCS
-        if do_mcs:
-            try:
-                mcs = mcs_table(reg, metric=metric, alpha=mcs_alpha, n_boot=mcs_n_boot)
-                mcs.to_csv(out_dir / f"mcs_{metric}.csv", index=False)
-                typer.echo(f"\n[{metric}] MCS (alpha={mcs_alpha}, in_mcs first):")
-                typer.echo(mcs.round(4).head(10).to_string())
-            except (KeyError, ValueError) as e:
-                log.warning("[%s] MCS skipped: %s", metric, e)
-
     # Horizon-robustness appendix table: 2 orderings × {F=60, F=20} aggregated
     # from the registry. Populates the cells of tab:horizon-robustness.
     try:
@@ -131,9 +94,9 @@ def main(
     metric: str = typer.Option(
         "test_qlike", "--metric",
         help="primary research metric per thesis Sec 1.3 / 4.2 is forecast accuracy. "
-             "QLIKE (test_qlike) is the default for DM/MCS — it is the standard loss "
-             "for covariance forecast comparisons. test_frob_cov is the headline "
-             "deviation metric. gmv_sharpe / hrp_sharpe / rp_sharpe are secondary "
+             "QLIKE (test_qlike) is the standard loss for covariance forecast "
+             "comparisons. test_frob_cov is the headline deviation metric. "
+             "gmv_sharpe / hrp_sharpe / rp_sharpe are secondary "
              "(Sec 4.3). When --metrics is also given, that takes precedence."),
     metrics: str | None = typer.Option(
         None, "--metrics",
@@ -146,10 +109,6 @@ def main(
              "addition to the pooled table. Per the thesis (line 524), F=20 is the "
              "primary horizon and the pooled view dominates the long-horizon scale. "
              "Default ON; pooled remains for the appendix."),
-    do_mcs: bool = typer.Option(
-        False, "--mcs",
-        help="Compute the Hansen-Lunde-Nason Model Confidence Set per metric "
-             "(mcs_<metric>.csv). Default OFF; bootstrap is moderately expensive."),
     do_fnem: bool = typer.Option(
         False, "--fnem/--no-fnem",
         help="Emit Friedman-Nemenyi rank table (friedman_nemenyi_<metric>.csv). "
@@ -160,29 +119,16 @@ def main(
              "strategy across cfg_hashes. Reports n_trials = number of cfg_hashes "
              "with non-NaN Sharpe. Default ON (TODO 6 stat-test trim — DSR is the "
              "surviving portfolio Sharpe test)."),
-    do_rw: bool = typer.Option(
-        True, "--rw/--no-rw",
-        help="Augment dm_pairwise.csv with Romano-Wolf-stepdown FWER-adjusted "
-             "p-values (p_rw_adjusted). Default ON; cost is negligible."),
-    mcs_alpha: float = typer.Option(0.10, "--alpha", help="MCS significance level."),
-    mcs_n_boot: int = typer.Option(1000, "--mcs-n-boot",
-        help="Bootstrap iterations for MCS elimination loop."),
     skip_stats: bool = typer.Option(False, "--skip-stats",
-        help="Skip Friedman-Nemenyi + Diebold-Mariano + MCS tables (registry might be too small)."),
-    do_per_sample_dm: bool = typer.Option(
-        False, "--per-sample-dm/--no-per-sample-dm",
-        help="Phase 7b: feed dm_pairwise_table the per-sample loss series read "
-             "from each run's samples.parquet rather than per-fold means. "
-             "Adds an `n_samples_used` column per pair. Default OFF; the per-fold "
-             "means path remains the default for backwards-compatible CSVs."),
+        help="Skip Friedman-Nemenyi tables (registry might be too small)."),
     do_block_table: bool = typer.Option(
         True, "--block-table/--no-block-table",
         help="Phase 6.1: emit block_metrics_table.csv (per-cfg_hash mean/std/count "
              "across folds × seeds for the test_block_* registry columns)."),
     do_portfolio_table: bool = typer.Option(
         True, "--portfolio-table/--no-portfolio-table",
-        help="Phase 6.2: emit portfolio_master_table.csv. Joins MCS membership "
-             "(--mcs) and DSR p-values (--dsr) when those flags are also on."),
+        help="Phase 6.2: emit portfolio_master_table.csv. Joins DSR p-values "
+             "(--dsr) when that flag is also on."),
     do_dendrogram: bool = typer.Option(
         True, "--dendrogram/--no-dendrogram",
         help="Phase 6.3: emit dendrogram_fold{N}.pdf (representative fold)."),
@@ -202,9 +148,6 @@ def main(
     out_dir.mkdir(parents=True, exist_ok=True)
 
     metric_list = _split_metrics(metrics)
-    # --rw is threaded into dm_pairwise_table directly: when --no-rw is passed
-    # the bootstrap is skipped and the p_rw_adjusted column is omitted, instead
-    # of being stripped post-hoc.
 
     if metric_list:
         # By-metric layout: <out>/by_metric/<metric>/...
@@ -215,18 +158,14 @@ def main(
                 reg, base / m,
                 metric=m, skip_stats=skip_stats,
                 facet_horizon=facet_horizon,
-                do_mcs=do_mcs, do_fnem=do_fnem, do_rw=do_rw,
-                mcs_alpha=mcs_alpha, mcs_n_boot=mcs_n_boot,
-                do_per_sample_dm=do_per_sample_dm,
+                do_fnem=do_fnem,
             )
     else:
         _emit_for_metric(
             reg, out_dir,
             metric=metric, skip_stats=skip_stats,
             facet_horizon=facet_horizon,
-            do_mcs=do_mcs, do_fnem=do_fnem, do_rw=do_rw,
-            mcs_alpha=mcs_alpha, mcs_n_boot=mcs_n_boot,
-            do_per_sample_dm=do_per_sample_dm,
+            do_fnem=do_fnem,
         )
 
     # DSR is portfolio-level (not per-metric): one CSV at the top level.
@@ -253,17 +192,6 @@ def main(
                 typer.echo(jkm.round(4).head(10).to_string(index=False))
         except Exception as e:
             log.warning("jkm_sharpe_pairs skipped: %s", e)
-
-    # ---- MCS portfolio-Sharpe survivor set ----
-    if do_mcs and not skip_stats:
-        for sharpe_metric in ("gmv_sharpe", "hrp_sharpe", "oneN_sharpe"):
-            try:
-                m = mcs_table(reg, metric=sharpe_metric, alpha=mcs_alpha, n_boot=mcs_n_boot)
-                m.to_csv(out_dir / f"mcs_{sharpe_metric}.csv", index=False)
-                typer.echo(f"\nMCS ({sharpe_metric}, alpha={mcs_alpha}, in_mcs first):")
-                typer.echo(m.round(4).head(10).to_string())
-            except (KeyError, ValueError) as e:
-                log.warning("[%s] MCS skipped: %s", sharpe_metric, e)
 
     # ---- Per-fold QLIKE differentials (regime-conditional audit trail) ----
     try:
@@ -293,17 +221,8 @@ def main(
     # ---- Phase 6.2: portfolio master table ----
     if do_portfolio_table:
         try:
-            # Join MCS qlike-survivor membership (computed when --mcs is on for
-            # the test_qlike metric — the standard cov-forecast loss).
-            mcs_qlike = None
-            if do_mcs and not skip_stats:
-                try:
-                    mcs_qlike = mcs_table(reg, metric="test_qlike",
-                                          alpha=mcs_alpha, n_boot=mcs_n_boot)
-                except Exception as e:
-                    log.warning("portfolio_master_table: MCS join skipped: %s", e)
             master = portfolio_master_table(
-                reg, mcs_results=mcs_qlike, dsr_results=dsr_df,
+                reg, dsr_results=dsr_df,
             )
             if master.empty:
                 log.warning("portfolio_master_table empty")

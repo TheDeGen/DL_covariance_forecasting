@@ -17,12 +17,8 @@ from thesis.eval.artifacts_io import ARTIFACTS_DIRNAME
 from thesis.eval.backtest import TRADING_DAYS_PER_YEAR
 from thesis.eval.stats import (
     deflated_sharpe,
-    diebold_mariano,
     friedman_test,
-    model_confidence_set,
     nemenyi_cd,
-    romanowolf_stepdown,
-    romanowolf_stepdown_pvalues,
 )
 from thesis.aggregation.report_helpers import _is_higher_better, _load_artifact
 
@@ -225,7 +221,7 @@ _CFG_LABEL_KEYS = ("cfg.features.ordering", "cfg.features.cov_window", "cfg.targ
 def _cfg_labels(reg: pd.DataFrame, method_col: str = "cfg_hash") -> pd.DataFrame:
     """Return per-cfg_hash label rows: ``(cfg_hash, ordering, cov_window, horizon_F)``.
 
-    Used to annotate the DM and MCS CSVs so a downstream reader can interpret
+    Used to annotate the JKM and DSR CSVs so a downstream reader can interpret
     each row without joining back against the full registry. Falls back to NaNs
     for missing cfg.* columns (legacy registries without flattened config).
     """
@@ -239,206 +235,16 @@ def _cfg_labels(reg: pd.DataFrame, method_col: str = "cfg_hash") -> pd.DataFrame
         "cfg.target.horizon_F":    "horizon_F",
     }
     return grp.rename(columns={k: v for k, v in rename.items() if k in grp.columns})
-# ---------------------------------------------------------------------------
-# Diebold-Mariano pairwise table
-# ---------------------------------------------------------------------------
-
-def dm_pairwise_table(
-    registry: pd.DataFrame | None = None,
-    *,
-    baseline_cfg_hash: str | None = None,
-    metric: str = "test_qlike",
-    obs_col: str = "fold",
-    method_col: str = "cfg_hash",
-    h: int | None = None,
-    do_rw: bool = True,
-    rw_n_boot: int = 2000,
-    rw_seed: int = 0,
-    do_per_sample: bool = False,
-    sample_loss_col: str | None = None,
-) -> pd.DataFrame:
-    """Pairwise Diebold-Mariano: each non-baseline method vs the baseline.
-
-    Aligned with QLIKE as the default metric (standard for DM on covariance
-    forecasts; Frobenius distances on covariance matrices are not stationary in
-    the DM sense). The Newey-West bandwidth ``h`` is threaded from
-    ``cfg.target.horizon_F`` per cell when ``h is None``: each baseline-vs-cell
-    comparison uses ``h = max(baseline_h, cell_h)`` to be conservative. Pass an
-    explicit ``h`` to override.
-
-    When ``do_per_sample=True`` we read each per-run ``samples.parquet`` (path
-    ``runs/<run_id>/artifacts/samples.parquet``), stack the per-sample loss
-    series per ``cfg_hash`` across folds in date order, and pass the full
-    per-sample series through to :func:`diebold_mariano`. This unlocks much
-    higher power than the per-fold-mean default (~7×253 ≈ 1771 obs vs the
-    handful of folds present in the registry pivot). When ``do_rw=True`` the
-    full per-sample loss series for each pair is also threaded into
-    :func:`romanowolf_stepdown`. ``sample_loss_col`` selects which column of
-    ``samples.parquet`` to use as the loss (defaults to ``metric`` with the
-    leading ``test_`` stripped — e.g. ``test_qlike`` → ``qlike`` — falling
-    back to the metric column if neither is present).
-
-    The output CSV adds:
-
-    * ``baseline_cfg_hash`` and ``baseline_ordering / baseline_cov_window /
-      baseline_horizon_F`` so the comparison anchor is human-readable;
-    * ``ordering / cov_window / horizon_F`` for each row (the "challenger" cell);
-    * ``h_used`` so the Newey-West bandwidth is auditable;
-    * ``p_rw_adjusted`` — Romano-Wolf-stepdown-adjusted p-values (FWER control
-      via :func:`thesis.eval.stats.romanowolf_stepdown`). Only present when
-      ``do_rw=True`` (the default); the bootstrap is skipped otherwise.
-    * ``n_samples_used`` — only when ``do_per_sample=True``; the size of the
-      stacked per-sample loss series fed into the DM/RW step (post-NaN-drop).
-
-    Returns a DataFrame sorted by raw ``p_two_sided`` ascending.
-    """
-    reg = registry if registry is not None else load_registry()
-    if reg.empty:
-        return pd.DataFrame()
-    if metric not in reg.columns:
-        raise KeyError(f"registry missing metric column: {metric}")
-    pivot = reg.pivot_table(index=obs_col, columns=method_col, values=metric, aggfunc="mean").dropna()
-    if pivot.shape[1] < 2:
-        raise ValueError("need >=2 methods for DM")
-
-    # Per-sample loss series per cfg_hash (only built when needed). Each value
-    # is a 1-D numpy array of per-sample losses concatenated across folds in
-    # date order. NaNs are dropped.
-    sample_series: dict[str, np.ndarray] = {}
-    if do_per_sample:
-        loss_col = sample_loss_col
-        if loss_col is None:
-            loss_col = metric[len("test_"):] if metric.startswith("test_") else metric
-        sample_series = _stack_per_sample_losses(
-            reg, loss_col=loss_col, method_col=method_col, fallback_col=metric,
-        )
-
-    higher_better = _is_higher_better(metric)
-    if baseline_cfg_hash is None:
-        # "Best" cell: argmax for higher-is-better metrics, argmin for lower-is-better.
-        means = pivot.mean(axis=0)
-        baseline_cfg_hash = means.idxmax() if higher_better else means.idxmin()
-    if baseline_cfg_hash not in pivot.columns:
-        raise KeyError(f"baseline_cfg_hash={baseline_cfg_hash} not present in registry")
-
-    labels = _cfg_labels(reg, method_col=method_col).set_index(method_col)
-    base_label = labels.loc[baseline_cfg_hash] if baseline_cfg_hash in labels.index else None
-    base_h = int(base_label["horizon_F"]) if base_label is not None and "horizon_F" in labels.columns and pd.notna(base_label.get("horizon_F", np.nan)) else 1
-
-    base = pivot[baseline_cfg_hash].values
-    base_samples = sample_series.get(baseline_cfg_hash) if do_per_sample else None
-    # Per-pair aligned per-sample loss differential matrix; only filled when
-    # do_per_sample is True. Used to feed the bootstrap RW step on full-sample
-    # losses rather than per-fold means. Length-aligned to the shortest of
-    # (challenger, baseline) so the differential is well defined.
-    per_sample_diffs: list[np.ndarray] = []
-    rows: list[dict[str, object]] = []
-    for col in pivot.columns:
-        if col == baseline_cfg_hash:
-            continue
-        a = pivot[col].values
-        if h is not None:
-            h_used = int(h)
-        elif col in labels.index and "horizon_F" in labels.columns and pd.notna(labels.loc[col].get("horizon_F", np.nan)):
-            h_used = max(int(labels.loc[col]["horizon_F"]), base_h)
-        else:
-            h_used = max(1, base_h)
-
-        n_samples_used: int | None = None
-        if do_per_sample and base_samples is not None and col in sample_series:
-            a_s = sample_series[col]
-            T = min(len(a_s), len(base_samples))
-            if T < 2:
-                log.warning("per-sample DM: cfg_hash=%s has T=%d < 2 — falling back to per-fold means", col, T)
-                a_dm, b_dm = a, base
-                per_sample_diffs.append(a - base)
-            else:
-                a_dm, b_dm = a_s[:T], base_samples[:T]
-                n_samples_used = int(T)
-                per_sample_diffs.append(a_dm - b_dm)
-            log.info("per-sample DM: cfg_hash=%s n_samples_used=%s", col, n_samples_used)
-        else:
-            a_dm, b_dm = a, base
-            if do_per_sample:
-                # No per-sample series available for this cfg_hash; fall back to per-fold pivot.
-                log.warning("per-sample DM: no samples.parquet for cfg_hash=%s — falling back to per-fold means", col)
-            per_sample_diffs.append(a - base)
-
-        try:
-            dm, p = diebold_mariano(a_dm, b_dm, h=h_used)
-        except ValueError:
-            dm, p = np.nan, np.nan
-        row: dict[str, object] = {
-            "cfg_hash":            col,
-            "baseline_cfg_hash":   baseline_cfg_hash,
-            "n_obs":               int(len(a_dm)),
-            "h_used":              int(h_used),
-            "mean_diff":           float(np.mean(a_dm - b_dm)),
-            "dm_stat":             float(dm),
-            "p_two_sided":         float(p),
-        }
-        if do_per_sample:
-            row["n_samples_used"] = int(n_samples_used) if n_samples_used is not None else int(len(a_dm))
-        if col in labels.index:
-            for k in ("ordering", "cov_window", "horizon_F"):
-                if k in labels.columns:
-                    row[k] = labels.loc[col][k]
-        if base_label is not None:
-            for k in ("ordering", "cov_window", "horizon_F"):
-                if k in labels.columns:
-                    row[f"baseline_{k}"] = base_label[k]
-        rows.append(row)
-
-    out = pd.DataFrame(rows)
-    if out.empty:
-        return out
-
-    # Romano-Wolf adjustment.
-    #
-    # When per-sample loss series are available (do_per_sample=True), feed the
-    # full (T, K) per-sample loss-differential matrix into the bootstrap-based
-    # :func:`romanowolf_stepdown` so the dependence structure of forecast
-    # losses is respected (Phase 7 / 7b).
-    #
-    # When only per-fold means are available we fall back to the legacy
-    # Holm-style adjustment via :func:`romanowolf_stepdown_pvalues`, which is
-    # a conservative shim that does not require the loss matrix. NaN raw
-    # p-values get NaN adjusted p-values.
-    if do_rw:
-        raw_p = out["p_two_sided"].to_numpy()
-        finite_mask = np.isfinite(raw_p)
-        rw_adj = np.full_like(raw_p, np.nan)
-        if finite_mask.any():
-            try:
-                if do_per_sample and per_sample_diffs:
-                    # Build the (T, K) loss-differential matrix aligned with finite rows.
-                    diffs_finite = [d for d, f in zip(per_sample_diffs, finite_mask) if f]
-                    if diffs_finite:
-                        T_min = min(len(d) for d in diffs_finite)
-                        if T_min < 2:
-                            raise ValueError(f"per-sample RW requires T>=2 (got T_min={T_min})")
-                        D = np.column_stack([d[:T_min] for d in diffs_finite])
-                        rw_adj[finite_mask] = romanowolf_stepdown(
-                            D, n_boot=rw_n_boot, seed=rw_seed,
-                        )
-                else:
-                    rw_adj[finite_mask] = romanowolf_stepdown_pvalues(
-                        raw_p[finite_mask], n_boot=rw_n_boot, seed=rw_seed,
-                    )
-            except (ValueError, np.linalg.LinAlgError, RuntimeError) as e:
-                log.warning("Romano-Wolf stepdown failed; emitting NaN: %s", e)
-        out["p_rw_adjusted"] = rw_adj
-
-    return out.sort_values("p_two_sided")
 
 
 # ---------------------------------------------------------------------------
 # Per-fold QLIKE differentials (regime-conditional audit trail)
 # ---------------------------------------------------------------------------
 
-# Legacy registry label for the asset-class-grouped ordering (kept under its
-# pre-rename name; see report_plots.ALPHABETICAL_ALIAS).
-_ASSET_CLASS_GROUPED_LABEL = "alphabetical"
+# Registry labels for the asset-class-grouped ordering. The canonical post-rename
+# label is "asset_class_grouped"; the legacy "alphabetical" label is retained so
+# older registries still resolve. See report_plots.LEGACY_ALPHABETICAL_KEYS.
+_ASSET_CLASS_GROUPED_LABELS: tuple[str, ...] = ("asset_class_grouped", "alphabetical")
 
 
 def per_fold_qlike_diffs_table(
@@ -495,10 +301,17 @@ def per_fold_qlike_diffs_table(
                         "picking first by seed-mean", label, len(hashes), list(hashes))
         return str(hashes[0])
 
+    def _cfg_for_any(labels: tuple[str, ...]) -> str | None:
+        for label in labels:
+            cfg = _cfg_for(label)
+            if cfg is not None:
+                return cfg
+        return None
+
     qd_cfg = quasi_diag_cfg_hash or _cfg_for("quasi_diag")
     if qd_cfg is None:
         raise KeyError("no quasi_diag cfg at the requested primary cell")
-    ag_cfg = _cfg_for(_ASSET_CLASS_GROUPED_LABEL)
+    ag_cfg = _cfg_for_any(_ASSET_CLASS_GROUPED_LABELS)
     lx_cfg = _cfg_for("lexsorted")
 
     def _per_fold_mean(cfg: str | None) -> pd.Series:
@@ -538,163 +351,6 @@ def per_fold_qlike_diffs_table(
     return (pd.DataFrame(rows)
             .sort_values("fold")
             .reset_index(drop=True))
-
-
-def _stack_per_sample_losses(
-    reg: pd.DataFrame,
-    *,
-    loss_col: str,
-    method_col: str = "cfg_hash",
-    fallback_col: str | None = None,
-) -> dict[str, np.ndarray]:
-    """For each ``cfg_hash`` in ``reg``, stack per-sample loss series across folds.
-
-    Reads ``runs/<run_id>/artifacts/samples.parquet`` for every ``run_id`` in
-    each cfg_hash group, picks ``loss_col`` (e.g. ``"qlike"`` for
-    ``test_qlike``), concatenates in date order, and aggregates over seeds by
-    averaging on the date axis. Drops NaN rows.
-
-    Returns a mapping ``cfg_hash -> 1D np.ndarray`` of per-sample losses. Any
-    cfg_hash with no readable samples.parquet is silently absent from the
-    output (callers fall back to per-fold means in that case).
-
-    ``fallback_col`` (e.g. ``"test_qlike"``) is tried only if ``loss_col`` is
-    absent from the parquet — useful when the registry uses a ``test_*``
-    prefix but ``samples.parquet`` carries the unprefixed key.
-    """
-    out: dict[str, np.ndarray] = {}
-    if "run_id" not in reg.columns:
-        return out
-    for cfg_hash, sub in reg.groupby(method_col):
-        # Per-cfg, average over seeds at each date by stacking long-form then
-        # groupby on the date index.
-        long_frames: list[pd.DataFrame] = []
-        for run_id in sub["run_id"].unique():
-            df = _load_artifact(run_id, "samples")
-            if df is None:
-                continue
-            col = loss_col if loss_col in df.columns else (
-                fallback_col if fallback_col and fallback_col in df.columns else None
-            )
-            if col is None:
-                continue
-            s = df[col].dropna()
-            if s.empty:
-                continue
-            long_frames.append(s.to_frame(name="loss"))
-        if not long_frames:
-            continue
-        # Concatenate; group by the (date) index and average across seeds /
-        # duplicates. Sort by index so the per-sample series is in time order.
-        cat = pd.concat(long_frames, axis=0)
-        # If indices are dates, group by index; else just concat in row order.
-        try:
-            agg = cat.groupby(level=0)["loss"].mean().sort_index()
-        except (TypeError, KeyError) as e:
-            log.warning("per-sample groupby fallback for cfg_hash=%s (%s)", cfg_hash, e)
-            agg = cat["loss"]
-        arr = agg.to_numpy(dtype=np.float64)
-        arr = arr[np.isfinite(arr)]
-        if arr.size >= 2:
-            out[cfg_hash] = arr
-    return out
-
-
-# ---------------------------------------------------------------------------
-# Model Confidence Set (Hansen-Lunde-Nason 2011) over registry cfg cells
-# ---------------------------------------------------------------------------
-
-
-
-# ---------------------------------------------------------------------------
-# Model Confidence Set (Hansen-Lunde-Nason 2011) over registry cfg cells
-# ---------------------------------------------------------------------------
-
-def mcs_table(
-    registry: pd.DataFrame | None = None,
-    *,
-    metric: str = "test_frob_cov",
-    obs_col: str = "fold",
-    method_col: str = "cfg_hash",
-    alpha: float = 0.10,
-    n_boot: int = 1000,
-    seed: int = 0,
-) -> pd.DataFrame:
-    """Build the per-cell loss matrix and run :func:`model_confidence_set`.
-
-    Loss matrix is ``(folds × cfg_hashes)`` aggregated mean-over-seeds. For
-    higher-is-better metrics we negate so the MCS routine — which assumes
-    losses (lower=better) — produces the right "best" set.
-
-    Authoritative output: the boolean ``in_mcs`` column. A row's ``in_mcs=True``
-    means the model survived the Hansen-Lunde-Nason elimination loop at level
-    ``alpha``; ``False`` means it was rejected.
-
-    The CSV also carries ``mcs_display_pvalue``, a *display-only* diagnostic
-    obtained from a side bootstrap of the per-model signed distance from the
-    pool mean. It is **not** a calibrated MCS p-value and must not be used for
-    inference: the elimination loop in :func:`model_confidence_set` returns
-    only the surviving set, so we compute this column independently for
-    sorting / human readability. See TODO.md §3.1 for a calibrated per-model
-    p-value plan.
-
-    Returns a DataFrame with one row per cfg_hash, including columns
-    ``cfg_hash, ordering, cov_window, horizon_F, mean_loss, in_mcs,
-    mcs_display_pvalue, alpha``.
-    """
-    reg = registry if registry is not None else load_registry()
-    if reg.empty:
-        return pd.DataFrame()
-    if metric not in reg.columns:
-        raise KeyError(f"registry missing metric column: {metric}")
-
-    pivot = reg.pivot_table(index=obs_col, columns=method_col, values=metric, aggfunc="mean").dropna()
-    if pivot.shape[1] < 2 or pivot.shape[0] < 2:
-        raise ValueError("MCS requires >=2 methods and >=2 observations")
-
-    higher_better = _is_higher_better(metric)
-    losses = -pivot if higher_better else pivot
-
-    survivors = model_confidence_set(losses, alpha=alpha, n_boot=n_boot, seed=seed)
-    survivors_set = set(survivors)
-
-    # Per-model display-only diagnostic: bootstrap distribution of the model's
-    # signed distance from the per-step pool mean. Larger positive distance ⇒
-    # worse model ⇒ lower p-value (more easily rejected). This is NOT a
-    # calibrated MCS p-value (see docstring); use ``in_mcs`` for inference.
-    rng = np.random.default_rng(seed)
-    L = losses.values
-    T = L.shape[0]
-    pool_mean = L.mean(axis=0)
-    grand_mean = L.mean()
-    obs_dist = pool_mean - grand_mean
-    null_dists = np.empty((n_boot, L.shape[1]))
-    for b in range(n_boot):
-        ix = rng.integers(0, T, size=T)
-        Lb = L[ix]
-        null_dists[b] = Lb.mean(axis=0) - Lb.mean()
-    # Two-sided p-value vs the null: |dist| at least as extreme as observed.
-    p_per_model = np.mean(np.abs(null_dists) >= np.abs(obs_dist[None, :]), axis=0)
-
-    labels = _cfg_labels(reg, method_col=method_col).set_index(method_col)
-    rows: list[dict[str, object]] = []
-    for j, name in enumerate(losses.columns):
-        row: dict[str, object] = {
-            "cfg_hash":           name,
-            "metric":             metric,
-            "mean_loss":          float(pool_mean[j]),
-            "in_mcs":             bool(name in survivors_set),
-            "mcs_display_pvalue": float(p_per_model[j]),
-            "alpha":              float(alpha),
-            "n_obs":              int(T),
-        }
-        if name in labels.index:
-            for k in ("ordering", "cov_window", "horizon_F"):
-                if k in labels.columns:
-                    row[k] = labels.loc[name][k]
-        rows.append(row)
-    out = pd.DataFrame(rows)
-    return out.sort_values(["in_mcs", "mean_loss"], ascending=[False, not higher_better])
 
 
 # ---------------------------------------------------------------------------
@@ -976,7 +632,6 @@ _MASTER_STRATS: tuple[str, ...] = ("gmv", "hrp", "oneN")
 def portfolio_master_table(
     registry: pd.DataFrame | None = None,
     *,
-    mcs_results: pd.DataFrame | None = None,
     dsr_results: pd.DataFrame | None = None,
     strategies: Iterable[str] = _MASTER_STRATS,
     method_col: str = "cfg_hash",
@@ -990,16 +645,12 @@ def portfolio_master_table(
 
     Optional joins:
 
-    * ``mcs_results`` — DataFrame from :func:`mcs_table` (typically with
-      ``metric=test_qlike``); when provided we add ``in_mcs_qlike`` keyed on
-      ``cfg_hash``. Strategy × cfg pairs whose cfg_hash is absent from the
-      MCS table get ``in_mcs_qlike=NaN``.
     * ``dsr_results`` — DataFrame from :func:`dsr_table`; when provided we
       add ``dsr_pvalue`` keyed on ``(strategy, cfg_hash)``.
 
     The thesis §4 master table lives at this granularity (one row per
-    strategy × architectural cell), with the per-cell perf summary,
-    multiple-testing context, and forecast-MCS membership co-located.
+    strategy × architectural cell), with the per-cell perf summary alongside
+    the multiple-testing context.
     """
     reg = registry if registry is not None else load_registry()
     if reg.empty:
@@ -1046,14 +697,6 @@ def portfolio_master_table(
     out = pd.DataFrame(rows)
     if out.empty:
         return out
-
-    # Join MCS membership on cfg_hash. Defensive: only join if mcs_results
-    # carries an `in_mcs` column.
-    if mcs_results is not None and not mcs_results.empty and "in_mcs" in mcs_results.columns:
-        mcs_map = (mcs_results[["cfg_hash", "in_mcs"]]
-                   .drop_duplicates(subset=["cfg_hash"])
-                   .set_index("cfg_hash")["in_mcs"])
-        out["in_mcs_qlike"] = out["cfg_hash"].map(mcs_map)
 
     # Join DSR p-value on (strategy, cfg_hash). Same defensive guard.
     # Defensively de-duplicate on the join keys: dsr_table may emit one row

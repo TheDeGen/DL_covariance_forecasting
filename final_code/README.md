@@ -163,16 +163,12 @@ thesis-report --out writing/figures/ --metric test_qlike       # primary alt
 thesis-report --out writing/figures/ --metric gmv_sharpe       # secondary (Sharpe)
 thesis-report --out writing/figures/ --metric rp_sharpe        # secondary (Sharpe, RP)
 
-# 6. per-sample DM mode (true Politis-Romano stationary bootstrap for Romano-Wolf
-#    when each run's samples.parquet is present; falls back to a Holm-stepdown
-#    shim on the per-fold means otherwise).
-thesis-report --out writing/figures/ --per-sample-dm
 ```
 
 `thesis-report` also emits, by default, the new aggregate diagnostics:
 `block_metrics_table.csv` (per-cfg_hash mean/std/count of `test_block_*`
-columns), `portfolio_master_table.csv` (joins MCS membership and DSR p-values
-when those flags are on), `dendrogram_fold{N}.pdf`, and the alphabetical-vs-HRP
+columns), `portfolio_master_table.csv` (joins DSR p-values when that flag is
+on), `dendrogram_fold{N}.pdf`, and the alphabetical-vs-HRP
 `quasidiag_heatmap_fold{N}.pdf` pair (representative fold, defaults to 6).
 
 ### Where to look when a run surprises you

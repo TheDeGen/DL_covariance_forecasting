@@ -223,8 +223,9 @@ def universe_stats_cmd(
 @app.command("dcc-comparison")
 def dcc_comparison_cmd(
     out: Path = typer.Option(Path("writing/figures/dcc_comparison.pdf"), "--out"),
-    folds: str = typer.Option("5,6,8", "--folds",
-                              help="comma-separated fold ids (calm/COVID/inflation)"),
+    folds: str = typer.Option("5,6,8,9,11", "--folds",
+                              help="comma-separated fold ids (one per test-window regime bucket: "
+                                   "5=calm, 6=COVID, 8=inflation, 9=tightening, 11=tariff)"),
     qlike_csv: Path = typer.Option(
         None, "--qlike-csv",
         help="optional override CSV with columns fold,model,qlike. If omitted, "

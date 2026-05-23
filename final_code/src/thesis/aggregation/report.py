@@ -14,12 +14,10 @@ from __future__ import annotations
 from thesis.aggregation.report_tables import (
     ablation_table,
     block_metrics_table,
-    dm_pairwise_table,
     dsr_table,
     friedman_nemenyi_table,
     horizon_robustness_table,
     jkm_sharpe_pairs,
-    mcs_table,
     per_fold_qlike_diffs_table,
     portfolio_master_table,
 )
@@ -52,12 +50,10 @@ __all__ = [
     # tables
     "ablation_table",
     "block_metrics_table",
-    "dm_pairwise_table",
     "dsr_table",
     "friedman_nemenyi_table",
     "horizon_robustness_table",
     "jkm_sharpe_pairs",
-    "mcs_table",
     "per_fold_qlike_diffs_table",
     "portfolio_master_table",
     # plots

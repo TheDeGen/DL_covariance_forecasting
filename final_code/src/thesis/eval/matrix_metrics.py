@@ -1,8 +1,8 @@
 """Matrix-level evaluation metrics (Sec 3.6.4).
 
 Both batch-mean and per-sample variants are exposed: the per-sample variants are
-the inputs to per-run parquet dumps (Step 7) and to Diebold-Mariano on
-per-forecast losses.
+the inputs to per-run parquet dumps (Step 7) and to the per-forecast loss
+diagnostics consumed by ``aggregation/report.py``.
 """
 from __future__ import annotations
 

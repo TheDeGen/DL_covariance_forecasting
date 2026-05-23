@@ -1,11 +1,10 @@
-"""Wired-stats smoke: Friedman-Nemenyi + Diebold-Mariano in aggregation.report."""
+"""Wired-stats smoke: Friedman-Nemenyi in aggregation.report."""
 from __future__ import annotations
 
 import numpy as np
 import pandas as pd
 
-from thesis.aggregation.report import dm_pairwise_table, friedman_nemenyi_table
-from thesis.eval.stats import diebold_mariano
+from thesis.aggregation.report import friedman_nemenyi_table
 
 
 def _synthetic_registry(n_methods: int = 4, n_folds: int = 6, seeds: int = 3,
@@ -46,36 +45,3 @@ def test_friedman_nemenyi_higher_is_better_inverts_for_sharpe():
     fn = friedman_nemenyi_table(reg, metric="gmv_sharpe")
     # Method 0 has highest sharpe -> should rank 1 after the higher-is-better flip.
     assert fn.iloc[0].name == "cfg_00"
-
-
-def test_dm_pairwise_table_picks_best_baseline_and_returns_p_values():
-    reg = _synthetic_registry()
-    dm = dm_pairwise_table(reg, metric="test_qlike")
-    assert len(dm) == 3  # 4 methods, baseline excluded
-    assert {"cfg_hash", "n_obs", "mean_diff", "dm_stat", "p_two_sided"} <= set(dm.columns)
-    # Baseline = method 0 (lowest mean qlike); other methods have higher qlike.
-    assert (dm["mean_diff"] > 0).all()
-
-
-def test_dm_pairwise_explicit_baseline():
-    reg = _synthetic_registry()
-    dm = dm_pairwise_table(reg, metric="test_qlike", baseline_cfg_hash="cfg_03")
-    # All other methods have lower qlike -> mean_diff negative.
-    assert (dm["mean_diff"] < 0).all()
-
-
-def test_diebold_mariano_zero_diff_returns_unit_p():
-    rng = np.random.default_rng(0)
-    a = rng.normal(size=200)
-    dm, p = diebold_mariano(a, a)
-    assert dm == 0.0 or np.isclose(dm, 0.0)
-    assert np.isclose(p, 1.0)
-
-
-def test_diebold_mariano_consistent_winner_yields_low_p():
-    rng = np.random.default_rng(1)
-    a = rng.normal(size=400)
-    b = a + 0.5  # b is consistently higher than a -> reject equal-loss
-    dm, p = diebold_mariano(a, b)
-    assert dm < 0
-    assert p < 0.001

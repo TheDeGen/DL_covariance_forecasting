@@ -1,0 +1,11 @@
+# Horizon-only ablation for the 2026-05-22 final sweep. 1 cell x 11 folds x 3 seeds = 33 runs.
+# Replaces the 8-cell ablation.yaml for this run; A8 thesis downscope (cells dropped).
+base:
+  data:
+    universe: fmp32
+    vendor:   fmp
+    start:    2008-01-02
+    end:      2025-12-31
+
+oneAtATime:
+  - {target.horizon_F: 20}

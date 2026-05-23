@@ -350,13 +350,33 @@ def block_decomp_cmd(
         help="block_metrics_table CSV"),
     out: Path = typer.Option(Path("writing/figures/block_decomp_bar.pdf"), "--out"),
     partition: str = typer.Option("econ_logcov", "--partition"),
+    qd_cfg: str = typer.Option(None, "--qd-cfg",
+        help="quasi_diag cfg_hash; if omitted, picked from the table's "
+             "ordering=='quasi_diag' rows at the primary cell."),
+    alpha_cfg: str = typer.Option(None, "--alpha-cfg",
+        help="asset-class-grouped cfg_hash; if omitted, picked from the "
+             "table's ordering=='asset_class_grouped' rows at the primary cell."),
 ) -> None:
     """Render the §4.2.4 block-aware decomposition bar chart."""
     import pandas as pd
     if not table.exists():
         raise typer.BadParameter(f"table not found: {table}")
     df = pd.read_csv(table)
-    out_path = _render_block_decomp_full(df, out_path=out, partition=partition)
+    if qd_cfg is None or alpha_cfg is None:
+        sub = df[(df["cov_window"] == 60.0) & (df["horizon_F"] == 60.0)]
+        def _pick(label: str) -> str:
+            cand = sub[sub["ordering"] == label]["cfg_hash"].unique()
+            if not len(cand):
+                raise typer.BadParameter(f"no cfg_hash with ordering={label} at primary cell")
+            return str(cand[0])
+        if qd_cfg is None:
+            qd_cfg = _pick("quasi_diag")
+        if alpha_cfg is None:
+            alpha_cfg = _pick("asset_class_grouped")
+    out_path = _render_block_decomp_full(
+        df, out_path=out, partition=partition,
+        qd_cfg=qd_cfg, alpha_cfg=alpha_cfg,
+    )
     typer.echo(f"wrote {out_path}")
 
 

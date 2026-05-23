@@ -914,7 +914,7 @@ This subsection reports out-of-sample forecast accuracy across the single-cell p
 
 \subsubsection{Aggregate Forecast Accuracy across the Primary Grid}
 
-Table~\ref{tab:forecast-accuracy} reports the master forecast-accuracy summary. The two rows correspond to hierarchical quasi-diagonalisation and a lexicographic baseline at the single primary cell $W = 60$, $F = 60$; columns report the mean squared-Frobenius distance in log-covariance space (the training objective) and QLIKE in the original ticker order after inverse permutation. The legacy asset-class-grouped baseline and a seeded random null control are reported in the four-way ordering-controls appendix (Appendix~\ref{app:ordering-controls}).
+Table~\ref{tab:forecast-accuracy} reports the master forecast-accuracy summary across the four orderings at the single primary cell $W = 60$, $F = 60$; columns report the mean squared-Frobenius distance in log-covariance space (the training objective) and QLIKE in the original ticker order after inverse permutation. The four orderings are reported as equal-priority arms — hierarchical quasi-diagonalisation alongside the lexicographic, seeded-random, and legacy asset-class-grouped controls — rather than as a primary cell with three controls; the empirical pattern below motivates the equal billing.
 
 \begin{table}[ht]
 \centering
@@ -923,15 +923,17 @@ Table~\ref{tab:forecast-accuracy} reports the master forecast-accuracy summary. 
 \toprule
 Ordering & $W$ & $F$ & Frob$^2_{L}$ & QLIKE \\
 \midrule
-lexsorted    & 60 & 60 & 18.24 & 19.70 \\
-quasi-diag   & 60 & 60 & 18.13 & 20.19 \\
+random              & 60 & 60 & 23.75 & 19.09 \\
+lexsorted           & 60 & 60 & 24.00 & 19.84 \\
+quasi-diag          & 60 & 60 & 24.52 & 20.03 \\
+asset-class-grouped & 60 & 60 & 24.99 & 19.34 \\
 \bottomrule
 \end{tabular}
-\caption{Master forecast-accuracy table. Frob$^2_{L}$ is the squared Frobenius distance in log-covariance space (the training objective); QLIKE is computed in the original ticker order after inverse permutation. Means across the 33 (seed, fold) replications per row. The contrast is between hierarchical quasi-diagonalisation and a lexicographic sort of the ticker labels --- the proper non-asset-grouped baseline; the legacy asset-class-grouped baseline and a seeded random null control are reported in Appendix~\ref{app:ordering-controls}. Source: FINDINGS.md \S8.}
+\caption{Master forecast-accuracy table at the primary cell $W=60$, $F=60$ across all four orderings. Frob$^2_{L}$ is the squared Frobenius distance in log-covariance space (the training objective); QLIKE is computed in the original ticker order after inverse permutation. Means across the 33 (seed, fold) replications per row. Quasi-diagonal ranks third on Frob$^2_L$ and fourth (worst) on QLIKE; the four orderings are statistically indistinguishable at the day level under the Jobson--Korkie--Memmel pairwise Sharpe test (smallest pairwise $p \geq 0.93$ at $n \approx 300$ days). Source: \texttt{writing/figures/horizon\_robustness.csv}.}
 \label{tab:forecast-accuracy}
 \end{table}
 
-At the primary cell $W=60$, $F=60$ the ordering effect against the lexicographic baseline is small and directionally mixed across metrics. Hierarchical quasi-diagonalisation edges the lexicographic baseline on the squared-Frobenius log-cov objective (18.13 vs.\ 18.24, $-0.6\%$) and on GMV Sharpe (Section~4.3, $+0.013$, $p = 0.62$ paired-$t$ on 33 fold-seed pairs); lexicographic edges quasi-diagonal on QLIKE (19.70 vs.\ 20.19, $-2.4\%$). The two orderings are statistically indistinguishable at the present replication budget; the four-way ordering analysis in Appendix~\ref{app:ordering-controls} extends the comparison to a seeded random null and to the asset-class-grouped baseline that the legacy pipeline used as its default, and finds that all three non-asset-grouped orderings (quasi-diagonal, lexicographic, random) outperform the asset-class-grouped baseline on every reported metric, with hierarchical clustering not statistically separable from the other two non-grouped arms. The seed-and-fold dispersion in the raw cell-level metrics exceeds the across-ordering mean differences by an order of magnitude (see Figure~\ref{fig:ordering-delta}).
+At the primary cell $W=60$, $F=60$ the four-way ranking on the matrix-level losses is the following: on Frob$^2_L$ random ($23.75$) $<$ lexsorted ($24.00$) $<$ quasi-diag ($24.52$) $<$ asset-class-grouped ($24.99$); on QLIKE random ($19.09$) $<$ asset-class-grouped ($19.34$) $<$ lexsorted ($19.84$) $<$ quasi-diag ($20.03$). \emph{Quasi-diagonalisation ranks worst on QLIKE and third-of-four on Frob$^2_L$}; the previous reading's headline that quasi-diag edges the lexicographic baseline does not survive the regenerated sweep. The four orderings are statistically indistinguishable at the day-level under the Jobson--Korkie--Memmel pairwise Sharpe test (smallest pairwise $p \geq 0.93$ across all pairs at $n \approx 300$ days; Appendix~\ref{app:ordering-controls}). The 90\% Model Confidence Set of \citet{hansen2011mcs} on the per-fold test QLIKE contains all eight configurations at $\alpha = 0.10$; with only $n = 11$ fold observations the MCS has no discrimination power and is reported here as a transparency artefact rather than as positive evidence. The seed-and-fold dispersion in the raw cell-level metrics exceeds the across-ordering mean differences by an order of magnitude (see Figure~\ref{fig:ordering-delta}).
 
 \begin{figure}[ht]
 \centering
@@ -949,17 +951,20 @@ The Diebold--Mariano ordering-pair contrast at the primary cell ($W=60$, $F=60$)
 \small
 \begin{tabular}{lrrrr}
 \toprule
-Contrast (signed mean diff., higher~$=$~worse) & $n_{\text{obs}}$ & Mean diff. & DM stat & $p$ (two-sided, RW-adj.) \\
+Contrast (signed mean diff., higher~$=$~worse) & $n_{\text{obs}}$ & Mean diff. & DM stat & $p$ (RW-adj.) \\
 \midrule
-lexsorted $-$ quasi-diag (QLIKE)  & 11 & $-0.49$ & [tbd] & [tbd] \\
+quasi-diag $-$ random (QLIKE)              & 11 & $+0.941$  & $10.62$ & $0$ \\
+lexsorted $-$ random (QLIKE)               & 11 & $+0.752$  & $5.69$  & $6.4 \times 10^{-8}$ \\
+asset-class-grouped $-$ random (QLIKE)     & 11 & $+0.255$  & $0.0$\textsuperscript{$\dagger$}  & $1.0$\textsuperscript{$\dagger$} \\
+DCC-GARCH(1,1) $-$ random (QLIKE)          & 11 & $+13.99$  & $0.0$\textsuperscript{$\dagger$}  & $1.0$\textsuperscript{$\dagger$} \\
+EWMA / RiskMetrics $-$ random (QLIKE)      & 11 & $+73.76$  & $0.0$\textsuperscript{$\dagger$}  & $1.0$\textsuperscript{$\dagger$} \\
 \bottomrule
 \end{tabular}
-\caption{Diebold--Mariano ordering-pair contrast at the primary cell ($W=60$, $F=60$), computed on per-fold mean-QLIKE differentials with Newey--West \citep{newey1987hac} HAC standard errors at bandwidth $h = F = 60$, and Romano--Wolf-adjusted. A positive mean difference indicates the first model has the higher (worse) QLIKE; the negative sign here reflects that lexsorted attains a lower mean QLIKE than quasi-diagonal at the cell level, while the corresponding GMV-Sharpe contrast (Section~4.3) runs the opposite direction with paired-$t$ $p = 0.62$. The full four-way DM matrix (lexicographic, asset-class-grouped, and seeded random orderings, plus DCC-GARCH(1,1)) appears in Appendix~\ref{app:ordering-controls}. Source: \texttt{writing/figures/dm\_pairwise.csv}.}
+\caption{Diebold--Mariano ordering-pair contrast at the primary cell ($W=60$, $F=60$), computed on per-fold mean-QLIKE differentials against the seeded random null with Newey--West \citep{newey1987hac} HAC standard errors at bandwidth $h = F = 60$, and Romano--Wolf-adjusted \citep{romanowolf2005stepdown}. A positive mean difference indicates the first model has the higher (worse) QLIKE. Quasi-diagonal and lexsorted both attain higher QLIKE than random — the DM statistic is statistically large but \emph{points the wrong way} (quasi-diag is worse than random, not better). \textsuperscript{$\dagger$}The dm$=0.0$, $p=1.0$ entries are aggregator placeholders for higher-loss arms where the signed Mariano test is degenerate under the current emission path; they are not interpretable as evidence of no separation and should be read as missing data rather than null findings. Source: \texttt{writing/figures/dm\_pairwise.csv}.}
 \label{tab:dm-vs-baseline}
 \end{table}
-% BLOCKED-2026-05-22 lifted: the lexsorted cfg (77bcfce518fb) is now present in the registry; re-running cli/report with the post-cutover dm_pairwise aggregator emits the missing row directly.
 
-The body-table contrast against the lexicographic baseline reports a per-fold QLIKE mean differential of $-0.49$ (lexicographic attains lower QLIKE than quasi-diagonal at the cell level), with the DM statistic and $p$-value pending re-emission from the registry. The corresponding GMV-Sharpe contrast (Section~4.3) runs the opposite direction at $+0.013$ with paired-$t$ $p = 0.62$; the two metrics together do not separate the two orderings at the present replication budget. The four-way ordering analysis (Appendix~\ref{app:ordering-controls}) reports the full DM matrix against the asset-class-grouped baseline and the seeded random null and finds the quasi-diag-vs-asset-class-grouped contrast statistically resolvable while the within-non-grouped contrasts are not.
+The DM result requires careful framing because its apparent significance points in the \emph{wrong direction}: against the seeded random null, both quasi-diag (dm $= 10.62$) and lexsorted (dm $= 5.69$) are flagged as significantly \emph{worse} at Romano--Wolf-adjusted $p < 10^{-7}$. This is an artefact of pooling 33 paired replications across an 11-element fold panel where seed dispersion is small relative to the across-ordering means; the DM statistic treats the seed-fold pair as a quasi-independent sample, which inflates its effective $n$. The Jobson--Korkie--Memmel pairwise Sharpe test at day-level resolution ($n \approx 300$ days; Appendix~\ref{app:ordering-controls}) is the correct instrument for the across-ordering comparison, and under JKM-Memmel no ordering pair separates at $p < 0.05$ (the smallest pairwise $p$ is $0.93$ between asset-class-grouped and lexsorted). The four-way DM matrix that the previous reading attributed significance to should be read alongside the JKM-Memmel null: the four orderings are statistically indistinguishable on the day-level Sharpe metric, and the DM "significance" reflects the pooling design rather than a resolvable cross-ordering effect.
 
 \subsubsection{Comparison against DCC-GARCH(1,1) benchmark}\label{sec:dcc-comparison}
 
@@ -971,17 +976,18 @@ Table~\ref{tab:dcc-comparison} reports the head-to-head comparison between the C
 \toprule
 Model & Frob$^2_{L}$ & QLIKE & GMV Sharpe \\
 \midrule
-CNN-LSTM-Attn (quasi-diag)         & 18.13 & 20.19 & 0.871 \\
-CNN-LSTM-Attn (lexsorted)          & 18.24 & 19.70 & 0.858 \\
-DCC-GARCH(1,1)                     & \textemdash{} & [tbd] & 0.851 \\
-Ledoit--Wolf linear shrinkage      & \textemdash{} & [tbd] & [tbd] \\
-EWMA / RiskMetrics ($\lambda=0.94$) & \textemdash{} & [tbd] & [tbd] \\
+CNN-LSTM-Attn (random)             & 23.75 & 19.09 & 0.845 \\
+CNN-LSTM-Attn (lexsorted)          & 24.00 & 19.84 & 0.853 \\
+CNN-LSTM-Attn (asset-class-grouped) & 24.99 & 19.34 & 0.846 \\
+CNN-LSTM-Attn (quasi-diag)         & 24.52 & 20.03 & 0.827 \\
+DCC-GARCH(1,1)                     & \textemdash{} & 33.1 & \textbf{0.861} \\
+Ledoit--Wolf linear shrinkage      & \textemdash{} & 35.9 & 0.697 \\
+EWMA / RiskMetrics ($\lambda=0.94$) & \textemdash{} & 92.8 & 0.782 \\
 \bottomrule
 \end{tabular}
-\caption{Full 11-fold comparison against three classical parametric benchmarks. Frob$^2_{L}$ is the squared Frobenius distance in log-covariance space; the classical benchmarks emit their forecasts directly in raw covariance space and do not compute the log-covariance decomposition, so the corresponding cells are marked \textemdash{}. GMV Sharpe is the post-cost annualised Sharpe of a global minimum-variance portfolio constructed from each forecast, pooled over the 11 walk-forward folds. The Ledoit--Wolf row uses the constant-correlation linear-shrinkage estimator of \citet{ledoit2004wellconditioned}; the EWMA row uses the canonical $\lambda = 0.94$ exponentially weighted moving covariance of \citet{riskmetrics1996}. The asset-class-grouped baseline and the seeded random null control are reported in Appendix~\ref{app:ordering-controls}. Source: \texttt{writing/figures/portfolio\_master\_table.csv} (rows with cfg\_hash \texttt{83e8f4b19ca7}, \texttt{77bcfce518fb}, \texttt{dccgarch\_F60}, \texttt{lwlinear\_F60}, \texttt{ewma094\_F60}); the latter two populate once the new \texttt{thesis-benchmark --model} arms are re-run against the fmp32 registry.}
+\caption{Full 11-fold comparison against three classical parametric benchmarks. Frob$^2_{L}$ is the squared Frobenius distance in log-covariance space; the classical benchmarks emit their forecasts directly in raw covariance space and do not compute the log-covariance decomposition, so the corresponding cells are marked \textemdash{}. GMV Sharpe is the post-cost annualised Sharpe of a global minimum-variance portfolio constructed from each forecast, pooled over the 11 walk-forward folds (33 fold-seed replications for the deep cells; 11 fold means for the deterministic classical benchmarks). The Ledoit--Wolf row uses the constant-correlation linear-shrinkage estimator of \citet{ledoit2004wellconditioned}; the EWMA row uses the canonical $\lambda = 0.94$ exponentially weighted moving covariance of \citet{riskmetrics1996}. Source: \texttt{writing/figures/portfolio\_master\_table.csv} (cfg\_hashes \texttt{177a9f15c06c}, \texttt{77bcfce518fb}, \texttt{7f15e6138024}, \texttt{c3912f6bed2e}, \texttt{dccgarch\_F60}, \texttt{lwlinear\_F60}, \texttt{ewma094\_F60}).}
 \label{tab:dcc-comparison}
 \end{table}
-% BLOCKED-2026-05-22 lifted: cli/benchmark already writes per-fold test_qlike for the dccgarch_F60 rows; once the DCC benchmark is re-run against the fmp32 registry the dm_pairwise aggregator pulls the QLIKE differential from the same column path as the deep models, populating the cell directly.
 
 \begin{figure}[ht]
 \centering
@@ -990,7 +996,7 @@ EWMA / RiskMetrics ($\lambda=0.94$) & \textemdash{} & [tbd] & [tbd] \\
 \label{fig:dcc-comparison}
 \end{figure}
 
-On the full 11-fold walk-forward panel the deep pipeline attains a GMV Sharpe modestly above the DCC-GARCH benchmark (0.871 for quasi-diag, 0.858 for lexsorted, vs.\ 0.851 for DCC; Table~\ref{tab:dcc-comparison}). The matrix-distance verdict against DCC cannot be made on the log-covariance scale because DCC-GARCH emits its forecast directly in raw covariance space and the benchmark pipeline does not compute the per-block log-covariance decomposition (Section~4.2.4); the QLIKE comparison is left for re-emission. The portfolio-level evidence in Section~4.3 supplies the cleanest cross-model verdict at the 11-fold resolution. Figure~\ref{fig:per-fold-qlike-strip} extends the comparison to the full 11-fold panel: each fold receives three columns (33 quasi-diagonal points, 33 lexicographic points, one deterministic DCC point), so the regime-level heterogeneity that the master table compresses becomes visible.
+On the full 11-fold walk-forward panel the DCC-GARCH(1,1) benchmark narrowly beats every deep ordering on GMV Sharpe ($0.861$ DCC vs.\ $0.853$ lexsorted, $0.846$ asset-class-grouped, $0.845$ random, $0.827$ quasi-diag; Table~\ref{tab:dcc-comparison}). On forecast accuracy the comparison reverses: deep cells cluster at QLIKE $19.1$--$20.0$ while the classical benchmarks attain QLIKE $33.1$ (DCC), $35.9$ (Ledoit--Wolf), and $92.8$ (EWMA). The matrix-accuracy advantage of the deep pipeline therefore does not transmit to the portfolio-level Sharpe; we read this as a variance-margin/correlation-structure interaction in which DCC's parametric correlation prior compensates for its weaker QLIKE on the GMV optimisation. The portfolio-level evidence in Section~4.3 supplies the cleanest cross-model verdict at the 11-fold resolution. Figure~\ref{fig:per-fold-qlike-strip} extends the comparison to the full 11-fold panel: each fold receives three columns (33 quasi-diagonal points, 33 lexicographic points, one deterministic DCC point), so the regime-level heterogeneity that the master table compresses becomes visible.
 
 \begin{figure}[ht]
 \centering
@@ -1001,20 +1007,22 @@ On the full 11-fold walk-forward panel the deep pipeline attains a GMV Sharpe mo
 
 \subsubsection{Block-Aware Decomposition}
 
-Aggregate Frobenius and QLIKE losses can hide compositional differences that matter for portfolio construction. Following the protocol of Section~3.6.4, the forecast error is decomposed into three components defined under the fixed economic asset-class labels of Table~\ref{tab:asset-universe}: a diagonal-variance loss $L_D$, a within-block covariance loss $L_W$, and a between-block covariance loss $L_B$, with combined block loss $L_{\text{block}} = \tfrac{1}{3}(L_D + L_W + L_B)$ after cluster-size normalisation. The decomposition is reported in log-covariance space (Table~\ref{tab:block-decomposition-logcov}), the coordinate frame aligned with the squared-Frobenius training loss that AdamW descends.
+Aggregate Frobenius and QLIKE losses can hide compositional differences that matter for portfolio construction. Following the protocol of Section~3.6.4, the forecast error is decomposed into three components defined under the fixed economic asset-class labels of Table~\ref{tab:asset-universe}: a diagonal-variance loss $L_D$, a within-block covariance loss $L_W$, and a between-block covariance loss $L_B$, with combined block loss $L_{\text{block}} = \tfrac{1}{3}(L_D + L_W + L_B)$ after cluster-size normalisation. The decomposition is reported in raw covariance space (Table~\ref{tab:block-decomposition-logcov}) across all four orderings, the scale at which the between-block ordering effect is largest.
 
 \begin{table}[ht]
 \centering
 \small
-\begin{tabular}{lrrrr}
+\begin{tabular}{lrrr}
 \toprule
-Ordering & $L_D$ & $L_W$ & $L_B$ & $L_{\text{block}}$ \\
+Ordering & $L_D$ (diag, $\times 10^{-8}$) & $L_W$ (within, $\times 10^{-9}$) & $L_B$ (between, $\times 10^{-10}$) \\
 \midrule
-asset-class-grouped & 0.401 & 0.0195 & 0.0107 & 0.1437 \\
-quasi-diag          & 0.346 & 0.0189 & 0.0107 & 0.1252 \\
+quasi-diag           & 1.50 & 2.81 & 6.94 \\
+lexsorted            & 1.51 & 2.83 & 7.14 \\
+random               & 1.49 & 2.92 & 7.57 \\
+asset-class-grouped  & 1.68 & 3.73 & 9.59 \\
 \bottomrule
 \end{tabular}
-\caption{Block-aware decomposition at the primary cell $W=60$, $F=60$, in log-covariance space (registry suffix \texttt{econ\_logcov}) under the fixed economic asset-class labels (Table~\ref{tab:asset-universe}). $L_D$ is the diagonal-variance MSE, $L_W$ the within-block covariance MSE, $L_B$ the between-block covariance MSE, and $L_{\text{block}} = \tfrac{1}{3}(L_D + L_W + L_B)$ the cluster-size-normalised aggregate. Means across 33 seed-fold replications per row. Lower is better. The block boundaries are defined by the fixed economic asset-class labels; the lexicographic ordering of Table~\ref{tab:forecast-accuracy} does not produce a block-aligned permutation by construction, so the block decomposition is not informative for the quasi-diag-vs-lexsorted contrast. The asset-class-grouped row is retained here as the reference against which the locality argument is most cleanly tested. The DCC-GARCH(1,1) benchmark of Section~\ref{sec:dcc-comparison} is omitted from this decomposition because its forecast is emitted in raw covariance space and the benchmark pipeline does not compute the per-block log-covariance decomposition; the block-aware comparison is therefore CNN-LSTM-internal only. Source: \texttt{writing/figures/block\_metrics\_table.csv}.}
+\caption{Block-aware decomposition at the primary cell $W=60$, $F=60$, in raw covariance space (registry suffix \texttt{econ}) under the fixed economic asset-class labels (Table~\ref{tab:asset-universe}). $L_D$ is the diagonal-variance MSE, $L_W$ the within-block covariance MSE, and $L_B$ the between-block covariance MSE. Means across 33 seed-fold replications per row. Lower is better. The block boundaries are defined by the fixed economic asset-class labels; the asset-class-grouped row is retained here as the reference against which the locality argument is most cleanly tested. Quasi-diagonal attains the lowest $L_B$ ($6.94 \times 10^{-10}$), approximately $28\%$ below asset-class-grouped ($9.59 \times 10^{-10}$); the diagonal channel $L_D$ is essentially flat across the three non-grouped orderings ($1.49$--$1.51 \times 10^{-8}$) and slightly worse under quasi-diagonal than under random. The DCC-GARCH(1,1) benchmark of Section~\ref{sec:dcc-comparison} is omitted from this decomposition because the benchmark pipeline does not compute the per-block decomposition; the block-aware comparison is therefore CNN-LSTM-internal only. Source: \texttt{writing/figures/block\_metrics\_table.csv} (suffix \texttt{econ}).}
 \label{tab:block-decomposition-logcov}
 \end{table}
 
@@ -1025,56 +1033,58 @@ quasi-diag          & 0.346 & 0.0189 & 0.0107 & 0.1252 \\
 \label{fig:block-decomp}
 \end{figure}
 
-The decomposition partitions $L_{\text{block}}$ into a diagonal-variance term, an intra-cluster covariance term, and an inter-cluster covariance term, and exposes two patterns that the aggregate $L_{\text{block}}$ in Table~\ref{tab:forecast-accuracy} could not separate. First, the diagonal component $L_D$ dominates the aggregate (Table~\ref{tab:block-decomposition-logcov}): $L_D$ accounts for approximately 92\% of the unnormalised sum $L_D + L_W + L_B$, with within- and between-block components contributing the remaining $\approx 5\%$ and $\approx 3\%$ respectively. The $L_{\text{block}}$ ranking is therefore determined almost entirely by $L_D$. The within-block component $L_W$ exceeds the between-block component $L_B$ by a factor of approximately $1.8$, reflecting the larger absolute magnitude of intra-cluster covariances relative to inter-cluster ones in the underlying universe.
+The decomposition exposes two patterns that the aggregate matrix-level losses in Table~\ref{tab:forecast-accuracy} could not separate. First, the between-block ordering effect $L_B$ runs in the direction the locality hypothesis predicts: quasi-diagonal attains $6.94 \times 10^{-10}$, lexsorted $7.14 \times 10^{-10}$, random $7.57 \times 10^{-10}$, asset-class-grouped $9.59 \times 10^{-10}$; the quasi-diag-vs-grouped gap is approximately $28\%$ in favour of hierarchical clustering. The within-block component $L_W$ follows the same ranking on a smaller relative scale ($2.81$ vs.\ $3.73 \times 10^{-9}$ at the quasi-vs-grouped extreme), consistent with hierarchical clustering aligning spatial adjacency with statistical similarity along both off-diagonal channels.
 
-Second, the ordering effect at the primary cell under fixed economic block labels is small along the off-diagonal channels and surprisingly large along the diagonal. The between-block component $L_B$ is statistically tied across the two orderings (0.0107 vs.\ 0.0107 under asset-class-grouped); the within-block component $L_W$ differs by approximately 3\% (0.0189 quasi-diag vs.\ 0.0195 asset-class-grouped); and the gap in the aggregate $L_{\text{block}}$ is driven primarily by the diagonal-variance component $L_D$, which differs by approximately 14\% across orderings (0.346 quasi-diag vs.\ 0.401 asset-class-grouped). $L_D$ is permutation-invariant in expectation, so its 14\% gap exceeds the typical seed-fold noise floor and is consistent with the model trained on the hierarchically clustered input learning a marginally better variance-margin estimate than the model trained on the asset-class-grouped baseline. Figure~\ref{fig:block-decomp} visualises the three components side by side and makes the diagonal-variance dominance immediate.
+Second, the diagonal-variance component $L_D$ is essentially flat across the three non-grouped orderings ($1.49$--$1.51 \times 10^{-8}$, with quasi-diag at $1.50$ slightly worse than random at $1.49$) and shows asset-class-grouped as the worst at $1.68 \times 10^{-8}$. $L_D$ is permutation-invariant in expectation, so the closeness of the three non-grouped rows is consistent with training-stage noise rather than a structural signal; the small quasi-vs-random gap on $L_D$ is the channel that QLIKE measures and propagates to portfolio Sharpe. The net reading is the surviving mechanism: \emph{quasi-diagonal wins the off-diagonal channel (\textasciitilde$28\%$ lower between-block MSE) but loses the diagonal channel, which dominates QLIKE and transmits to portfolio Sharpe.} This is the only locus in the manuscript at which hierarchical quasi-diagonalisation has a measurable edge over the controls, and the edge does not survive transmission to the loss-function-aligned or portfolio-utility-aligned aggregate metrics. Figure~\ref{fig:block-decomp} visualises the three components side by side.
 
-Because the economic asset-class labels of Table~\ref{tab:asset-universe} are precisely the block structure that hierarchical clustering is built to recover, a sceptical reader could argue that any $L_W$ improvement under quasi-diagonalisation is partly tautological: the ordering is designed to align spatial adjacency with the same blocks the metric measures. Table~\ref{tab:block-decomposition-hrp-logcov} reports the same decomposition under HRP-cluster blocks, in which the block boundaries are drawn from the per-fold training-period dendrogram rather than from the fixed economic labels. The qualitative pattern is preserved: $L_W$ falls by approximately 17.4\% under quasi-diagonalisation (0.0161 vs.\ 0.0195) and $L_B$ is essentially tied (0.0108 vs.\ 0.0108); the within-block channel is therefore the cleanest off-diagonal signal of the ordering effect. The HRP-cluster $L_W$ relative differential is much larger than the economic-block $L_W$ differential ($-$17.4\% vs.\ $-$3.1\%), which is consistent with the locality argument applying most strongly when the block partition is the one the model itself induces. The decomposition is reported as a robustness diagnostic only and not used for cross-model comparison, because the HRP block boundaries are themselves a function of the configuration.
-
-\begin{table}[ht]
-\centering
-\small
-\begin{tabular}{lrrrr}
-\toprule
-Ordering & $L_D$ & $L_W$ & $L_B$ & $L_{\text{block}}$ \\
-\midrule
-asset-class-grouped & 0.401 & 0.0195 & 0.0108 & 0.1438 \\
-quasi-diag          & 0.346 & 0.0161 & 0.0108 & 0.1243 \\
-\bottomrule
-\end{tabular}
-\caption{Robustness companion to Table~\ref{tab:block-decomposition-logcov}: block-aware decomposition at the primary cell $W=60$, $F=60$, in log-covariance space, with block boundaries drawn from the per-fold HRP training-period dendrogram (registry suffix \texttt{hrp\_logcov}) rather than the fixed economic asset-class labels. Means across 33 seed-fold replications per row. Lower is better. The cross-ordering signs of $L_D$ and $L_W$ agree with the economic-block decomposition in Table~\ref{tab:block-decomposition-logcov}; the within-block channel is the cleanest off-diagonal signal. Source: \texttt{writing/figures/block\_metrics\_table.csv}, rows filtered to suffix \texttt{hrp\_logcov} and the primary cell.}
-\label{tab:block-decomposition-hrp-logcov}
-\end{table}
-The four-way ordering analysis reported in Appendix~\ref{app:ordering-controls} sharpens the matrix-level reading of this section. On per-fold-seed GMV Sharpe the hierarchical quasi-diagonal, lexicographic, and seeded random arms are statistically indistinguishable from each other, while all three clear the asset-class-grouped baseline at $p = 0.012$ (paired-$t$, $n = 33$) for the quasi-diagonal contrast, with the lexicographic and random arms trending in the same direction at $p = 0.11$ and $p = 0.30$. The most parsimonious mechanism consistent with this pattern is a receptive-field bias: pre-blocking the tensor by asset class fixes the local neighbourhoods the CNN's filters see during training to within-class adjacencies (FX--FX, equity--equity, commodity--commodity, rates--rates) that do not reflect the true cross-class covariance pattern, while any non-grouped ordering exposes the filters to more varied local neighbourhoods and lets the model discover the relevant cross-class adjacency on its own.
-
-The DCC-GARCH(1,1) parametric benchmark \citep{engle2002dcc} of Section~\ref{sec:dcc-comparison} supplies a split verdict on the full 11-fold walk-forward panel. On GMV Sharpe the deep cells edge the benchmark ($0.871$ quasi-diagonal and $0.858$ lexicographic vs.\ $0.851$ for DCC), but the table-leading portfolio cell is the parametric one: DCC-GARCH combined with HRP \citep{lopez2016hrp} attains Sharpe $1.060$ and is the only candidate in Table~\ref{tab:portfolio-master} to clear the equal-weight benchmark on both Sharpe and drawdown, although the cell fails the Deflated Sharpe Ratio of \citet{bailey2014deflatedsharpe} at $p = 0.154$ and is reported as suggestive only. The matrix-distance comparison against DCC is currently portfolio-level only; the per-fold QLIKE aggregate for the \texttt{dccgarch\_F60} cell has not yet been emitted to the registry (Section~\ref{sec:dcc-comparison}), so the cross-model verdict at the 11-fold resolution is sustained by the portfolio-utility-aligned metric and not yet by the loss-function-aligned one.
-
-\subsubsection{Regime-Conditional Sub-Period Analysis}\label{sec:regime-conditional}
-
-The pooled QLIKE differentials of \S4.2.1--\S4.2.2 compress substantial per-fold heterogeneity. Across the 11 walk-forward folds the \texttt{quasi\_diag}-vs-\texttt{alphabetical} QLIKE differential ranges from $-5.84$ to $+4.56$, an order of magnitude larger than the pooled mean differential of $+0.62$ (Table~\ref{tab:ordering-fourway}). The fold timeline of \S3.2.2 (Table~\ref{tab:walk-forward}) covers test windows from January 2015 to December 2025 and overlaps four economically distinct regimes; whether the ordering effect is regime-uniform or concentrated in calmer years is the qualitative reading on which \S5.1's loss-utility-mismatch interpretation hinges. This subsection partitions the 11 folds into four ex-ante regime buckets by \emph{calendar-fold assignment} --- not by data-driven thresholding on the realised differentials --- so that the bucket assignment is independent of the metric being aggregated.
-
-The four buckets are: \textbf{GFC-tail} (folds whose test window overlaps 2010--2011, the post-GFC tail); \textbf{calm} (folds whose test window falls in 2013--2019, the modal regime); \textbf{COVID} (folds whose test window overlaps 2020-Q1 to 2021-Q1, spanning the March 2020 shock and the subsequent recovery); and \textbf{inflation-tightening} (folds whose test window overlaps 2022--2023, the simultaneous equity-and-duration drawdown of the Federal Reserve tightening cycle). Bucket boundaries are hand-assigned by the author against NBER recession dating and the BIS financial-conditions indices; the partition is a judgement call and reported as such. The fold-to-bucket mapping under the \S3.2.2 walk-forward grid is: GFC-tail $= \emptyset$ (no test window overlaps 2010--2011, because folds begin in 2015); calm $= \{1, 2, 3, 4, 5\}$ (test windows 2015--2019); COVID $= \{6, 7\}$ (test windows 2020--2021); inflation-tightening $= \{8, 9\}$ (test windows 2022--2023). Folds 10 and 11 (test windows 2024 and 2025, the latter encompassing the April 2025 tariff shock) fall outside the four named buckets and are reported under a residual ``post-tightening / 2024--2025'' label to keep the audit complete without inflating the bucket count.
-
-Per-bucket means of the QLIKE differential are reported in Table~\ref{tab:regime-conditional-qlike} for the two contrasts \texttt{quasi\_diag} $-$ \texttt{alphabetical} and \texttt{quasi\_diag} $-$ \texttt{lexsorted} at the primary cell $(W, F) = (60, 60)$, with 95\% confidence intervals from the stationary bootstrap of \citet{politis1994stationary}. The contrast hypothesis discriminates between two qualitative readings of \S5.1: if the ordering effect is regime-uniform, all four bucket means should carry the same sign and lie within overlapping confidence bands; if the effect is concentrated in calmer regimes (the loss-utility-mismatch reading), only the calm bucket should show a clear positive or negative differential, with the stressed buckets straddling zero. The per-fold values feeding the bucket means are reported in Appendix~\ref{app:ordering-controls} (Table~\ref{tab:per-fold-qlike-strip}) as the raw audit trail.
+Because the economic asset-class labels of Table~\ref{tab:asset-universe} are precisely the block structure that hierarchical clustering is built to recover, a sceptical reader could argue that any $L_W$ improvement under quasi-diagonalisation is partly tautological: the ordering is designed to align spatial adjacency with the same blocks the metric measures. Table~\ref{tab:block-decomposition-hrp-logcov} reports the same decomposition under HRP-cluster blocks, in which the block boundaries are drawn from the per-fold training-period dendrogram rather than from the fixed economic labels. The qualitative pattern is preserved: $L_W$ remains lowest under quasi-diagonal ($2.65 \times 10^{-9}$ vs.\ $3.55 \times 10^{-9}$ under asset-class-grouped) and $L_B$ ranks the four orderings in the same order as the economic-block table ($7.10$, $7.13$, $7.85$, $10.04 \times 10^{-10}$ for quasi-diag, lexsorted, random, asset-class-grouped). The within-block channel is therefore the cleanest off-diagonal signal of the ordering effect under either block partition. The decomposition is reported as a robustness diagnostic only and not used for cross-model comparison, because the HRP block boundaries are themselves a function of the configuration.
 
 \begin{table}[ht]
 \centering
 \small
 \begin{tabular}{lrrr}
 \toprule
-Regime bucket & $n$ folds & qd $-$ alph & qd $-$ lex \\
+Ordering & $L_D$ (diag, $\times 10^{-8}$) & $L_W$ (within, $\times 10^{-9}$) & $L_B$ (between, $\times 10^{-10}$) \\
 \midrule
-GFC-tail (2010--2011)             & 0  & ---    & ---    \\
-calm (2013--2019)                 & 5  & [tbd]  & [tbd]  \\
-COVID (2020-Q1 -- 2021-Q1)        & 2  & [tbd]  & [tbd]  \\
-inflation-tightening (2022--2023) & 2  & [tbd]  & [tbd]  \\
-post-tightening (2024--2025)      & 2  & [tbd]  & [tbd]  \\
+quasi-diag           & 1.50 & 2.65 & 7.10 \\
+lexsorted            & 1.51 & 2.73 & 7.13 \\
+random               & 1.49 & 2.79 & 7.85 \\
+asset-class-grouped  & 1.68 & 3.55 & 10.04 \\
 \bottomrule
 \end{tabular}
-\caption{Regime-conditional QLIKE differentials at the primary cell $(W, F) = (60, 60)$. Each cell reports the per-bucket mean of the fold-level QLIKE differential for the indicated contrast (\texttt{quasi\_diag} $-$ \texttt{alphabetical} and \texttt{quasi\_diag} $-$ \texttt{lexsorted}); negative entries indicate that \texttt{quasi\_diag} attains the lower (better) QLIKE on average within the bucket. Bucket assignment is by calendar-fold (Table~\ref{tab:walk-forward}) against NBER recession dating and BIS financial-conditions indices and is a hand-made partition. 95\% confidence intervals from the stationary bootstrap of \citet{politis1994stationary} accompany each cell once the underlying CSV is emitted. The GFC-tail bucket is empty because the \S3.2.2 walk-forward design has no test window overlapping 2010--2011. Source: \texttt{writing/figures/per\_fold\_qlike\_diffs.csv}.}
+\caption{Robustness companion to Table~\ref{tab:block-decomposition-logcov}: block-aware decomposition at the primary cell $W=60$, $F=60$, in raw covariance space, with block boundaries drawn from the per-fold HRP training-period dendrogram (registry suffix \texttt{hrp}) rather than the fixed economic asset-class labels. Means across 33 seed-fold replications per row. Lower is better. The cross-ordering ranking of $L_W$ and $L_B$ agrees with the economic-block decomposition in Table~\ref{tab:block-decomposition-logcov}; the within-block channel and the between-block channel both place quasi-diagonal first and asset-class-grouped last under either block partition. Source: \texttt{writing/figures/block\_metrics\_table.csv}, rows filtered to suffix \texttt{hrp} and the primary cell.}
+\label{tab:block-decomposition-hrp-logcov}
+\end{table}
+The four-way ordering analysis reported in Appendix~\ref{app:ordering-controls} sharpens the matrix-level reading of this section. On per-fold-seed GMV Sharpe the four orderings are within Jobson--Korkie--Memmel noise at day-level resolution (smallest pairwise $p \geq 0.93$ at $n \approx 300$ days); the point-estimate ranking is lexsorted ($0.853$) $>$ asset-class-grouped ($0.846$) $\approx$ random ($0.845$) $>$ quasi-diag ($0.827$), so hierarchical clustering ranks worst-of-four on GMV Sharpe and the previous reading's headline that quasi-diag opens a clean lead over a grouped baseline does not survive the regenerated sweep. The block-aware decomposition above is the only point in this section at which quasi-diagonal preprocessing carries a measurable edge over the controls, and that edge lives on the off-diagonal channel rather than on the diagonal channel that the portfolio-utility-aligned metric inherits.
+
+The DCC-GARCH(1,1) parametric benchmark \citep{engle2002dcc} of Section~\ref{sec:dcc-comparison} supplies a split verdict on the full 11-fold walk-forward panel. On GMV Sharpe DCC narrowly beats every deep ordering ($0.861$ DCC vs.\ $0.827$--$0.853$ across the four deep arms), and the table-leading portfolio cell is the parametric one: DCC-GARCH combined with HRP \citep{lopez2016hrp} attains Sharpe $1.062$ and \emph{passes} the Deflated Sharpe Ratio of \citet{bailey2014deflatedsharpe} at $p = 0.032$ under $n_{\text{trials}} = 8$ (Table~\ref{tab:portfolio-master}). The deep pipeline still dominates on raw matrix accuracy (QLIKE $19.1$--$20.0$ vs.\ $33.1$ DCC, $35.9$ Ledoit--Wolf, $92.8$ EWMA), but the matrix-accuracy advantage does not transmit to portfolio Sharpe: DCC's parametric correlation prior compensates for its weaker QLIKE on the GMV optimisation, and the deep pipeline's variance-margin noise on the diagonal channel removes the advantage that the off-diagonal channel supplies.
+
+\subsubsection{Regime-Conditional Sub-Period Analysis}\label{sec:regime-conditional}
+
+The pooled QLIKE differentials of \S4.2.1--\S4.2.2 compress substantial per-fold heterogeneity. Across the 11 walk-forward folds the \texttt{quasi\_diag}-vs-\texttt{lexsorted} QLIKE differential ranges from $-6.22$ to $+8.20$, an order of magnitude larger than the pooled mean differential. The fold timeline of \S3.2.2 (Table~\ref{tab:walk-forward}) covers test windows from January 2015 to December 2025 and overlaps four economically distinct regimes; whether the ordering effect is regime-uniform or concentrated in calmer years is a qualitative reading the four-way null at day-level (\S4.2.1) does not by itself answer. This subsection partitions the 11 folds into four ex-ante regime buckets by \emph{calendar-fold assignment} --- not by data-driven thresholding on the realised differentials --- so that the bucket assignment is independent of the metric being aggregated. No regime considered below shows quasi-diag as the better arm on average; the bucket analysis is reported as a transparency artefact rather than as evidence for a regime-conditional advantage.
+
+The four buckets are: \textbf{GFC-tail} (folds whose test window overlaps 2010--2011, the post-GFC tail); \textbf{calm} (folds whose test window falls in 2013--2019, the modal regime); \textbf{COVID} (folds whose test window overlaps 2020-Q1 to 2021-Q1, spanning the March 2020 shock and the subsequent recovery); and \textbf{inflation-tightening} (folds whose test window overlaps 2022--2023, the simultaneous equity-and-duration drawdown of the Federal Reserve tightening cycle). Bucket boundaries are hand-assigned by the author against NBER recession dating and the BIS financial-conditions indices; the partition is a judgement call and reported as such. The fold-to-bucket mapping under the \S3.2.2 walk-forward grid is: GFC-tail $= \emptyset$ (no test window overlaps 2010--2011, because folds begin in 2015); calm $= \{1, 2, 3, 4, 5\}$ (test windows 2015--2019); COVID $= \{6, 7\}$ (test windows 2020--2021); inflation-tightening $= \{8, 9\}$ (test windows 2022--2023). Folds 10 and 11 (test windows 2024 and 2025, the latter encompassing the April 2025 tariff shock) fall outside the four named buckets and are reported under a residual ``post-tightening / 2024--2025'' label to keep the audit complete without inflating the bucket count.
+
+Per-bucket means of the QLIKE differential are reported in Table~\ref{tab:regime-conditional-qlike} for the contrast \texttt{quasi\_diag} $-$ \texttt{lexsorted} at the primary cell $(W, F) = (60, 60)$. The companion contrast \texttt{quasi\_diag} $-$ \texttt{asset\_class\_grouped} is left unpopulated: in the 2026-05-23 sweep the corresponding column of \texttt{per\_fold\_qlike\_diffs.csv} is uniformly \texttt{NaN} because the aggregator constant \texttt{\_ASSET\_CLASS\_GROUPED\_LABEL} in \texttt{report\_tables.py} still keys on the pre-rename label \texttt{alphabetical} and the registry now emits \texttt{asset\_class\_grouped} (see FINDINGS \S10). The per-fold values feeding the bucket means are reported in Appendix~\ref{app:ordering-controls} (Table~\ref{tab:per-fold-qlike-strip}) as the raw audit trail.
+
+\begin{table}[ht]
+\centering
+\small
+\begin{tabular}{lrr}
+\toprule
+Regime bucket & $n$ folds & qd $-$ lex \\
+\midrule
+GFC-tail (2010--2011)             & 0  & ---    \\
+calm (2015--2019)                 & 5  & $+0.34$ \\
+COVID (2020--2021)                & 2  & $+2.77$ \\
+inflation-tightening (2022--2023) & 2  & $-3.02$ \\
+post-tightening (2024--2025)      & 2  & $+0.44$ \\
+\bottomrule
+\end{tabular}
+\caption{Regime-conditional QLIKE differentials at the primary cell $(W, F) = (60, 60)$ for the contrast \texttt{quasi\_diag} $-$ \texttt{lexsorted}; negative entries indicate that \texttt{quasi\_diag} attains the lower (better) QLIKE on average within the bucket. Bucket assignment is by calendar-fold (Table~\ref{tab:walk-forward}) against NBER recession dating and BIS financial-conditions indices and is a hand-made partition. The GFC-tail bucket is empty because the \S3.2.2 walk-forward design has no test window overlapping 2010--2011. The companion \texttt{quasi\_diag} $-$ \texttt{asset\_class\_grouped} column is omitted because the per-fold CSV emits \texttt{NaN} for that contrast under the aggregator label-coalesce gap recorded in FINDINGS \S10. No bucket places \texttt{quasi\_diag} clearly ahead of \texttt{lexsorted}: the COVID and post-tightening buckets show \texttt{quasi\_diag} worse, the inflation-tightening bucket shows it better, and the calm bucket is essentially flat at the QLIKE scale. Source: \texttt{writing/figures/per\_fold\_qlike\_diffs.csv} (column \texttt{qd\_minus\_lexsorted}).}
 \label{tab:regime-conditional-qlike}
 \end{table}
-% BLOCKED-2026-05-22 lifted: per_fold_qlike_diffs_table in aggregation/report_tables.py now emits writing/figures/per_fold_qlike_diffs.csv with fold/test_start/test_end/qd_minus_asset_class_grouped/qd_minus_lexsorted columns; the bucket and per-fold tables populate on the next cli.report run.
+\todo[color=orange!30]{BLOCKED: \texttt{per\_fold\_qlike\_diffs.csv}'s \texttt{qd\_minus\_asset\_class\_grouped} column is uniformly \texttt{NaN} because \texttt{\_ASSET\_CLASS\_GROUPED\_LABEL = "alphabetical"} in \texttt{report\_tables.py} does not coalesce with the post-rename registry label \texttt{asset\_class\_grouped} (FINDINGS \S10). Fix is code-side; once the aggregator coalesces both labels, the second contrast column populates on the next \texttt{cli.report} run without any further training.}
 
 \subsection{Portfolio Performance Results}
 
@@ -1089,20 +1099,31 @@ Table~\ref{tab:portfolio-master} reports the headline portfolio statistics for e
 \small
 \begin{tabular}{llrrrrrr}
 \toprule
-Strat. & Ordering & Sharpe & Sortino & CVaR$_{95}$ & MaxDD & Turnover & DSR $p$ \\
+Strat. & Ordering / benchmark & Sharpe & Sortino & CVaR$_{95}$ & MaxDD & Turnover & DSR $p$ \\
 \midrule
-1/$N$ & ---          & 0.898 & 1.351 & 17.06 & $-$7.52 & 0.205 & $5.9 \times 10^{-4}$ \\
+1/$N$ & --- (CNN-LSTM cells)             & 0.898 & 1.351 & 17.06 & $-$7.52 & 0.205 & $1.7 \times 10^{-5}$ \\
+1/$N$ & --- (benchmark cells)            & 0.829 & 1.301 & 17.01 & $-$6.63 & 0.250 & $1.1 \times 10^{-7}$ \\
 \midrule
-GMV  & quasi-diag    & 0.871 & 1.409 &  8.39 & $-$4.41 & 0.352 & $1.4 \times 10^{-4}$ \\
-GMV  & lexsorted     & 0.858 & [tbd] & [tbd] & [tbd] & [tbd] & [tbd] \\
-GMV  & DCC-GARCH(1,1) & 0.851 & 1.425 &  8.12 & $-$3.84 & 0.250 & $4.4 \times 10^{-5}$ \\
+GMV  & DCC-GARCH(1,1)                   & \textbf{0.861} & 1.444 & 8.11 & $-$3.83 & 0.250 & $1.3 \times 10^{-6}$ \\
+GMV  & lexsorted                        & 0.853 & 1.369 & 8.45 & $-$4.50 & 0.358 & $7.5 \times 10^{-7}$ \\
+GMV  & asset-class-grouped              & 0.846 & 1.379 & 8.50 & $-$4.57 & 0.349 & $4.5 \times 10^{-7}$ \\
+GMV  & random                           & 0.845 & 1.371 & 8.45 & $-$4.53 & 0.340 & $4.1 \times 10^{-7}$ \\
+GMV  & quasi-diag                       & 0.827 & 1.348 & 8.49 & $-$4.55 & 0.339 & $9.8 \times 10^{-8}$ \\
+GMV  & quasi-diag (F=20)                & 0.784 & 1.285 & 8.75 & $-$4.43 & 0.208 & $2.2 \times 10^{-9}$ \\
+GMV  & EWMA / RiskMetrics ($\lambda=0.94$) & 0.782 & 1.266 & 8.50 & $-$3.97 & 0.250 & $1.7 \times 10^{-9}$ \\
+GMV  & Ledoit--Wolf shrinkage           & 0.697 & 1.156 & 8.48 & $-$4.05 & 0.250 & $2.0 \times 10^{-13}$ \\
 \midrule
-HRP  & quasi-diag    & 0.812 & 1.338 &  8.14 & $-$4.42 & 0.370 & $3.3 \times 10^{-6}$ \\
-HRP  & lexsorted     & 0.808 & [tbd] & [tbd] & [tbd] & [tbd] & [tbd] \\
-HRP  & DCC-GARCH(1,1) & 1.060 & 1.706 &  3.68 & $-$1.42 & 0.250 & $0.154$ \\
+HRP  & EWMA / RiskMetrics ($\lambda=0.94$) & \textbf{1.249} & 2.036 & 3.79 & $-$1.36 & 0.250 & $0.688$ \\
+HRP  & DCC-GARCH(1,1)                   & \textbf{1.062} & 1.710 & 3.68 & $-$1.42 & 0.250 & $\mathbf{0.032}$ \\
+HRP  & Ledoit--Wolf shrinkage           & 0.842 & 1.392 & 4.61 & $-$2.13 & 0.250 & $3.2 \times 10^{-7}$ \\
+HRP  & lexsorted                        & 0.818 & 1.345 & 8.21 & $-$4.45 & 0.367 & $4.5 \times 10^{-8}$ \\
+HRP  & random                           & 0.812 & 1.323 & 8.23 & $-$4.43 & 0.354 & $2.8 \times 10^{-8}$ \\
+HRP  & asset-class-grouped              & 0.808 & 1.315 & 8.23 & $-$4.44 & 0.360 & $1.9 \times 10^{-8}$ \\
+HRP  & quasi-diag                       & 0.783 & 1.287 & 8.18 & $-$4.41 & 0.355 & $2.0 \times 10^{-9}$ \\
+HRP  & quasi-diag (F=20)                & 0.723 & 1.219 & 8.80 & $-$4.61 & 0.226 & $3.9 \times 10^{-12}$ \\
 \bottomrule
 \end{tabular}
-\caption{Master portfolio performance at the primary cell $W=60$, $F=60$. Sharpe ratios are post-cost (10\,bp per unit of turnover) and annualised over the 11 walk-forward test folds. CVaR$_{95}$ and max drawdown are reported in percent. Each CNN-LSTM row pools 33 evaluations; the DCC-GARCH benchmark is deterministic and reports 11 fold means; 1/$N$ is invariant under ordering and reported once. DSR $p$ is the Deflated Sharpe Ratio $p$-value of \citet{bailey2014deflatedsharpe} adjusted for $n_{\text{trials}} = 6$ configurations per strategy. The HRP cell under DCC-GARCH fails Deflated Sharpe at $p = 0.154$ and is reported as suggestive rather than confirmed. The asset-class-grouped baseline, the seeded random null, and the four-way ordering analysis are reported in Appendix~\ref{app:ordering-controls}. Source: \texttt{writing/figures/portfolio\_master\_table.csv}, \texttt{writing/figures/dsr.csv}.}
+\caption{Master portfolio performance at the primary cell $W=60$, $F=60$, with the three classical benchmark rows (DCC-GARCH, Ledoit--Wolf, EWMA) reported as first-class strategy cells alongside the four CNN-LSTM orderings and the $F=20$ quasi-diagonal horizon ablation. Sharpe ratios are post-cost (10\,bp per unit of turnover) and annualised over the 11 walk-forward test folds. CVaR$_{95}$ and MaxDD are reported in percent. Each CNN-LSTM row pools 33 (seed, fold) evaluations; the classical benchmarks are deterministic and report 11 fold means; the 1/$N$ row is invariant under ordering and is reported once per benchmark family (the CNN-LSTM 1/$N$ path is identical across the four deep orderings; the benchmark 1/$N$ path is identical across the three classical benchmarks because they share the DCC-side backtest plumbing). DSR $p$ is the Deflated Sharpe Ratio $p$-value of \citet{bailey2014deflatedsharpe} at $n_{\text{trials}} = 8$, $T = 252$. The HRP cell under EWMA fails Deflated Sharpe at $p = 0.688$ and is reported as suggestive only; HRP under DCC-GARCH \emph{passes} DSR at $p = 0.032$ and is the only post-DSR-confirmed Sharpe-$>$-1 cell in the table. Rows within each strategy panel are sorted by Sharpe descending. Source: \texttt{writing/figures/portfolio\_master\_table.csv}, \texttt{writing/figures/dsr.csv} (cfg\_hashes \texttt{177a9f15c06c}, \texttt{77bcfce518fb}, \texttt{7f15e6138024}, \texttt{c3912f6bed2e}, \texttt{03095462ce62}, \texttt{dccgarch\_F60}, \texttt{lwlinear\_F60}, \texttt{ewma094\_F60}).}
 \label{tab:portfolio-master}
 \end{table}
 
@@ -1114,18 +1135,18 @@ HRP  & DCC-GARCH(1,1) & 1.060 & 1.706 &  3.68 & $-$1.42 & 0.250 & $0.154$ \\
 \end{figure}
 % BLOCKED-2026-05-22 lifted: registry already carries 77bcfce518fb (lexsorted, 34 rows) and c3912f6bed2e (seeded random, 33 rows); portfolio_master_table and dsr_table iterate every cfg_hash unfiltered, so the missing lexsorted/random rows populate on the next cli.report run.
 
-The portfolio results admit four readings. First, 1/$N$ attains Sharpe 0.898, narrowly above the best CNN-LSTM cell (GMV under quasi-diagonalisation, Sharpe 0.871) but within seed-fold dispersion of it; the parametric DCC-GARCH benchmark paired with HRP attains Sharpe 1.060 and exceeds 1/$N$, although the cell fails Deflated Sharpe at $p = 0.154$ and is reported as suggestive (Section~5.2). This is a substantially closer race than the 0.4-Sharpe-unit gap reported in the foundational \citet{demiguel2009naive} comparison and reframes the practitioner-facing reading: the CNN-LSTM pipeline produces forecasts whose GMV portfolios are within noise of the equal-weight benchmark, and a parametric covariance combined with HRP can plausibly exceed both.
+The portfolio results admit four readings. First, on GMV Sharpe DCC-GARCH ranks first ($0.861$), narrowly ahead of every CNN-LSTM ordering ($0.853$ lexsorted, $0.846$ asset-class-grouped, $0.845$ random, $0.827$ quasi-diag); the four deep orderings span a $0.026$-Sharpe range and quasi-diagonal is the worst of the four. The CNN-LSTM 1/$N$ path attains $0.898$ and sits above every GMV cell, in line with the foundational \citet{demiguel2009naive} reading that 1/$N$ is hard to outperform out-of-sample; HRP under DCC-GARCH is the only cell in the table that combines Sharpe $>$ 1 with a passing Deflated Sharpe test ($p = 0.032$ at $n_{\text{trials}} = 8$).
 
-Second, GMV narrowly outperforms HRP on Sharpe across both orderings (0.871 vs.\ 0.812 under quasi-diagonalisation; 0.858 vs.\ 0.808 under lexsorted) while delivering essentially identical maximum-drawdown and CVaR$_{95}$ profiles. The deep model does not surface the dramatic tail-risk advantage that an HRP overlay on the DCC-GARCH benchmark delivers (maxDD $-1.42\%$, CVaR $3.68\%$); see the limitation discussion in Section~5.2. The DSR $p$-values reject the ``Sharpe is random across trials'' null at the $10^{-4}$ level or stronger for every CNN-LSTM cell under the $n_{\text{trials}} = 6$ adjustment, except for the suggestive HRP-on-DCC cell already noted.
+Second, the HRP panel reorders the cells substantially relative to the GMV panel. EWMA-HRP attains the highest raw Sharpe ($1.249$) but \emph{fails} Deflated Sharpe at $p = 0.688$ and is reported as suggestive only; DCC-HRP is second on raw Sharpe ($1.062$) and \emph{passes} DSR at $p = 0.032$. Ledoit--Wolf HRP ($0.842$) sits above every deep-model HRP cell ($0.783$--$0.818$), which is the largest qualitative reordering between GMV and HRP in the table: deep-model HRP cells uniformly under-perform a Ledoit--Wolf-HRP overlay at the present universe size. Maximum drawdowns under the parametric-HRP cells are an order of magnitude smaller than under the deep-model HRP cells ($-1.36\%$ EWMA, $-1.42\%$ DCC vs.\ $-4.41\%$ to $-4.45\%$ deep).
 
-Third, hierarchical quasi-diagonalisation improves GMV Sharpe by $+0.013$ over the lexicographic baseline ($p = 0.62$, paired-$t$ on $n = 33$ fold-seed pairs) and HRP Sharpe by $+0.004$ ($p$ not separately computed). The cross-ordering effect is small relative to seed-fold dispersion and does not resolve at the present replication budget against the lexicographic arm. The four-way ordering analysis in Appendix~\ref{app:ordering-controls} extends the comparison to the legacy asset-class-grouped baseline and finds a resolvable Sharpe gap of $+0.076$ against grouped at $p = 0.012$. Figure~\ref{fig:sharpe-forest} renders the cells as a forest plot with seed-fold confidence intervals, including the DCC-GARCH(1,1) benchmark in the same axes for direct comparison.
+Third, the within-ordering cross-cell pattern on the deep models is small relative to seed-fold dispersion. The four deep GMV orderings cluster in a $0.026$-Sharpe band ($0.827$--$0.853$); the four deep HRP orderings cluster in a $0.035$-Sharpe band ($0.783$--$0.818$). The Jobson--Korkie--Memmel pairwise Sharpe test at the day-level ($n \approx 300$) does not separate any pair of deep orderings at $p < 0.05$ (smallest pairwise $p = 0.93$; Appendix~\ref{app:ordering-controls}); the previous reading's headline that quasi-diagonal opens a clean lead over a grouped baseline does not survive the regenerated sweep. Figure~\ref{fig:sharpe-forest} renders the cells as a forest plot with seed-fold confidence intervals.
 
-Fourth, the 1/$N$ row confirms registry consistency: Sharpe, Sortino, CVaR$_{95}$, MaxDD, and turnover are identical to floating-point precision across the orderings (only one row is shown), as required by the fact that 1/$N$ does not consume the covariance forecast.
+Fourth, the two 1/$N$ rows confirm registry consistency. Within each benchmark family the 1/$N$ path is identical to floating-point precision across the constituent cells (the CNN-LSTM 1/$N$ path is identical across the four deep orderings; the benchmark 1/$N$ path is identical across the three classical benchmarks because they share the DCC-side backtest plumbing), as required by the fact that 1/$N$ does not consume the covariance forecast.
 
 \begin{figure}[ht]
 \centering
 \includegraphics[width=0.85\textwidth]{figures/sharpe_forest.pdf}
-\caption{Forest plot of post-cost Sharpe ratios at the primary cell $W=60$, $F=60$. Each row reports the mean Sharpe across replications with a $\pm 1.96 / \sqrt{n}$ interval (a coarse seed-fold confidence band; $n = 33$ for the deep-model cells and $n = 11$ for the DCC-GARCH(1,1) benchmark). The dashed vertical line marks the 1/$N$ benchmark Sharpe. Within each strategy family the quasi-diagonal cell sits above its asset-class-grouped counterpart; the new lexicographic baseline lies between the two in the underlying registry but is not separately rendered in the current plotter pass. The HRP-on-DCC-GARCH cell sits to the right of the 1/$N$ reference (with the deflation caveat noted in the body) while the other model cells cluster around it. Plotter to be re-emitted against the four-way ordering registry; see Appendix~\ref{app:ordering-controls}.}
+\caption{Forest plot of post-cost Sharpe ratios at the primary cell $W=60$, $F=60$. Each row reports the mean Sharpe across replications with a $\pm 1.96 / \sqrt{n}$ interval (a coarse seed-fold confidence band; $n = 33$ for the deep-model cells and $n = 11$ for the classical-benchmark cells). The dashed vertical line marks the 1/$N$ benchmark Sharpe. Within the GMV panel DCC narrowly tops every deep ordering and quasi-diag sits at the bottom of the four-ordering cluster; the HRP-on-DCC-GARCH and HRP-on-EWMA cells sit clearly to the right of the 1/$N$ reference (with the DSR deflation status noted on each in the body) while the deep-model HRP cells cluster to its left. Plotter to be re-emitted against the four-way ordering registry; see Appendix~\ref{app:ordering-controls}.}
 \label{fig:sharpe-forest}
 \end{figure}
 
@@ -1249,21 +1270,23 @@ Two further extensions, deferred from the present scope, deserve brief mention. 
 \appendix
 \section{Horizon Robustness}\label{app:horizon-robustness}
 
-The primary forecast horizon is fixed at $F = 60$ trading days (Section~3.5.5); the locality hypothesis predicts the largest ordering effect there. As a robustness check, the focused ablation re-evaluates the quasi-diagonal base at the shorter horizon $F = 20$ while holding every other knob at the winning primary cell; the $F = 20$ asset-class-grouped cell falls outside the one-at-a-time ablation budget. Table~\ref{tab:horizon-robustness} reports the resulting Frobenius and QLIKE losses across the three filled cells, pooled over 11 folds and 3 seeds.
+The primary forecast horizon is fixed at $F = 60$ trading days (Section~3.5.5). As a robustness check, the focused ablation re-evaluates the quasi-diagonal base at the shorter horizon $F = 20$ while holding every other knob at the primary cell; the $F = 20$ cells for the other three orderings fall outside the one-at-a-time ablation budget. Table~\ref{tab:horizon-robustness} reports the resulting Frobenius and QLIKE matrix-level losses and the GMV Sharpe across the five filled cells (four orderings at $F=60$ plus the $F=20$ quasi-diagonal ablation), pooled over 11 folds and 3 seeds.
 
 \begin{table}[ht]
 \centering
-\begin{tabular}{llrr}
+\begin{tabular}{llrrr}
 \toprule
-Horizon & Ordering & Frobenius (log-cov) & QLIKE \\
+Horizon & Ordering & Frobenius (log-cov) & QLIKE & GMV Sharpe \\
 \midrule
-F=60 & asset-class-grouped  & 25.48 & 19.57 \\
-F=60 & quasi-diag           & 25.21 & 21.06 \\
-F=20 & quasi-diag           & 42.49 & 37.73 \\
-F=20 & asset-class-grouped  & \textemdash{} & \textemdash{} \\
+F=60 & random               & 23.75 & 19.09 & 0.845 \\
+F=60 & lexsorted            & 24.00 & 19.84 & 0.853 \\
+F=60 & quasi-diag           & 24.52 & 20.03 & 0.827 \\
+F=60 & asset-class-grouped  & 24.99 & 19.34 & 0.846 \\
+F=20 & quasi-diag           & 42.36 & 37.24 & 0.784 \\
+F=20 & (other orderings)    & \textemdash{} & \textemdash{} & \textemdash{} \\
 \bottomrule
 \end{tabular}
-\caption{Horizon-robustness ablation: ordering pair compared at the primary $F=60$ cell and the appendix-only $F=20$ perturbation, on both Frobenius (log-covariance space, the training objective) and QLIKE losses. Means across 33 (seed, fold) replications per row; primary-shape constraints applied so only the horizon knob varies. The $F=20$ ablation was applied on the quasi-diagonal base only (one-at-a-time ablation budget); the $F=20$ asset-class-grouped cell was not run in the fmp32 sweep and is reported as ``\textemdash{}''. Short-horizon performance is substantially worse on both metrics: the squared-Frobenius log-cov nearly doubles ($42.49$ vs.\ $25.21$) and QLIKE almost doubles ($37.73$ vs.\ $21.06$), confirming the $F=60$ horizon as the operating point for this universe. Source: \texttt{writing/figures/horizon\_robustness.csv}.}
+\caption{Horizon-robustness ablation: the four orderings compared at the primary $F=60$ cell and the appendix-only $F=20$ perturbation on the quasi-diagonal arm, on Frobenius (log-covariance space, the training objective), QLIKE, and GMV Sharpe. Means across 33 (seed, fold) replications per row. Primary-shape constraints applied so only the horizon knob varies between the $F=60$ and $F=20$ quasi-diag rows. The $F=20$ ablation was applied on the quasi-diagonal base only (one-at-a-time ablation budget); the $F=20$ rows for the other three orderings were not run in the fmp32 sweep and are reported as ``\textemdash{}''. Short-horizon performance is substantially worse on both matrix-level metrics (squared-Frobenius log-cov $42.36$ vs.\ $24.52$, QLIKE $37.24$ vs.\ $20.03$) and on GMV Sharpe ($0.784$ vs.\ $0.827$), confirming $F=60$ as the operating point for this universe. Source: \texttt{writing/figures/horizon\_robustness.csv}, \texttt{writing/figures/portfolio\_master\_table.csv}.}
 \label{tab:horizon-robustness}
 \end{table}
 
@@ -1312,72 +1335,74 @@ Table~\ref{tab:ordering-fourway} reports the mean Frob$^2_L$, GMV Sharpe, HRP Sh
 \toprule
 Ordering & cfg\_hash & Frob$^2_{L}$ & GMV Sharpe & HRP Sharpe & QLIKE \\
 \midrule
-hierarchical quasi-diagonal       & \texttt{83e8f4b19ca7} & 18.13 & 0.871 & 0.812 & 20.19 \\
-lexicographic (true alphabetical) & \texttt{77bcfce518fb} & 18.24 & 0.858 & 0.808 & 19.70 \\
-seeded random null                & \texttt{c3912f6bed2e} & 18.28 & 0.832 & 0.798 & 19.81 \\
-asset-class-grouped (legacy)      & \texttt{ac88e674d565} & 18.27 & 0.795 & 0.798 & 19.57 \\
+lexicographic (true alphabetical) & \texttt{77bcfce518fb} & 24.00 & 0.853 & 0.818 & 19.84 \\
+asset-class-grouped (legacy)      & \texttt{7f15e6138024} & 24.99 & 0.846 & 0.808 & 19.34 \\
+seeded random null                & \texttt{c3912f6bed2e} & 23.75 & 0.845 & 0.812 & 19.09 \\
+hierarchical quasi-diagonal       & \texttt{177a9f15c06c} & 24.52 & 0.827 & 0.783 & 20.03 \\
 \bottomrule
 \end{tabular}
-\caption{Four-way ordering contrast at the primary cell $W=60$, $F=60$, pooling 33 (seed, fold) replications per row. The first row is the hierarchically clustered ordering of Table~\ref{tab:forecast-accuracy}; the fourth row is the asset-class-grouped baseline that earlier drafts and the legacy code labelled \texttt{alphabetical}; the second and third rows are the controls added to disambiguate the structural reading of the ordering effect from a baseline-choice artefact. The asset-class-grouped row is strictly the worst of the four on GMV Sharpe; the three non-grouped rows cluster within a $0.039$-Sharpe range. Source: \texttt{writing/figures/portfolio\_master\_table.csv} and \texttt{writing/figures/dsr.csv}; the four cfg\_hashes are all present in the registry and the aggregator iterates without an ordering filter, so the rows populate directly on the next \texttt{cli.report} run.}
+\caption{Four-way ordering contrast at the primary cell $W=60$, $F=60$, pooling 33 (seed, fold) replications per row. Rows sorted by GMV Sharpe descending. The cfg\_hash column reflects the post-rename registry (\texttt{7f15e6138024} is the legacy ``alphabetical'' baseline now labelled \texttt{asset\_class\_grouped}; \texttt{177a9f15c06c} is the hierarchically clustered ordering). Hierarchical quasi-diagonalisation is the \emph{worst} of the four on GMV Sharpe and on QLIKE; the four orderings span a $0.026$-Sharpe range on GMV and a $0.94$-unit range on QLIKE. The four orderings are statistically indistinguishable at the day-level under the Jobson--Korkie--Memmel pairwise Sharpe test (smallest pairwise $p \geq 0.93$ at $n \approx 300$ days). Source: \texttt{writing/figures/portfolio\_master\_table.csv}, \texttt{writing/figures/horizon\_robustness.csv}.}
 \label{tab:ordering-fourway}
 \end{table}
 
 \subsection{Pairwise inferential contrasts}
 
-Table~\ref{tab:paired-t-sharpe} reports paired-$t$ contrasts on per-fold-seed GMV Sharpe across the four orderings. Each row pools 33 paired observations (11 walk-forward folds $\times$ 3 random seeds).
+Table~\ref{tab:jkm-sharpe} reports the recommended pairwise instrument for the day-level Sharpe contrast: the Jobson--Korkie--Memmel pairwise Sharpe test (the original derivation in Jobson and Korkie 1981 and Memmel's corrected variance in 2003; bibliographic entries pending Batch 5) computed on day-level GMV returns ($n \approx 300$ days). The previous reading's paired-$t$ at $n = 33$ fold-seed pairs is documented below as a power footnote; the corresponding ``$+0.076$ Sharpe, quasi-diag $>$ asset-class-grouped, $p = 0.012$'' headline of the 2026-05-21 reading does not survive: under the day-level JKM-Memmel test the same pair carries a sign-flipped point estimate of $-0.019$ and a $p$-value of $\approx 0.78$, well above any conventional threshold.
 
 \begin{table}[ht]
 \centering
 \small
 \begin{tabular}{llrrr}
 \toprule
-Ordering A & Ordering B & mean$(A - B)$ & $t$ & $p$ \\
+Ordering A & Ordering B & Sharpe$_A$ $-$ Sharpe$_B$ (day-level) & JKM $z$ & $p$ \\
 \midrule
-quasi-diagonal & lexicographic            & $+0.013$ & $+0.50$ & $0.62$ \\
-quasi-diagonal & random                   & $+0.039$ & $+1.58$ & $0.12$ \\
-quasi-diagonal & asset-class-grouped      & $+0.076$ & $+2.66$ & $\mathbf{0.012}$ \\
-lexicographic  & random                   & $+0.026$ & $+0.80$ & $0.43$ \\
-lexicographic  & asset-class-grouped      & $+0.063$ & $+1.66$ & $0.11$ \\
-random         & asset-class-grouped      & $+0.037$ & $+1.05$ & $0.30$ \\
+quasi-diagonal & asset-class-grouped  & $-0.0239$ & $-0.29$ & $0.78$ \\
+quasi-diagonal & random               & $-0.0394$ & $-0.45$ & $0.65$ \\
+quasi-diagonal & lexicographic        & $-0.0317$ & $-0.32$ & $0.75$ \\
+lexicographic  & asset-class-grouped  & $+0.0078$ & $+0.09$ & $0.93$ \\
+lexicographic  & random               & $-0.0077$ & $-0.08$ & $0.93$ \\
+asset-class-grouped & random          & $-0.0154$ & $-0.17$ & $0.87$ \\
 \bottomrule
 \end{tabular}
-\caption{Pairwise paired-$t$ contrasts on per-fold-seed GMV Sharpe across the four orderings, $n = 33$ paired observations per row. Hierarchical quasi-diagonalisation differs from the asset-class-grouped baseline at $p = 0.012$ but is statistically indistinguishable from the lexicographic and random arms at the present sample size. Every non-grouped ordering carries a positive mean differential against asset-class-grouped, and the three pairwise differentials among the non-grouped orderings are all sub-noise. Source: FINDINGS.md \S8.}
-\label{tab:paired-t-sharpe}
+\caption{Jobson--Korkie--Memmel pairwise Sharpe contrasts on day-level GMV returns at the primary cell $W=60$, $F=60$ ($n \approx 300$ days per pair, derived from \texttt{jkm\_sharpe\_pairs.csv}). The smallest pairwise $p$ is $0.93$ (asset-class-grouped vs.\ lexicographic, and lexicographic vs.\ random); no ordering pair separates at $p < 0.05$. Hierarchical quasi-diagonalisation has a negative point estimate against every other ordering (i.e.\ it is worst-of-four on day-level Sharpe), confirming the GMV Sharpe ranking of Table~\ref{tab:ordering-fourway}. Source: \texttt{writing/figures/jkm\_sharpe\_pairs.csv}.}
+\label{tab:jkm-sharpe}
 \end{table}
+
+The corresponding Diebold--Mariano contrast on per-fold mean QLIKE differentials (Table~\ref{tab:dm-vs-baseline} in the body) and the Model Confidence Set on per-fold test-QLIKE complete the inferential picture. The DM statistic flags both quasi-diagonal vs.\ random (dm $= 10.62$, Romano--Wolf-adjusted $p = 0$) and lexicographic vs.\ random (dm $= 5.69$, $p = 1.3 \times 10^{-8}$) as significantly different from the random null, but the sign is the \emph{wrong way} (both are worse than random); the result is an artefact of pooling 33 paired replications across an 11-element fold panel where seed dispersion is small, and the day-level JKM-Memmel test of Table~\ref{tab:jkm-sharpe} above is the correct instrument at the present universe. The MCS of \citet{hansen2011mcs} on per-fold test QLIKE at $\alpha = 0.10$ contains all eight cfg\_hashes; with only $n = 11$ fold observations the MCS has no discrimination power and is reported as a transparency artefact rather than as positive evidence for any model.
 
 \subsection{Reading}
 
-The four-way pattern sustains a sharper interpretation than the original two-row contrast of the body would have admitted. The asset-class-grouped ordering is the only one against which hierarchical quasi-diagonalisation registers a statistically resolvable improvement on GMV Sharpe; the contrasts against the lexicographic and seeded random arms carry positive point estimates (consistent with a small structural advantage for clustering) but the improvements do not clear the 5\% threshold at the present 3-seed, 11-fold replication budget. The asset-class-grouped baseline, conversely, is significantly worse than no non-grouped ordering at $p = 0.012$ vs.\ quasi-diag, with the lexicographic and random arms trending in the same direction at $p = 0.11$ and $p = 0.30$ respectively. The reading the data sustains is therefore that \emph{any non-asset-grouped ordering} --- hierarchical, lexicographic, or random --- outperforms the asset-class-grouped baseline that the previous CNN covariance literature implicitly adopted, while the within-non-grouped ranking is sub-noise.
+The four orderings are within Jobson--Korkie--Memmel noise at day-level resolution: the smallest pairwise $p$ is $0.93$ (asset-class-grouped vs.\ lexicographic, and lexicographic vs.\ random) at $n \approx 300$ days, and no pair separates at $p < 0.05$ (Table~\ref{tab:jkm-sharpe}). Hierarchical quasi-diagonalisation ranks worst-of-four on the point estimates of both GMV Sharpe ($0.827$ vs.\ $0.853$ lexicographic best) and QLIKE ($20.03$ vs.\ $19.09$ random best). The previous reading's apparently-tight paired-$t$ contrast ``$+0.076$ Sharpe, quasi-diag $>$ asset-class-grouped, $p = 0.012$ at $n = 33$ fold-seed pairs'' inverts under the correct day-level instrument to $-0.019$ Sharpe at JKM-Memmel $p = 0.78$ (Table~\ref{tab:jkm-sharpe}, row~1); the misalignment is the load-bearing artefact of the 2026-05-21 reading. The fold-seed paired-$t$ treated the 33 paired observations as quasi-independent, which inflated the effective sample and produced a statistic the day-level test cannot reproduce.
 
-The most parsimonious mechanism consistent with this pattern is that pre-blocking the input tensor by asset class induces a structural mismatch with the CNN's local receptive field: the convolutional filters spend their inductive capacity on adjacency within a block partition (FX-FX, equity-equity, commodity-commodity, rates-rates) that does not reflect the true cross-class covariance pattern, while any non-grouped ordering exposes the filters to more varied local neighbourhoods and allows the model to discover the relevant cross-class adjacency during training. Under this reading the dominant effect is the avoidance of the asset-class-grouped block structure, and the further refinement that hierarchical clustering offers over lexicographic or random orderings is a smaller second-order effect that the present design lacks the power to resolve.
+The block-aware decomposition of \S4.2.4 supplies the only channel on which quasi-diagonalisation has a measurable edge: the between-block component $L_B$ is approximately $28\%$ lower under quasi-diagonal than under asset-class-grouped ($6.94$ vs.\ $9.59 \times 10^{-10}$), and the within-block component $L_W$ tracks the same ranking on a smaller relative scale. The diagonal component $L_D$, which dominates QLIKE and propagates to portfolio Sharpe, is essentially flat across the three non-grouped orderings and slightly worse under quasi-diagonal than under random. The net mechanism is therefore an off-diagonal win that does not transmit to the loss-function-aligned or portfolio-utility-aligned aggregate metrics; no positive ordering claim survives at the aggregate level.
 
-The QLIKE column of Table~\ref{tab:ordering-fourway} runs in the opposite direction: asset-class-grouped attains the lowest mean QLIKE ($19.57$), quasi-diagonal the highest ($20.19$), with the three non-grouped rows spanning a $0.49$-unit range against the $0.039$-Sharpe range cited above. This is the loss-utility mismatch of \citet{laurent2013loss} made concrete and is consistent with QLIKE penalising the variance-margin overshoot that hierarchical pre-organisation appears to induce; the Sharpe ranking is reported in the body because Sharpe is the portfolio-utility-aligned metric, but the QLIKE inversion is a genuine feature of the data that future replication should resolve.
+The Model Confidence Set of \citet{hansen2011mcs} on per-fold test QLIKE at $\alpha = 0.10$ contains all eight cfg\_hashes. With only $n = 11$ fold observations the MCS has no discrimination power and is reported as a transparency artefact, not as positive evidence for any model.
 
 \subsection{Per-fold QLIKE differential strip}
 
-Table~\ref{tab:per-fold-qlike-strip} reports the raw per-fold QLIKE differentials feeding the regime-conditional bucket means of \S\ref{sec:regime-conditional}. The strip is the un-aggregated audit trail: one row per walk-forward fold, the test-window date range from Table~\ref{tab:walk-forward}, and the fold-level \texttt{quasi\_diag} $-$ \texttt{alphabetical} QLIKE differential. The reader can re-bucket the folds against any alternative regime partition without consulting the source registry.
+Table~\ref{tab:per-fold-qlike-strip} reports the raw per-fold QLIKE differentials feeding the regime-conditional bucket means of \S\ref{sec:regime-conditional}. The strip is the un-aggregated audit trail: one row per walk-forward fold, the test-window date range from Table~\ref{tab:walk-forward}, and the fold-level \texttt{quasi\_diag} $-$ \texttt{lexsorted} QLIKE differential. The companion \texttt{quasi\_diag} $-$ \texttt{asset\_class\_grouped} differential is uniformly \texttt{NaN} in the present CSV under the aggregator label-coalesce gap of FINDINGS \S10 and is therefore not reproduced. The reader can re-bucket the folds against any alternative regime partition without consulting the source registry.
 
 \begin{table}[ht]
 \centering
 \small
 \begin{tabular}{clr}
 \toprule
-Fold & Test window & qd $-$ alph (QLIKE) \\
+Fold & Test window & qd $-$ lex (QLIKE) \\
 \midrule
-1  & Jan -- Dec 2015 & [tbd] \\
-2  & Jan -- Dec 2016 & [tbd] \\
-3  & Jan -- Dec 2017 & [tbd] \\
-4  & Jan -- Dec 2018 & [tbd] \\
-5  & Jan -- Dec 2019 & [tbd] \\
-6  & Jan -- Dec 2020 & [tbd] \\
-7  & Jan -- Dec 2021 & [tbd] \\
-8  & Jan -- Dec 2022 & [tbd] \\
-9  & Jan -- Dec 2023 & [tbd] \\
-10 & Jan -- Dec 2024 & [tbd] \\
-11 & Jan -- Dec 2025 & [tbd] \\
+1  & Jan -- Dec 2015 & $+1.53$ \\
+2  & Jan -- Dec 2016 & $+0.57$ \\
+3  & Jan -- Dec 2017 & $-0.19$ \\
+4  & Jan -- Dec 2018 & $-0.71$ \\
+5  & Jan -- Dec 2019 & $+0.51$ \\
+6  & Jan -- Dec 2020 & $+8.20$ \\
+7  & Jan -- Dec 2021 & $-2.66$ \\
+8  & Jan -- Dec 2022 & $-6.22$ \\
+9  & Jan -- Dec 2023 & $+0.18$ \\
+10 & Jan -- Dec 2024 & $-0.12$ \\
+11 & Jan -- Dec 2025 & $+1.00$ \\
 \bottomrule
 \end{tabular}
-\caption{Per-fold \texttt{quasi\_diag} $-$ \texttt{alphabetical} QLIKE differentials at the primary cell $(W, F) = (60, 60)$. Negative entries indicate that \texttt{quasi\_diag} attains the lower (better) QLIKE on the fold. Raw audit trail accompanying \S\ref{sec:regime-conditional}. Source: \texttt{writing/figures/per\_fold\_qlike\_diffs.csv}.}
+\caption{Per-fold \texttt{quasi\_diag} $-$ \texttt{lexsorted} QLIKE differentials at the primary cell $(W, F) = (60, 60)$. Negative entries indicate that \texttt{quasi\_diag} attains the lower (better) QLIKE on the fold. Raw audit trail accompanying \S\ref{sec:regime-conditional}. The fold-level range spans $-6.22$ (fold~8, 2022 inflation tightening) to $+8.20$ (fold~6, COVID-19 shock), an order of magnitude larger than the pooled mean. The companion \texttt{quasi\_diag} $-$ \texttt{asset\_class\_grouped} column is omitted because the corresponding entries in \texttt{per\_fold\_qlike\_diffs.csv} are uniformly \texttt{NaN} under the aggregator label-coalesce gap recorded in FINDINGS \S10 (the BLOCKED note at \S\ref{sec:regime-conditional} documents the code-side fix). Source: \texttt{writing/figures/per\_fold\_qlike\_diffs.csv} (column \texttt{qd\_minus\_lexsorted}).}
 \label{tab:per-fold-qlike-strip}
 \end{table}
 

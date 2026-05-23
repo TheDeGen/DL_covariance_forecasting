@@ -232,26 +232,36 @@ def dendrogram_figure(
 
 
 # ---------------------------------------------------------------------------
-# Phase 6.4 — side-by-side quasi-diagonalisation heatmap pair
+# Phase 6.4 — 2×2 quasi-diagonalisation heatmap grid (four orderings)
 # ---------------------------------------------------------------------------
 
-def quasidiag_heatmap_pair(
+# Display-name map for the four orderings used in the 2×2 heatmap grid.
+_ORDERING_DISPLAY_NAMES = {
+    "asset_class_grouped": "Asset-class-grouped",
+    "quasi_diag":          "Quasi-diagonal",
+    "lexsorted":           "Lexicographic",
+    "random":              "Seeded random",
+}
+
+
+def quasidiag_heatmap_grid(
     returns: pd.DataFrame,
     cfg,
     fold,
     *,
     out_path: Path | str,
 ) -> Path:
-    """Side-by-side training-window correlation heatmaps: asset-class-grouped vs quasi-diag.
+    """2×2 training-window correlation heatmaps across the four orderings.
 
-    Shows the training-window mean correlation matrix in two orderings:
-    (left) asset-class-grouped / Table-1 input order, (right) the quasi-diagonal
-    permutation produced by :func:`thesis.features.cluster.fit_training_permutation`
-    on the same training window. The contrast is the central thesis
-    Sec 3.3.3 visualisation.
+    Renders the training-window mean correlation matrix under all four
+    permutations side-by-side in a 2×2 grid. Top row carries the structured
+    priors (asset-class-grouped, quasi-diagonal); bottom row carries the
+    structure-free baselines (lexicographic, seeded-random). This makes the
+    four-arm structural contrast explicit, where the previous 1×2 figure
+    only showed the asset-class-grouped vs. quasi-diagonal pair.
 
     The cov stack uses ``cfg.features.cov_window`` /
-    ``cfg.features.cov_shrinkage``; the permutation uses
+    ``cfg.features.cov_shrinkage``; the quasi-diagonal permutation uses
     ``cfg.features.cluster_linkage`` / ``cfg.features.cluster_distance``.
 
     Parameters mirror :func:`dendrogram_figure`. Returns the resolved Path.
@@ -273,36 +283,58 @@ def quasidiag_heatmap_pair(
     if not mask.any():
         raise ValueError(f"no training observations strictly before {train_end}")
 
-    C_alpha = cov_to_corr(cov_stack[mask]).mean(axis=0)
-    np.fill_diagonal(C_alpha, 1.0)
+    C_base = cov_to_corr(cov_stack[mask]).mean(axis=0)
+    np.fill_diagonal(C_base, 1.0)
 
-    perm = fit_training_permutation(
+    tickers = list(returns.columns)
+    N = len(tickers)
+
+    # Compute four permutations.
+    perm_grouped = np.arange(N)
+    perm_qd = fit_training_permutation(
         cov_stack, cov_dates, train_end=fold.train_end,
         linkage_method=cfg.features.cluster_linkage,
         distance=cfg.features.cluster_distance,
     )
-    C_qd = C_alpha[np.ix_(perm, perm)]
+    perm_lex = np.argsort(tickers)
+    perm_rand = np.random.RandomState(0).permutation(N)
 
-    tickers = list(returns.columns)
-    qd_tickers = [tickers[i] for i in perm]
+    panels = [
+        ("asset_class_grouped", perm_grouped),
+        ("quasi_diag",          perm_qd),
+        ("lexsorted",           perm_lex),
+        ("random",              perm_rand),
+    ]
 
-    fig, axes = plt.subplots(1, 2, figsize=(13, 6))
-    for ax, C, lab, ttl in zip(
-        axes,
-        [C_alpha, C_qd],
-        [tickers, qd_tickers],
-        ["asset-class-grouped (Table 1) ordering", "quasi-diagonal (HRP) ordering"],
-    ):
-        im = ax.imshow(C, cmap="RdBu_r", vmin=-1, vmax=1)
-        ax.set_xticks(range(len(lab))); ax.set_xticklabels(lab, rotation=90, fontsize=7)
-        ax.set_yticks(range(len(lab))); ax.set_yticklabels(lab, fontsize=7)
-        ax.set_title(ttl)
-    fig.suptitle(f"training-window mean correlation — fold={getattr(fold, 'fold_id', '?')}, "
-                 f"train_end={train_end.date()}")
-    fig.colorbar(im, ax=axes.tolist(), shrink=0.85)
-    fig.savefig(out, bbox_inches="tight")
+    # Shared symmetric colour scale.
+    vmax = float(np.nanmax(np.abs(C_base)))
+    vmax = max(vmax, 1e-6)
+
+    fig, axes = plt.subplots(2, 2, figsize=(11, 11), constrained_layout=True)
+    flat_axes = axes.ravel().tolist()
+    im = None
+    for ax, (key, perm) in zip(flat_axes, panels):
+        C = C_base[np.ix_(perm, perm)]
+        labs = [tickers[i] for i in perm]
+        im = ax.imshow(C, cmap="RdBu_r", vmin=-vmax, vmax=vmax)
+        ax.set_xticks(range(N))
+        ax.set_xticklabels(labs, rotation=90, fontsize=6)
+        ax.set_yticks(range(N))
+        ax.set_yticklabels(labs, fontsize=6)
+        ax.set_title(_ORDERING_DISPLAY_NAMES.get(key, key))
+    fig.suptitle(
+        f"training-window mean correlation — fold={getattr(fold, 'fold_id', '?')}, "
+        f"train_end={train_end.date()}",
+    )
+    fig.colorbar(im, ax=flat_axes, shrink=0.7)
+    fig.savefig(out)
     plt.close(fig)
     return out
+
+
+# Backwards-compatibility alias for any external caller still on the legacy
+# name. The new 2×2 grid supersedes the 1×2 pair semantically.
+quasidiag_heatmap_pair = quasidiag_heatmap_grid
 
 
 # ---------------------------------------------------------------------------
@@ -314,12 +346,44 @@ def quasidiag_heatmap_pair(
 # the caller having to invoke twice.
 # ---------------------------------------------------------------------------
 
+_ORDERING_INVARIANT_STRATS = frozenset({"oneN"})
+
+
+# Default orderings retained in the figure-level visualisations (per FINDINGS
+# §6 — lex/random kept in tables only). Plotters that accept a per-call
+# ``orderings`` argument fall back to this tuple when nothing is supplied.
+_DEFAULT_VIS_ORDERINGS: tuple[str, ...] = ("quasi_diag", "asset_class_grouped")
+
+
+def _filter_ordering_groups(
+    groups: dict[object, list[str]],
+    orderings: tuple[str, ...] | list[str] | None,
+    group_by: str,
+) -> dict[object, list[str]]:
+    """Restrict ``groups`` (output of :func:`_group_runs`) to ``orderings``.
+
+    Only filters when ``group_by`` is the ordering column; other facets pass
+    through unchanged. Legacy ``alphabetical`` aliases are coalesced under
+    the canonical ``asset_class_grouped`` key.
+    """
+    if orderings is None or group_by != "cfg.features.ordering":
+        return groups
+    keep_keys: set[str] = set()
+    for o in orderings:
+        if o == ALPHABETICAL_ALIAS:
+            keep_keys.update(LEGACY_ALPHABETICAL_KEYS)
+        else:
+            keep_keys.add(o)
+    return {k: v for k, v in groups.items() if str(k) in keep_keys}
+
+
 def render_equity_curves(
     reg: pd.DataFrame,
     out_path: Path | str,
     *,
     group_by: str = "cfg.features.ordering",
     facet: str = "ordering",
+    orderings: tuple[str, ...] | list[str] | None = _DEFAULT_VIS_ORDERINGS,
 ) -> dict[str, Path]:
     """Cross-run cumulative-return ribbons grouped by ``group_by`` per facet.
 
@@ -329,24 +393,26 @@ def render_equity_curves(
     kwarg is honoured only for the ``"ordering"`` facet — fold faceting
     overrides ``group_by`` to ``"fold"`` so panels show fold-by-fold spread
     rather than ordering-by-ordering.
+
+    ``orderings`` restricts the ordering facet to the listed values (default:
+    ``quasi_diag`` + ``asset_class_grouped``); pass ``None`` to render every
+    ordering present in the registry.
     """
     written: dict[str, Path] = {}
     for f, p, gb in _for_each_facet(out_path, facet, group_by):
         if gb not in reg.columns:
             log.warning("equity_curves: registry missing %s for facet=%s — skipping panel", gb, f)
             continue
-        _render_equity_panel(reg, p, group_by=gb)
+        _render_equity_panel(reg, p, group_by=gb, orderings=orderings)
         written[f] = p
     if not written:
         raise RuntimeError("no equity_curves panels written (missing facet columns or parquets)")
     return written
 
 
-_ORDERING_INVARIANT_STRATS = frozenset({"oneN"})
-
-
 def _render_equity_panel(reg: pd.DataFrame, out_path: Path,
-                          group_by: str) -> None:
+                          group_by: str,
+                          orderings: tuple[str, ...] | list[str] | None = None) -> None:
     fig, ax = plt.subplots(figsize=(10, 4.5))
     palette = plt.get_cmap("tab10")
     color_idx = 0
@@ -354,7 +420,8 @@ def _render_equity_panel(reg: pd.DataFrame, out_path: Path,
     # Track ordering-invariant strategies already plotted so 1/N renders once,
     # not once per ordering group.
     seen_invariant: set[str] = set()
-    for grp_value, run_ids in _group_runs(reg, group_by).items():
+    groups = _filter_ordering_groups(_group_runs(reg, group_by), orderings, group_by)
+    for grp_value, run_ids in groups.items():
         per_strategy: dict[str, list[np.ndarray]] = {}
         for run_id in run_ids:
             df = _load_artifact(run_id, "daily_returns")
@@ -399,6 +466,7 @@ def render_drawdown(
     *,
     group_by: str = "cfg.features.ordering",
     facet: str = "ordering",
+    orderings: tuple[str, ...] | list[str] | None = _DEFAULT_VIS_ORDERINGS,
 ) -> dict[str, Path]:
     """Drawdown ribbons (% underwater) per group × strategy."""
     written: dict[str, Path] = {}
@@ -406,19 +474,21 @@ def render_drawdown(
         if gb not in reg.columns:
             log.warning("drawdown: registry missing %s — skipping panel", gb)
             continue
-        _render_drawdown_panel(reg, p, group_by=gb)
+        _render_drawdown_panel(reg, p, group_by=gb, orderings=orderings)
         written[f] = p
     if not written:
         raise RuntimeError("no drawdown panels written")
     return written
 
 
-def _render_drawdown_panel(reg: pd.DataFrame, out_path: Path, group_by: str) -> None:
+def _render_drawdown_panel(reg: pd.DataFrame, out_path: Path, group_by: str,
+                            orderings: tuple[str, ...] | list[str] | None = None) -> None:
     fig, ax = plt.subplots(figsize=(10, 4))
     palette = plt.get_cmap("tab10")
     color_idx = 0
     plotted = False
-    for grp_value, run_ids in _group_runs(reg, group_by).items():
+    groups = _filter_ordering_groups(_group_runs(reg, group_by), orderings, group_by)
+    for grp_value, run_ids in groups.items():
         per_strategy: dict[str, list[np.ndarray]] = {}
         for run_id in run_ids:
             df = _load_artifact(run_id, "daily_returns")
@@ -454,6 +524,7 @@ def render_rolling_sharpe(
     group_by: str = "cfg.features.ordering",
     window: int = TRADING_DAYS_PER_YEAR,
     facet: str = "ordering",
+    orderings: tuple[str, ...] | list[str] | None = _DEFAULT_VIS_ORDERINGS,
 ) -> dict[str, Path]:
     """Rolling-Sharpe ribbon per group × strategy (default 252-day window)."""
     written: dict[str, Path] = {}
@@ -461,7 +532,7 @@ def render_rolling_sharpe(
         if gb not in reg.columns:
             log.warning("rolling_sharpe: registry missing %s — skipping panel", gb)
             continue
-        _render_rolling_sharpe_panel(reg, p, group_by=gb, window=window)
+        _render_rolling_sharpe_panel(reg, p, group_by=gb, window=window, orderings=orderings)
         written[f] = p
     if not written:
         raise RuntimeError("no rolling_sharpe panels written")
@@ -469,12 +540,14 @@ def render_rolling_sharpe(
 
 
 def _render_rolling_sharpe_panel(reg: pd.DataFrame, out_path: Path,
-                                   group_by: str, window: int) -> None:
+                                   group_by: str, window: int,
+                                   orderings: tuple[str, ...] | list[str] | None = None) -> None:
     fig, ax = plt.subplots(figsize=(10, 4))
     palette = plt.get_cmap("tab10")
     color_idx = 0; plotted = False
     seen_invariant: set[str] = set()
-    for grp_value, run_ids in _group_runs(reg, group_by).items():
+    groups = _filter_ordering_groups(_group_runs(reg, group_by), orderings, group_by)
+    for grp_value, run_ids in groups.items():
         per_strategy: dict[str, list[np.ndarray]] = {}
         for run_id in run_ids:
             df = _load_artifact(run_id, "daily_returns")
@@ -520,6 +593,7 @@ def render_turnover_box(
     *,
     group_by: str = "cfg.features.ordering",
     facet: str = "ordering",
+    orderings: tuple[str, ...] | list[str] | None = _DEFAULT_VIS_ORDERINGS,
 ) -> dict[str, Path]:
     """Turnover-distribution boxplot per (group × strategy)."""
     written: dict[str, Path] = {}
@@ -527,16 +601,18 @@ def render_turnover_box(
         if gb not in reg.columns:
             log.warning("turnover_box: registry missing %s — skipping panel", gb)
             continue
-        _render_turnover_panel(reg, p, group_by=gb)
+        _render_turnover_panel(reg, p, group_by=gb, orderings=orderings)
         written[f] = p
     if not written:
         raise RuntimeError("no turnover_box panels written")
     return written
 
 
-def _render_turnover_panel(reg: pd.DataFrame, out_path: Path, group_by: str) -> None:
+def _render_turnover_panel(reg: pd.DataFrame, out_path: Path, group_by: str,
+                            orderings: tuple[str, ...] | list[str] | None = None) -> None:
     series: dict[str, np.ndarray] = {}
-    for grp_value, run_ids in _group_runs(reg, group_by).items():
+    groups = _filter_ordering_groups(_group_runs(reg, group_by), orderings, group_by)
+    for grp_value, run_ids in groups.items():
         for run_id in run_ids:
             df = _load_artifact(run_id, "rebalances")
             if df is None:
@@ -563,53 +639,139 @@ def render_leading_eig(
     group_by: str = "cfg.features.ordering",
     facet: str = "ordering",
 ) -> dict[str, Path]:
-    """Leading-eigenvalue series, median + IQR over runs, per group."""
-    written: dict[str, Path] = {}
-    for f, p, gb in _for_each_facet(out_path, facet, group_by):
-        if gb not in reg.columns:
-            log.warning("leading_eig: registry missing %s — skipping panel", gb)
-            continue
-        _render_leading_eig_panel(reg, p, group_by=gb)
-        written[f] = p
-    if not written:
-        raise RuntimeError("no leading_eig panels written")
-    return written
+    """Backwards-compat wrapper: delegates to :func:`render_leading_eig_timeseries`.
+
+    The pre-refactor per-facet panel that aggregated λ₁ across sample indices
+    has been replaced by the full walk-forward time-series renderer. This
+    shim preserves the legacy ``(reg, out_path, group_by=, facet=)`` signature
+    used by the CLI and tests, mapping it onto a single output PDF (the
+    timeseries view supersedes the previous per-facet split).
+    """
+    out = Path(out_path)
+    target = out.with_name(f"{out.stem}_by_ordering{out.suffix}") if facet == "ordering" else out
+    render_leading_eig_timeseries(reg, target)
+    return {"ordering": target}
 
 
-def _render_leading_eig_panel(reg: pd.DataFrame, out_path: Path, group_by: str) -> None:
-    fig, ax = plt.subplots(figsize=(10, 3.8))
-    palette = plt.get_cmap("tab10")
-    color_idx = 0
-    plotted = False
-    for grp_value, run_ids in _group_runs(reg, group_by).items():
-        pred_series, true_series = [], []
-        for run_id in run_ids:
+def _fold_boundary_dates_from_registry(reg: pd.DataFrame) -> list[pd.Timestamp]:
+    """Best-effort fold-boundary dates derived from per-run samples parquets.
+
+    For each fold present in the registry, the boundary is the minimum
+    sample date across runs in that fold. The list is returned sorted; the
+    first fold's start date is omitted so the boundaries mark transitions
+    rather than the panel's left edge. Empty list if no samples found.
+    """
+    if "fold" not in reg.columns or "run_id" not in reg.columns:
+        return []
+    starts: list[pd.Timestamp] = []
+    for fold, sub in reg.groupby("fold"):
+        for run_id in sub["run_id"].astype(str):
             df = _load_artifact(run_id, "samples")
-            if df is None:
+            if df is None or df.empty:
                 continue
-            if "lambda1_pred" in df.columns:
-                pred_series.append(df["lambda1_pred"].to_numpy())
-            if "lambda1_true" in df.columns:
-                true_series.append(df["lambda1_true"].to_numpy())
-        if pred_series:
-            med, q25, q75 = _median_iqr_band(pred_series)
-            ax.plot(med, label=f"{grp_value} pred λ₁", color=palette(color_idx % 10), lw=1.2)
-            ax.fill_between(range(len(med)), q25, q75,
-                             color=palette(color_idx % 10), alpha=0.12)
-            color_idx += 1; plotted = True
-        if true_series:
-            med, q25, q75 = _median_iqr_band(true_series)
-            ax.plot(med, label=f"{grp_value} realised λ₁", color=palette(color_idx % 10),
-                     lw=1.0, linestyle="--")
-            color_idx += 1; plotted = True
-    if not plotted:
-        plt.close(fig); raise RuntimeError("no samples parquets found in runs/")
-    ax.legend(ncol=2, fontsize=8); ax.grid(alpha=0.3)
-    ax.set_title(f"Leading eigenvalue — median ± IQR by {_pretty_groupby(group_by)}")
-    ax.set_xlabel("Test-window sample index")
-    ax.set_ylabel(r"$\lambda_1$ of forecast / realised covariance")
-    out_path.parent.mkdir(parents=True, exist_ok=True)
-    plt.tight_layout(); plt.savefig(out_path); plt.close(fig)
+            if isinstance(df.index, pd.DatetimeIndex):
+                starts.append(df.index.min())
+                break
+            if "date" in df.columns:
+                starts.append(pd.to_datetime(df["date"]).min())
+                break
+    starts = sorted(set(starts))
+    return starts[1:] if len(starts) > 1 else []
+
+
+def render_leading_eig_timeseries(
+    reg: pd.DataFrame,
+    out_path: Path | str,
+    *,
+    orderings: tuple[str, ...] = ("quasi_diag", "asset_class_grouped"),
+) -> Path:
+    """Full walk-forward leading-eigenvalue time-series across orderings.
+
+    Concatenates per-fold test-window ``lambda1_pred`` (median across seeds at
+    each date) into a continuous 2015--2025 series under each ordering in
+    ``orderings``, plus the realised series ``lambda1_true`` (permutation-
+    invariant, sourced from any available run). Fold boundaries are marked
+    by dotted grey vertical lines. The y-axis is on a logarithmic scale.
+
+    Output filename is preserved as ``leading_eig_by_ordering.pdf`` by the
+    CLI so existing thesis ``\\includegraphics`` references resolve.
+    """
+    out = Path(out_path)
+    out.parent.mkdir(parents=True, exist_ok=True)
+
+    groups = _group_runs(reg, "cfg.features.ordering")
+
+    series_pred: dict[str, pd.Series] = {}
+    for o in orderings:
+        match_keys = LEGACY_ALPHABETICAL_KEYS if o == ALPHABETICAL_ALIAS else (o,)
+        run_ids: list[str] = []
+        for k in match_keys:
+            run_ids.extend(groups.get(k, []))
+        if not run_ids:
+            continue
+        frames: list[pd.DataFrame] = []
+        for r in run_ids:
+            df = _load_artifact(r, "samples")
+            if df is None or "lambda1_pred" not in df.columns:
+                continue
+            if isinstance(df.index, pd.DatetimeIndex):
+                dates = df.index
+            elif "date" in df.columns:
+                dates = pd.to_datetime(df["date"])
+            else:
+                continue
+            frames.append(pd.DataFrame({
+                "date": dates,
+                "lambda1_pred": df["lambda1_pred"].to_numpy(),
+            }))
+        if not frames:
+            continue
+        cat = pd.concat(frames, ignore_index=True)
+        series_pred[o] = cat.groupby("date")["lambda1_pred"].median().sort_index()
+
+    if not series_pred:
+        raise RuntimeError("render_leading_eig_timeseries: no samples parquets with lambda1_pred")
+
+    # Realised series — permutation-invariant; pull from the first available run.
+    realised: pd.Series | None = None
+    for o in series_pred.keys():
+        match_keys = LEGACY_ALPHABETICAL_KEYS if o == ALPHABETICAL_ALIAS else (o,)
+        for k in match_keys:
+            for r in groups.get(k, []):
+                df = _load_artifact(r, "samples")
+                if df is None or "lambda1_true" not in df.columns:
+                    continue
+                if isinstance(df.index, pd.DatetimeIndex):
+                    realised = pd.Series(df["lambda1_true"].to_numpy(), index=df.index).sort_index()
+                elif "date" in df.columns:
+                    realised = pd.Series(df["lambda1_true"].to_numpy(),
+                                         index=pd.to_datetime(df["date"])).sort_index()
+                if realised is not None:
+                    break
+            if realised is not None:
+                break
+        if realised is not None:
+            break
+
+    fig, ax = plt.subplots(figsize=(10, 4.5))
+    if realised is not None:
+        ax.plot(realised.index, realised.values, color="black", lw=1.2,
+                label=r"realised $\lambda_1(\Sigma^*)$")
+    palette = plt.get_cmap("tab10")
+    for i, (o, s) in enumerate(series_pred.items()):
+        ax.plot(s.index, s.values, color=palette(i), lw=1.0,
+                label=f"predicted ({_ORDERING_DISPLAY_NAMES.get(o, o)})")
+    for d in _fold_boundary_dates_from_registry(reg):
+        ax.axvline(d, ls=":", color="grey", alpha=0.4)
+    ax.set_yscale("log")
+    ax.set_ylabel(r"$\lambda_1$")
+    ax.set_xlabel("Date")
+    ax.legend(loc="upper left", fontsize=9)
+    ax.grid(alpha=0.3)
+    fig.tight_layout()
+    fig.savefig(out)
+    plt.close(fig)
+    return out
 
 _REGIME_FOLD_MAP: dict[int, str] = {5: "calm", 6: "COVID", 8: "inflation"}
 
@@ -895,6 +1057,7 @@ def render_sharpe_bars(
     *,
     group_by: str = "cfg.features.ordering",
     facet: str = "ordering",
+    orderings: tuple[str, ...] | list[str] | None = _DEFAULT_VIS_ORDERINGS,
 ) -> dict[str, Path]:
     """Sharpe bars per strategy, mean over runs, faceted by group."""
     written: dict[str, Path] = {}
@@ -902,14 +1065,15 @@ def render_sharpe_bars(
         if gb not in reg.columns:
             log.warning("sharpe_bars: registry missing %s — skipping panel", gb)
             continue
-        _render_sharpe_bars_panel(reg, p, group_by=gb)
+        _render_sharpe_bars_panel(reg, p, group_by=gb, orderings=orderings)
         written[f] = p
     if not written:
         raise RuntimeError("no sharpe_bars panels written")
     return written
 
 
-def _render_sharpe_bars_panel(reg: pd.DataFrame, out_path: Path, group_by: str) -> None:
+def _render_sharpe_bars_panel(reg: pd.DataFrame, out_path: Path, group_by: str,
+                               orderings: tuple[str, ...] | list[str] | None = None) -> None:
     if "gmv_sharpe" not in reg.columns:
         raise KeyError("registry missing portfolio sharpe columns")
     # RP is hidden from visualisation; filter the strategy list, not the
@@ -917,7 +1081,7 @@ def _render_sharpe_bars_panel(reg: pd.DataFrame, out_path: Path, group_by: str) 
     sharpe_cols = [c for c in reg.columns if c.endswith("_sharpe")
                    and not c.startswith("rp_")]
     strats = [c.replace("_sharpe", "") for c in sharpe_cols]
-    groups = _group_runs(reg, group_by)
+    groups = _filter_ordering_groups(_group_runs(reg, group_by), orderings, group_by)
     fig, ax = plt.subplots(figsize=(9, 4))
     width = 0.8 / max(len(groups), 1)
     palette = plt.get_cmap("tab10")
@@ -945,6 +1109,7 @@ def render_ordering_delta(
     group_col: str = "cfg.features.ordering",
     a: str = "asset_class_grouped",
     b: str = "quasi_diag",
+    linthresh: float | None = None,
 ) -> Path:
     """Paired Δ-plot: ``quasi_diag − asset-class-grouped`` per ``(seed, fold)``.
 
@@ -1022,6 +1187,13 @@ def render_ordering_delta(
     ax.set_ylabel("Paired Δ across (seed, fold) replications")
     ax.set_title("Ordering contrast: quasi-diagonal minus asset-class-grouped")
     ax.grid(alpha=0.3, axis="y")
+    # Symmetric-log y-axis: paired deltas are signed and include near-zero
+    # mass alongside order-of-magnitude tails — symlog exposes both.
+    if linthresh is None:
+        all_abs = np.concatenate([np.abs(v) for v in deltas.values()])
+        med_abs = float(np.median(all_abs)) if all_abs.size else 0.0
+        linthresh = max(1e-3, 0.1 * med_abs)
+    ax.set_yscale("symlog", linthresh=linthresh)
     out.parent.mkdir(parents=True, exist_ok=True)
     plt.tight_layout(); plt.savefig(out); plt.close(fig)
     return out
@@ -1120,6 +1292,187 @@ def _render_loss_curves_panel(reg: pd.DataFrame, out_path: Path, group_by: str) 
     fig.suptitle(f"Loss curves — median ± IQR by {_pretty_groupby(group_by)}", y=1.02, fontsize=11)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     plt.tight_layout(); plt.savefig(out_path, bbox_inches="tight"); plt.close(fig)
+
+
+def render_loss_curves_aggregate(
+    reg: pd.DataFrame,
+    out_path: Path | str,
+    *,
+    orderings: tuple[str, ...] | list[str] = _DEFAULT_VIS_ORDERINGS,
+) -> Path:
+    """Aggregate training- and validation-loss curves across (seeds × folds).
+
+    For each ordering, pulls every run's ``diagnostics/train_history.csv``,
+    NaN-pads to the longest curve length via :func:`_nanpad_median_iqr`, and
+    renders a per-ordering panel with two lines (train, val) plus IQR ribbons.
+    Y-axis on a logarithmic scale (precedent: :func:`_render_loss_curves_panel`).
+    """
+    # Loss curves consume on-disk diagnostics; fall back to a disk scan when
+    # the registry parquet has no matching ``train_history.csv``.
+    src = reg
+    overlap = 0
+    if "run_id" in reg.columns:
+        from thesis import paths as _paths
+        overlap = sum(
+            (_paths.RUN_DIR / rid / "diagnostics" / "train_history.csv").exists()
+            for rid in reg["run_id"].astype(str)
+        )
+    if overlap == 0:
+        src = _scan_disk_runs_for_history()
+        log.info("loss_curves_aggregate: registry has no on-disk train_history; scanned %d disk runs",
+                 len(src))
+
+    if "cfg.features.ordering" not in src.columns:
+        raise KeyError("loss_curves_aggregate: missing cfg.features.ordering column")
+
+    groups = _filter_ordering_groups(
+        _group_runs(src, "cfg.features.ordering"),
+        orderings,
+        "cfg.features.ordering",
+    )
+    # Coalesce legacy/canonical aliases under a single canonical key so the
+    # asset-class-grouped panel is not split in two.
+    coalesced: dict[str, list[str]] = {}
+    for k, v in groups.items():
+        canon = ALPHABETICAL_ALIAS if str(k) in LEGACY_ALPHABETICAL_KEYS else str(k)
+        coalesced.setdefault(canon, []).extend(v)
+    # Restore the requested ordering of panels.
+    keys = [o for o in orderings if o in coalesced] + \
+           [k for k in coalesced.keys() if k not in orderings]
+    if not keys:
+        raise RuntimeError("loss_curves_aggregate: no matching ordering groups")
+
+    n = len(keys)
+    fig, axes = plt.subplots(1, n, figsize=(4.6 * n, 3.6), squeeze=False, sharey=True)
+    plotted_any = False
+    for ax, key in zip(axes[0], keys):
+        train_arrs: list[np.ndarray] = []
+        val_arrs:   list[np.ndarray] = []
+        for run_id in coalesced[key]:
+            df = _load_train_history(run_id)
+            if df is None or "train" not in df.columns or "val" not in df.columns:
+                continue
+            train_arrs.append(df["train"].to_numpy(dtype=float))
+            val_arrs.append(df["val"].to_numpy(dtype=float))
+        if not train_arrs:
+            ax.set_visible(False)
+            continue
+        plotted_any = True
+        med_tr, q25_tr, q75_tr = _nanpad_median_iqr(train_arrs)
+        med_va, q25_va, q75_va = _nanpad_median_iqr(val_arrs)
+        x_tr = np.arange(len(med_tr))
+        x_va = np.arange(len(med_va))
+        ax.plot(x_tr, med_tr, color="C0", lw=1.2, label=f"train (n={len(train_arrs)})")
+        ax.fill_between(x_tr, q25_tr, q75_tr, color="C0", alpha=0.18)
+        ax.plot(x_va, med_va, color="C3", lw=1.2, label=f"val (n={len(val_arrs)})")
+        ax.fill_between(x_va, q25_va, q75_va, color="C3", alpha=0.18)
+        ax.set_yscale("log")
+        ax.set_xlabel("epoch")
+        ax.set_title(_ORDERING_DISPLAY_NAMES.get(key, key), fontsize=10)
+        ax.grid(alpha=0.3)
+        ax.legend(fontsize=8, loc="upper right")
+    axes[0, 0].set_ylabel("loss (log scale)")
+    if not plotted_any:
+        plt.close(fig)
+        raise RuntimeError("loss_curves_aggregate: no train_history.csv files found")
+    fig.suptitle("Aggregate training and validation loss curves — median ± IQR", y=1.02,
+                 fontsize=11)
+    out = Path(out_path); out.parent.mkdir(parents=True, exist_ok=True)
+    plt.tight_layout(); plt.savefig(out, bbox_inches="tight"); plt.close(fig)
+    return out
+
+
+def render_eig_per_rank(
+    reg: pd.DataFrame,
+    out_path: Path | str,
+    *,
+    orderings: tuple[str, ...] | list[str] = _DEFAULT_VIS_ORDERINGS,
+    N: int = 32,
+) -> Path:
+    """Realised and predicted eigenvalue spectrum per rank :math:`k=1,\\ldots,N`.
+
+    For each ordering: load ``samples.parquet`` columns ``eig_pred_rank{k}``
+    for ``k=1..N`` from every run; concatenate across runs; aggregate
+    median + 25/75 quantile per rank. Realised spectrum (column
+    ``eig_true_rank{k}``) is permutation-invariant; taken from the first
+    available run. Both axes are on a logarithmic scale.
+
+    Raises :class:`RuntimeError` if no run carries ``eig_pred_rank*`` /
+    ``eig_true_rank*`` columns (acts as the figure-skip guard).
+    """
+    groups = _group_runs(reg, "cfg.features.ordering")
+
+    series_pred: dict[str, dict[str, np.ndarray]] = {}
+    realised: np.ndarray | None = None
+
+    for o in orderings:
+        match_keys = LEGACY_ALPHABETICAL_KEYS if o == ALPHABETICAL_ALIAS else (o,)
+        run_ids: list[str] = []
+        for k in match_keys:
+            run_ids.extend(groups.get(k, []))
+        if not run_ids:
+            continue
+        per_rank: dict[int, list[np.ndarray]] = {}
+        for run_id in run_ids:
+            df = _load_artifact(run_id, "samples")
+            if df is None:
+                continue
+            for k in range(1, N + 1):
+                col = f"eig_pred_rank{k}"
+                if col in df.columns:
+                    per_rank.setdefault(k, []).append(df[col].to_numpy())
+            # Grab the realised spectrum from the first run that has it.
+            if realised is None:
+                true_cols = [f"eig_true_rank{k}" for k in range(1, N + 1)
+                             if f"eig_true_rank{k}" in df.columns]
+                if true_cols:
+                    true_med = np.array([
+                        float(np.nanmedian(df[c].to_numpy())) for c in true_cols
+                    ])
+                    if np.isfinite(true_med).any():
+                        realised = true_med
+        if per_rank:
+            ks = sorted(per_rank.keys())
+            med = np.full(len(ks), np.nan)
+            q25 = np.full(len(ks), np.nan)
+            q75 = np.full(len(ks), np.nan)
+            for idx, k in enumerate(ks):
+                stacked = np.concatenate(per_rank[k])
+                stacked = stacked[np.isfinite(stacked)]
+                if stacked.size:
+                    med[idx] = np.median(stacked)
+                    q25[idx] = np.quantile(stacked, 0.25)
+                    q75[idx] = np.quantile(stacked, 0.75)
+            series_pred[o] = {
+                "k":   np.asarray(ks, dtype=float),
+                "med": med, "q25": q25, "q75": q75,
+            }
+
+    if not series_pred:
+        raise RuntimeError(
+            "render_eig_per_rank: no samples parquets with eig_pred_rank* columns")
+
+    fig, ax = plt.subplots(figsize=(8, 4.5))
+    if realised is not None:
+        ax.plot(np.arange(1, len(realised) + 1), realised,
+                color="black", lw=1.4,
+                label=r"realised $\lambda_k(\Sigma^*)$")
+    palette = plt.get_cmap("tab10")
+    for i, (o, s) in enumerate(series_pred.items()):
+        color = palette(i)
+        ax.plot(s["k"], s["med"], color=color, lw=1.2,
+                label=f"predicted ({_ORDERING_DISPLAY_NAMES.get(o, o)})")
+        ax.fill_between(s["k"], s["q25"], s["q75"], color=color, alpha=0.18)
+    ax.set_xscale("log")
+    ax.set_yscale("log")
+    ax.set_xlabel("Rank $k$")
+    ax.set_ylabel(r"Eigenvalue $\lambda_k$")
+    ax.set_title("Realised and predicted eigenvalue spectrum per rank")
+    ax.legend(fontsize=9, loc="upper right")
+    ax.grid(alpha=0.3, which="both")
+    out = Path(out_path); out.parent.mkdir(parents=True, exist_ok=True)
+    plt.tight_layout(); plt.savefig(out, bbox_inches="tight"); plt.close(fig)
+    return out
 
 
 # ---------------------------------------------------------------------------
@@ -1437,7 +1790,8 @@ def render_per_fold_qlike_strip(
     ax.set_xlabel("Walk-forward fold")
     ax.set_ylabel("Per-run QLIKE (lower is better)")
     ax.set_title("Per-fold QLIKE across orderings and DCC-GARCH baseline")
-    ax.grid(alpha=0.3, axis="y")
+    ax.set_yscale("log")
+    ax.grid(alpha=0.3, axis="y", which="both")
     ax.legend(fontsize=8, loc="upper left", ncol=3, frameon=False)
 
     out = Path(out_path); out.parent.mkdir(parents=True, exist_ok=True)
@@ -1541,33 +1895,53 @@ def render_block_decomp_bar(
     cfg_label = {alpha_cfg: "Asset-class-grouped", qd_cfg: "Quasi-diagonal"}
 
     n_comp = len(components)
-    x = np.arange(n_comp)
     width = 0.36
-    fig, ax = plt.subplots(figsize=(7.5, 4.5))
-    for i, cfg in enumerate([alpha_cfg, qd_cfg]):
-        means: list[float] = []
-        stds: list[float] = []
-        for comp in components:
+    # One subplot per component so each can carry its own log y-axis (the
+    # three components span ~2 decades).
+    fig, axes = plt.subplots(1, n_comp, figsize=(3.6 * n_comp, 4.5), squeeze=False)
+    for ax, comp in zip(axes[0], components):
+        for i, cfg in enumerate([alpha_cfg, qd_cfg]):
             row = df[(df["cfg_hash"] == cfg) & (df["metric"] == comp)]
             if row.empty:
-                means.append(float("nan")); stds.append(float("nan"))
+                mu, sigma = float("nan"), float("nan")
             else:
-                means.append(float(row["mean"].iloc[0]))
-                stds.append(float(row["std"].iloc[0]))
-        offset = (i - 0.5) * width
-        ax.bar(x + offset, means, width=width * 0.92,
-               yerr=stds, capsize=3,
-               color=colors[cfg], edgecolor="black", linewidth=0.4,
-               label=cfg_label[cfg])
-        for xi, mu in zip(x + offset, means):
+                mu = float(row["mean"].iloc[0])
+                sigma = float(row["std"].iloc[0])
+            xpos = (i - 0.5) * width
+            # Clip the lower whisker so the (mu - sigma) end stays positive on
+            # the log axis; preserve the upper whisker as is.
+            if np.isfinite(mu) and np.isfinite(sigma) and mu > 0:
+                lower_err = float(min(sigma, mu * 0.99))
+                upper_err = float(sigma)
+                yerr = np.array([[lower_err], [upper_err]])
+            else:
+                yerr = None
+            ax.bar([xpos], [mu], width=width * 0.92,
+                   yerr=yerr, capsize=3,
+                   color=colors[cfg], edgecolor="black", linewidth=0.4,
+                   label=cfg_label[cfg])
             if np.isfinite(mu):
-                ax.text(xi, mu, f"{mu:.4f}", ha="center", va="bottom", fontsize=7)
-    ax.set_xticks(x); ax.set_xticklabels([pretty_comp.get(c, c) for c in components])
-    ax.set_xlabel(f"Block decomposition component ({partition})")
-    ax.set_ylabel("Mean MSE ± std across replications")
-    ax.set_title("Block-aware decomposition of log-cov forecast error")
-    ax.grid(alpha=0.3, axis="y")
-    ax.legend(fontsize=9, loc="upper right", frameon=True)
+                ax.text(xpos, mu, f"{mu:.4g}", ha="center", va="bottom", fontsize=7)
+        ax.set_yscale("log")
+        ax.set_xticks([-0.5 * width, 0.5 * width])
+        ax.set_xticklabels([cfg_label[alpha_cfg], cfg_label[qd_cfg]], fontsize=8)
+        ax.set_title(pretty_comp.get(comp, comp))
+        ax.grid(alpha=0.3, axis="y", which="both")
+    axes[0, 0].set_ylabel("Mean MSE ± std (log scale)")
+    fig.suptitle(f"Block-aware decomposition of log-cov forecast error ({partition})",
+                 y=1.02)
+    # Single legend at figure level.
+    handles, labels = axes[0, 0].get_legend_handles_labels()
+    # De-duplicate while preserving order.
+    seen: set[str] = set()
+    dedup: list[tuple] = []
+    for h, l in zip(handles, labels):
+        if l not in seen:
+            seen.add(l); dedup.append((h, l))
+    if dedup:
+        fig.legend([h for h, _ in dedup], [l for _, l in dedup],
+                   loc="upper center", ncol=len(dedup), frameon=False,
+                   bbox_to_anchor=(0.5, -0.02), fontsize=9)
 
     out = Path(out_path); out.parent.mkdir(parents=True, exist_ok=True)
     plt.tight_layout(); plt.savefig(out, bbox_inches="tight"); plt.close(fig)

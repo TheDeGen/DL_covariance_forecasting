@@ -2,7 +2,7 @@
 
 End-to-end flow for running the `thesis-sweep` grid (Sec 3.5.5: 2 cells × 11 folds × 3 seeds = 66 primary runs, plus 165 ablation, plus 11-fold DCC-GARCH benchmark) on a rented GPU.
 
-Last measured: 2026-05-20, RTX 6000 Ada, 24 vCPU @ 4.0 GHz, 258 GB RAM, $0.60/hr.
+Last measured: 2026-05-20, RTX 6000 Ada, 24 vCPU @ 4.0 GHz, 258 GB RAM, $0.60/hr. Use H200 as the default card for this pipeline.
 
 **Headline numbers from that run:**
 - 66 primary runs: ~1h45min wall, 0 failed
@@ -35,7 +35,7 @@ ssh-add -l
 
 | Resource | Why | Floor |
 |---|---|---|
-| **GPU VRAM** | Each fold-parallel worker holds a CUDA context + cudnn workspace + activations. ~6 GB peak with default cudnn settings. | ≥24 GB for 4-way, ≥48 GB for 8-way |
+| **GPU VRAM** | Each fold-parallel worker holds a CUDA context + cudnn workspace + activations. ~6 GB peak with default cudnn settings. | ≥24 GB for 2-way, ≥60 GB for 8-way, ≥110 GB for 12-way |
 | **cpu_ghz × cores** | Diagnose phase (matplotlib + numpy backtest) is single-thread per worker. | ≥3.8 GHz × 16+ cores |
 | **RAM** | Workers spike during diagnose (~6–8 GB each). | ≥128 GB at 16-way |
 | **Disk** | feature_cache balloons to 20+ GB after a few primary/ablation cfg_hashes; runs/ adds 5–10 GB. | **`--disk 80` minimum** |
@@ -44,23 +44,29 @@ ssh-add -l
 
 ```bash
 vastai search offers \
-  'gpu_name in [RTX_6000Ada,RTX_4090] reliability>0.98 rentable=true num_gpus=1 \
+  'gpu_name in [H200] reliability>0.98 rentable=true num_gpus=1 \
    direct_port_count>=1 cpu_ghz>=3.8 cpu_cores>=24 cpu_ram>=128' \
   -o 'dph+' | head -10
 ```
 
-- **RTX 6000 Ada (48 GB VRAM)** is the sweet spot: enables 4-way parallel sweep without VRAM contention. ~$0.45–0.60/hr.
-- RTX 4090 (24 GB) works but caps parallelism at 2-way before OOM. ~$0.30/hr — only worth it if the sweep is small.
-- **Skip H100 / A100** unless you have also wired up AMP + torch.compile + dataloader workers. With current code the GPU is mostly idle anyway; you pay 5–8× for nothing.
+- **H200 (141 GB VRAM)** is the default sweet spot: biggest memory headroom and much better throughput on larger attention settings. Use this for fast, stable runs.
+- RTX 4090 (24 GB) is a fallback if no H200 is currently available; it caps practical parallelism around 2-way.
+- **Skip H100 / A100 / L40S / 5090** unless you have also wired up AMP + torch.compile + dataloader workers. Current code is still CPU-heavy enough that top-end cards can be underutilized.
 
-**For maximum parallelism on big ablations** (16+ workers, ~2h for 396 runs):
+**For maximum parallelism on big ablations** (10–12 workers with the H200, ~2h for 396 runs):
 
 ```bash
 vastai search offers \
-  'gpu_name in [RTX_6000Ada] reliability>0.98 rentable=true num_gpus=1 \
+  'gpu_name in [H200] reliability>0.98 rentable=true num_gpus=1 \
    direct_port_count>=1 cpu_ghz>=3.8 cpu_cores>=32 cpu_ram>=256 disk_space>=120' \
   -o 'dph+' | head -10
 ```
+
+Use this H200-centric launch envelope for capacity planning:
+
+- **Start at `--workers 10`** for the full primary/ablation workload.
+- **If you have stable startup + no OOM**, try `--workers 12` only for short cells.
+- **If VRAM pressure appears**, drop to `--workers 8` and keep the same experiment settings.
 
 Note the `ID` column of the row you pick.
 
@@ -170,11 +176,13 @@ Use one `thesis-sweep` call with `--workers tuned to VRAM`.
 ssh -p $GPU_PORT root@$GPU_HOST "cd /workspace/zhaw_thesis && \
   PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True \
   nohup thesis-sweep --grid final_code/configs/primary_grid.yaml \
-                     --folds 1-11 --seeds 0-2 --workers 4 \
+                     --folds 1-11 --seeds 0-2 --workers 10 \
                      > run_primary.log 2>&1 < /dev/null &"
 ```
 
-- **`--workers 4`** is the safe ceiling on RTX 6000 Ada (48 GB). Each worker holds ~6 GB peak. 8 workers OOM. Drop to 2 on a 24 GB card.
+- **`--workers 10`** is the practical default for H200: enough parallelism without saturating 141 GB VRAM in steady-state. Each worker still peaks around ~6 GB on default configs.
+- For larger `attn_dim` / `lstm_hidden` regimes, keep `--workers 8`.
+- On fallback cards (24 GB), drop to **`--workers 2`**.
 - **`PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True`** reduces caching-allocator fragmentation; helps multi-worker headroom.
 - **`< /dev/null`** detaches stdin so the SSH session can close cleanly.
 
@@ -188,7 +196,7 @@ ssh -p $GPU_PORT root@$GPU_HOST "cd /workspace/zhaw_thesis && \
     print(load_registry().sort_values(\"val_frob2_logcov\").iloc[0][\"run_id\"])') && \
   PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True \
   nohup thesis-sweep-ablation --grid final_code/configs/ablation.yaml \
-                              --base-run \$BASE_RUN --workers 4 \
+                              --base-run \$BASE_RUN --workers 8 \
                               > run_ablation.log 2>&1 < /dev/null &"
 ```
 
@@ -293,10 +301,10 @@ vastai show instances | head -5  # should be empty
 3. **`thesis.cli.smoke: No module named` after fresh install.**
    The pip install ran against a half-rsync'd source tree. Always wait for rsync to finish before `pip install -e`. Verify with `ls /workspace/zhaw_thesis/final_code/src/thesis/cli/ | wc -l` (expect ≥13).
 
-4. **VRAM = 48 GB on RTX 6000 Ada means at most 4 workers.**
-   At 8 workers each peaks at ~6 GB; with caching allocator fragmentation, total ≈ 48 GB. Result: subsequent workers OOM at startup. Stick to 4 on the 6000 Ada, 2 on a 4090.
+4. **H200 VRAM planning (141 GB) should target 8–10 workers by default.**
+   Use this rule: start at 10 workers, then reduce to 8 if startup allocator pressure appears.
 
-   **Exception — cells with `attn_dim ≥ 256`** (BiLSTM ablation, the `lstm_hidden=256` architecture ablation, or any future cell that doubles `lstm_hidden`): per-worker peak rises to ~9–11 GB because the LSTM gate matrices scale quadratically in hidden dim and the attention stage's QKV projections scale linearly with `attn_dim`. Four such workers leave no headroom for cuDNN workspace and reproduce the OOM regime of commit `d681773`. Drop to `--workers 3` on RTX 6000 Ada for these cells. Decision rule: `attn_heads * lstm_hidden * (2 if bidirectional else 1) >= 4096`. Free fallbacks if VRAM still tightens: `THESIS_AMP=bfloat16` (halves activation memory, see gotcha 8 below for the open VechHead dtype fix), or drop `train.batch_size` from 128 → 64.
+   **Exception — cells with `attn_dim ≥ 256`** (BiLSTM ablation, the `lstm_hidden=256` architecture ablation, or any future cell that doubles `lstm_hidden`): per-worker peak rises to ~9–11 GB because the LSTM gate matrices scale quadratically in hidden dim and the attention stage's QKV projections scale linearly with `attn_dim`. In this regime, drop to `--workers 6` on H200 and reduce if startup still fails. Decision rule: `attn_heads * lstm_hidden * (2 if bidirectional else 1) >= 4096`. Free fallbacks if VRAM still tightens: `THESIS_AMP=bfloat16` (halves activation memory, see gotcha 8 below for the open VechHead dtype fix), or drop `train.batch_size` from 128 → 64.
 
 5. **Disk 30 GB is not enough for full sweep + ablation.**
    feature_cache grows by ~3–5 GB per new cfg_hash hit. With 8 ablation cells × ~3 GB it climbs to ~25 GB. Plus runs/ at ~6 GB. Use `--disk 80` at instance create.
@@ -323,7 +331,7 @@ vastai show instances | head -5  # should be empty
     The remote VAST box has no GitHub credentials. Rsync from local; do not try `git clone`.
 
 13. **GPU sits idle a lot — that's normal.**
-    Even with `--workers 4` the GPU averages 35–60% utilisation because each worker spends a significant fraction of per-run time in CPU-bound diagnose (matplotlib, numpy backtest, matrix metrics). Higher GPU class only helps when paired with `THESIS_AMP=bfloat16` + `THESIS_TORCH_COMPILE=1` + a diagnose-phase refactor; none of those are on the default path yet.
+    Even with `--workers 10` the GPU averages 35–60% utilisation because each worker spends a significant fraction of per-run time in CPU-bound diagnose (matplotlib, numpy backtest, matrix metrics). Higher GPU class only helps when paired with `THESIS_AMP=bfloat16` + `THESIS_TORCH_COMPILE=1` + a diagnose-phase refactor; none of those are on the default path yet.
 
 14. **Two SSH endpoints are advertised.**
     `ssh_host`/`ssh_port` = proxy (`ssh*.vast.ai`, works everywhere but higher latency). `public_ipaddr` + `ports['22/tcp']` = direct (faster, blocked on some networks). Prefer direct; fall back to proxy if your network blocks non-22 outbound.

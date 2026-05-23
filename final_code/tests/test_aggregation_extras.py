@@ -1,5 +1,5 @@
 """Phase 6 coverage: block_metrics_table, portfolio_master_table,
-dendrogram_figure, and quasidiag_heatmap_pair.
+dendrogram_figure, and quasidiag_heatmap_grid.
 
 Fixtures avoid touching the real registry / runs/ tree by building synthetic
 DataFrames in-memory and patching ``thesis.paths.run_dir`` to a tmp path
@@ -18,7 +18,7 @@ from thesis.aggregation.report import (
     block_metrics_table,
     dendrogram_figure,
     portfolio_master_table,
-    quasidiag_heatmap_pair,
+    quasidiag_heatmap_grid,
 )
 
 
@@ -145,7 +145,7 @@ def test_portfolio_master_table_handles_missing_phase5_columns():
 
 
 # ---------------------------------------------------------------------------
-# Phase 6.3 / 6.4 — dendrogram_figure + quasidiag_heatmap_pair
+# Phase 6.3 / 6.4 — dendrogram_figure + quasidiag_heatmap_grid
 # ---------------------------------------------------------------------------
 
 
@@ -184,13 +184,13 @@ def test_dendrogram_figure_emits_pdf(tmp_path, synthetic_returns_and_fold):
     assert written.stat().st_size > 0
 
 
-def test_quasidiag_heatmap_pair_emits_pdf(tmp_path, synthetic_returns_and_fold):
+def test_quasidiag_heatmap_grid_emits_pdf(tmp_path, synthetic_returns_and_fold):
     from thesis.config import Run
 
     returns, fold = synthetic_returns_and_fold
     cfg = Run().model_copy(update={"fold_id": fold.fold_id})
     out = tmp_path / "qd.pdf"
-    written = quasidiag_heatmap_pair(returns, cfg, fold, out_path=out)
+    written = quasidiag_heatmap_grid(returns, cfg, fold, out_path=out)
     assert written.exists()
     assert written.stat().st_size > 0
 

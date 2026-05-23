@@ -28,10 +28,13 @@ from thesis.aggregation.report import (
     render_dcc_comparison_panel as _render_dcc_comparison_full,
     render_diag_residuals as _render_diag_residuals_full,
     render_drawdown as _render_drawdown_full,
+    render_eig_per_rank as _render_eig_per_rank_full,
     render_equity_curves as _render_equity_curves_full,
     render_lambda_min_hist as _render_lambda_min_hist_full,
     render_leading_eig as _render_leading_eig_full,
+    render_leading_eig_timeseries as _render_leading_eig_ts_full,
     render_loss_curves as _render_loss_curves_full,
+    render_loss_curves_aggregate as _render_loss_curves_agg_full,
     render_per_fold_qlike_strip as _render_per_fold_qlike_full,
     render_portfolio_scatter_panel as _render_portfolio_scatter_full,
     render_qlike_box as _render_qlike_box_full,
@@ -57,18 +60,22 @@ log = get_logger(__name__)
 # ---------------------------------------------------------------------------
 
 
-def render_equity_curves(reg, out_path, *, group_by: str = "cfg.features.ordering") -> None:
-    _render_equity_curves_full(reg, out_path, group_by=group_by, facet="ordering")
+def render_equity_curves(reg, out_path, *, group_by: str = "cfg.features.ordering",
+                          orderings=None) -> None:
+    _render_equity_curves_full(reg, out_path, group_by=group_by, facet="ordering",
+                                orderings=orderings)
 
 
-def render_drawdown(reg, out_path, *, group_by: str = "cfg.features.ordering") -> None:
-    _render_drawdown_full(reg, out_path, group_by=group_by, facet="ordering")
+def render_drawdown(reg, out_path, *, group_by: str = "cfg.features.ordering",
+                     orderings=None) -> None:
+    _render_drawdown_full(reg, out_path, group_by=group_by, facet="ordering",
+                           orderings=orderings)
 
 
 def render_rolling_sharpe(reg, out_path, *, group_by: str = "cfg.features.ordering",
-                           window: int = 252) -> None:
+                           window: int = 252, orderings=None) -> None:
     _render_rolling_sharpe_full(reg, out_path, group_by=group_by, window=window,
-                                 facet="ordering")
+                                 facet="ordering", orderings=orderings)
 
 
 def render_qlike_box(reg, out_path, *, group_by: str = "cfg.features.ordering") -> None:
@@ -87,12 +94,16 @@ def render_leading_eig(reg, out_path, *, group_by: str = "cfg.features.ordering"
     _render_leading_eig_full(reg, out_path, group_by=group_by, facet="ordering")
 
 
-def render_turnover_box(reg, out_path, *, group_by: str = "cfg.features.ordering") -> None:
-    _render_turnover_box_full(reg, out_path, group_by=group_by, facet="ordering")
+def render_turnover_box(reg, out_path, *, group_by: str = "cfg.features.ordering",
+                         orderings=None) -> None:
+    _render_turnover_box_full(reg, out_path, group_by=group_by, facet="ordering",
+                               orderings=orderings)
 
 
-def render_sharpe_bars(reg, out_path, *, group_by: str = "cfg.features.ordering") -> None:
-    _render_sharpe_bars_full(reg, out_path, group_by=group_by, facet="ordering")
+def render_sharpe_bars(reg, out_path, *, group_by: str = "cfg.features.ordering",
+                        orderings=None) -> None:
+    _render_sharpe_bars_full(reg, out_path, group_by=group_by, facet="ordering",
+                              orderings=orderings)
 
 
 # ---------------------------------------------------------------------------
@@ -107,19 +118,25 @@ _PLOT_DISPATCH: dict[str, str] = {
     # implementation). The full set of cross-run plots from the legacy CLI
     # plus the two new figure-side outputs (dendrogram, quasidiag) wired in
     # via thesis-report.
-    "equity":          "equity_curves.pdf",
-    "drawdown":        "drawdown.pdf",
-    "rolling_sharpe":  "rolling_sharpe_252d.pdf",
-    "sharpe_bars":     "sharpe_bars.pdf",
-    "turnover_box":    "turnover_box.pdf",
-    "qlike_box":       "qlike_per_sample_box.pdf",
-    "residual_hist":   "residual_hist.pdf",
-    "diag_residuals":  "diag_residuals.pdf",
-    "leading_eig":     "leading_eig.pdf",
-    "lambda_min_hist": "lambda_min_hist.pdf",
-    "loss_curves":     "loss_curves.pdf",
-    "ordering_delta":  "ordering_delta.pdf",
+    "equity":                 "equity_curves.pdf",
+    "drawdown":               "drawdown.pdf",
+    "rolling_sharpe":         "rolling_sharpe_252d.pdf",
+    "sharpe_bars":            "sharpe_bars.pdf",
+    "turnover_box":           "turnover_box.pdf",
+    "qlike_box":              "qlike_per_sample_box.pdf",
+    "residual_hist":          "residual_hist.pdf",
+    "diag_residuals":         "diag_residuals.pdf",
+    "leading_eig":            "leading_eig_by_ordering.pdf",
+    "lambda_min_hist":        "lambda_min_hist.pdf",
+    "loss_curves":            "loss_curves.pdf",
+    "loss_curves_aggregate":  "loss_curves_aggregate.pdf",
+    "eig_per_rank":           "eig_per_rank.pdf",
+    "ordering_delta":         "ordering_delta.pdf",
 }
+
+
+def _parse_orderings(value: str) -> tuple[str, ...]:
+    return tuple(v.strip() for v in value.split(",") if v.strip())
 
 
 @app.command()
@@ -133,6 +150,12 @@ def main(
         help="ordering | fold | both. Default 'ordering': emit only the "
              "by_ordering variants the thesis actually uses. Pass 'both' "
              "to also emit the by_fold spaghetti variants (debugging)."),
+    orderings: str = typer.Option(
+        "quasi_diag,asset_class_grouped", "--orderings",
+        help="comma-separated ordering keys retained in the portfolio / "
+             "λ_k figures (equity, drawdown, rolling_sharpe, sharpe_bars, "
+             "turnover_box, leading_eig, loss_curves_aggregate, eig_per_rank). "
+             "Default: quasi_diag,asset_class_grouped."),
     include: str = typer.Option(
         ",".join(_PLOT_DISPATCH.keys()), "--include",
         help="comma-separated plot names; default = all cross-run plots"),
@@ -148,30 +171,40 @@ def main(
     requested = {n.strip() for n in include.split(",") if n.strip()}
     excluded  = {n.strip() for n in exclude.split(",") if n.strip()}
     selected  = requested - excluded
+    ord_tuple = _parse_orderings(orderings)
 
     plots = {
         "equity":          lambda: _render_equity_curves_full(
-            reg, out_dir / _PLOT_DISPATCH["equity"], group_by=group_by, facet=facet),
+            reg, out_dir / _PLOT_DISPATCH["equity"], group_by=group_by, facet=facet,
+            orderings=ord_tuple),
         "drawdown":        lambda: _render_drawdown_full(
-            reg, out_dir / _PLOT_DISPATCH["drawdown"], group_by=group_by, facet=facet),
+            reg, out_dir / _PLOT_DISPATCH["drawdown"], group_by=group_by, facet=facet,
+            orderings=ord_tuple),
         "rolling_sharpe":  lambda: _render_rolling_sharpe_full(
-            reg, out_dir / _PLOT_DISPATCH["rolling_sharpe"], group_by=group_by, facet=facet),
+            reg, out_dir / _PLOT_DISPATCH["rolling_sharpe"], group_by=group_by, facet=facet,
+            orderings=ord_tuple),
         "sharpe_bars":     lambda: _render_sharpe_bars_full(
-            reg, out_dir / _PLOT_DISPATCH["sharpe_bars"], group_by=group_by, facet=facet),
+            reg, out_dir / _PLOT_DISPATCH["sharpe_bars"], group_by=group_by, facet=facet,
+            orderings=ord_tuple),
         "turnover_box":    lambda: _render_turnover_box_full(
-            reg, out_dir / _PLOT_DISPATCH["turnover_box"], group_by=group_by, facet=facet),
+            reg, out_dir / _PLOT_DISPATCH["turnover_box"], group_by=group_by, facet=facet,
+            orderings=ord_tuple),
         "qlike_box":       lambda: _render_qlike_box_full(
             reg, out_dir / _PLOT_DISPATCH["qlike_box"], group_by=group_by, facet=facet),
         "residual_hist":   lambda: _render_residual_hist_full(
             reg, out_dir / _PLOT_DISPATCH["residual_hist"], group_by=group_by, facet=facet),
         "diag_residuals":  lambda: _render_diag_residuals_full(
             reg, out_dir / _PLOT_DISPATCH["diag_residuals"], group_by=group_by, facet=facet),
-        "leading_eig":     lambda: _render_leading_eig_full(
-            reg, out_dir / _PLOT_DISPATCH["leading_eig"], group_by=group_by, facet=facet),
+        "leading_eig":     lambda: _render_leading_eig_ts_full(
+            reg, out_dir / _PLOT_DISPATCH["leading_eig"], orderings=ord_tuple),
         "lambda_min_hist": lambda: _render_lambda_min_hist_full(
             reg, out_dir / _PLOT_DISPATCH["lambda_min_hist"], group_by=group_by, facet=facet),
         "loss_curves":     lambda: _render_loss_curves_full(
             reg, out_dir / _PLOT_DISPATCH["loss_curves"], group_by=group_by, facet=facet),
+        "loss_curves_aggregate": lambda: _render_loss_curves_agg_full(
+            reg, out_dir / _PLOT_DISPATCH["loss_curves_aggregate"], orderings=ord_tuple),
+        "eig_per_rank":    lambda: _render_eig_per_rank_full(
+            reg, out_dir / _PLOT_DISPATCH["eig_per_rank"], orderings=ord_tuple),
         "ordering_delta":  lambda: _render_ordering_delta_full(
             reg, out_dir / _PLOT_DISPATCH["ordering_delta"], group_col=group_by),
     }

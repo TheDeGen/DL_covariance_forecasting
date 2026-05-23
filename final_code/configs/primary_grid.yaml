@@ -13,8 +13,9 @@ base:
     tensor_T: 60
     input_scaling: per_entry_train_fit
   model:
-    lstm_layers: 3
-    attn_heads: 8
+    cnn_kernel: [5, 5, 5]
+    lstm_layers: 7
+    attn_heads: 16
   train:
     loss: frobenius_sq
     lr0: 3.0e-4

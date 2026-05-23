@@ -24,13 +24,13 @@ target:
 
 model:
   arch: cnn_lstm_attn
-  cnn_kernel: [3, 3, 3]
+  cnn_kernel: [5, 5, 5]
   cnn_filters: [32, 64]
   proj_dim: 256
   lstm_hidden: 128
-  lstm_layers: 3
+  lstm_layers: 7
   lstm_bidirectional: false
-  attn_heads: 8
+  attn_heads: 16
   variational_drop: 0.2
 
 train:

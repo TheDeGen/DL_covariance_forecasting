@@ -52,13 +52,13 @@ class TargetCfg(_Frozen):
 
 class ModelCfg(_Frozen):
     arch:               Literal["cnn_lstm_attn", "cnn_only"] = "cnn_lstm_attn"  # [swept]
-    cnn_kernel:         tuple[int, int, int] = (3, 3, 3)                    # [swept]
+    cnn_kernel:         tuple[int, int, int] = (5, 5, 5)                    # [swept]
     cnn_filters:        tuple[int, int] = (32, 64)                          # [fixed]
     proj_dim:           int  = 256                                          # [fixed]
     lstm_hidden:        int  = 128                                          # [swept]
-    lstm_layers:        int  = 1                                            # [fixed]
+    lstm_layers:        int  = 7                                            # [fixed]
     lstm_bidirectional: bool = False                                        # [swept]
-    attn_heads:         int  = 4                                            # [swept]
+    attn_heads:         int  = 16                                           # [swept]
     variational_drop:   float = 0.2                                         # [inner]
 
 

@@ -18,7 +18,7 @@ from thesis.aggregation.report import (
     jkm_sharpe_pairs,
     per_fold_qlike_diffs_table,
     portfolio_master_table,
-    quasidiag_heatmap_pair,
+    quasidiag_heatmap_grid,
 )
 from thesis.logging import get_logger
 
@@ -133,14 +133,14 @@ def main(
         True, "--dendrogram/--no-dendrogram",
         help="Phase 6.3: emit dendrogram_fold{N}.pdf (representative fold)."),
     dendrogram_fold: int = typer.Option(
-        6, "--dendrogram-fold",
-        help="Fold id (1..11) for dendrogram_figure. Default 6 (mid-sweep)."),
+        11, "--dendrogram-fold",
+        help="Fold id (1..11) for dendrogram_figure. Default 11 (last walk-forward fold)."),
     do_quasidiag: bool = typer.Option(
         True, "--quasidiag/--no-quasidiag",
-        help="Phase 6.4: emit quasidiag_heatmap_fold{N}.pdf (asset-class-grouped vs HRP)."),
+        help="Phase 6.4: emit quasidiag_heatmap_grid.pdf (4-ordering 2×2 grid)."),
     quasidiag_fold: int = typer.Option(
-        6, "--quasidiag-fold",
-        help="Fold id (1..11) for quasidiag_heatmap_pair. Default 6."),
+        11, "--quasidiag-fold",
+        help="Fold id (1..11) for quasidiag_heatmap_grid. Default 11."),
 ) -> None:
     reg = load_registry()
     if reg.empty:
@@ -266,11 +266,11 @@ def main(
             if do_quasidiag:
                 fold = folds[max(0, min(quasidiag_fold - 1, len(folds) - 1))]
                 cfg_q = cfg.model_copy(update={"fold_id": fold.fold_id})
-                quasidiag_heatmap_pair(
+                quasidiag_heatmap_grid(
                     returns, cfg_q, fold,
-                    out_path=out_dir / f"quasidiag_heatmap_fold{fold.fold_id}.pdf",
+                    out_path=out_dir / "quasidiag_heatmap_grid.pdf",
                 )
-                typer.echo(f"wrote quasidiag_heatmap_fold{fold.fold_id}.pdf -> {out_dir}")
+                typer.echo(f"wrote quasidiag_heatmap_grid.pdf -> {out_dir}")
         except Exception as e:
             log.warning("dendrogram/quasidiag emission skipped: %s", e)
 

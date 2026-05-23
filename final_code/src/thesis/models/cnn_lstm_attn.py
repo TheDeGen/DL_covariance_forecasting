@@ -13,7 +13,7 @@ class CNNLSTMAttn(nn.Module):
     """Main model. All architectural knobs exposed as ``__init__`` arguments.
 
     Padding strategy (Sec 3.5.1):
-      * Valid padding on the two spatial dimensions (reduces N -> N-4 over two 3x3 kernels).
+      * Valid padding on the two spatial dimensions (reduces N -> N-8 over two 5x5 kernels).
       * Same padding on the temporal dimension (preserves T; required so T=5 doesn't collapse).
     """
 
@@ -21,13 +21,13 @@ class CNNLSTMAttn(nn.Module):
         self,
         N: int = 32,
         T: int = 60,
-        cnn_kernel: tuple[int, int, int] = (3, 3, 3),
+        cnn_kernel: tuple[int, int, int] = (5, 5, 5),
         cnn_filters: tuple[int, int] = (32, 64),
         proj_dim: int = 256,
         lstm_hidden: int = 128,
-        lstm_layers: int = 1,
+        lstm_layers: int = 7,
         lstm_bidirectional: bool = False,
-        attn_heads: int = 4,
+        attn_heads: int = 16,
         variational_drop: float = 0.2,
     ) -> None:
         super().__init__()

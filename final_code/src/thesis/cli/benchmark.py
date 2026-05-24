@@ -103,6 +103,7 @@ def _classical_run(model: str, fold: Fold, returns: pd.DataFrame, horizon_F: int
         "run_id":       f"{spec['run_id_stem']}_f{fold.fold_id:02d}",
         "model_type":   model,
         "cfg_hash":     f"{spec['cfg_hash_stem']}{horizon_F}",
+        "cell_hash":    f"{spec['cfg_hash_stem']}{horizon_F}",
         "fold":         fold.fold_id,
         "seed":         0,
         "test_frob_cov": float(frobenius(sigma_pred, sigma_true)),

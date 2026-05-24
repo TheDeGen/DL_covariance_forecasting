@@ -1,9 +1,0 @@
-cfg_hash,metric,mean_loss,in_mcs,mcs_display_pvalue,alpha,n_obs,ordering,cov_window,horizon_F
-lwlinear_F60,gmv_sharpe,-0.6974182929321975,True,0.52,0.1,11,,,
-ewma094_F60,gmv_sharpe,-0.7817137109512285,True,0.841,0.1,11,,,
-03095462ce62,gmv_sharpe,-0.7844459845046786,True,0.704,0.1,11,quasi_diag,60.0,20.0
-177a9f15c06c,gmv_sharpe,-0.8273398136551006,True,0.87,0.1,11,quasi_diag,60.0,60.0
-c3912f6bed2e,gmv_sharpe,-0.8453331730690792,True,0.681,0.1,11,random,60.0,60.0
-7f15e6138024,gmv_sharpe,-0.8464900063749002,True,0.723,0.1,11,asset_class_grouped,60.0,60.0
-77bcfce518fb,gmv_sharpe,-0.8533015403095231,True,0.643,0.1,11,lexsorted,60.0,60.0
-dccgarch_F60,gmv_sharpe,-0.8605320488984987,True,0.593,0.1,11,,,

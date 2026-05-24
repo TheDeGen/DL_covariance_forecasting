@@ -28,7 +28,7 @@ def _redirect_registry(monkeypatch, tmp_path):
 
 
 def _row(cfg_hash: str = "A", fold: int = 1, seed: int = 0, **kw) -> dict:
-    base = {"cfg_hash": cfg_hash, "fold": fold, "seed": seed,
+    base = {"cfg_hash": cfg_hash, "cell_hash": cfg_hash, "fold": fold, "seed": seed,
             "run_id": f"{cfg_hash}_f{fold:02d}_s{seed}"}
     base.update(kw)
     return base
@@ -76,10 +76,10 @@ def test_append_row_reindexes_against_registry_cols(_redirect_registry):
 
 def test_drop_duplicate_no_match_returns_unchanged():
     existing = pd.DataFrame([
-        {"cfg_hash": "A", "fold": 1, "seed": 0, "x": 1},
-        {"cfg_hash": "B", "fold": 1, "seed": 0, "x": 2},
+        {"cfg_hash": "A", "cell_hash": "A", "fold": 1, "seed": 0, "x": 1},
+        {"cfg_hash": "B", "cell_hash": "B", "fold": 1, "seed": 0, "x": 2},
     ])
-    row = {"cfg_hash": "C", "fold": 1, "seed": 0}
+    row = {"cfg_hash": "C", "cell_hash": "C", "fold": 1, "seed": 0}
     out = registry._drop_duplicate(existing, row)
     pd.testing.assert_frame_equal(out, existing)
 

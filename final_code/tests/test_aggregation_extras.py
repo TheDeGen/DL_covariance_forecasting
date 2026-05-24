@@ -37,10 +37,11 @@ def _block_registry(n_methods: int = 3, n_folds: int = 5, seeds: int = 2,
             for s in range(seeds):
                 base = 0.10 + 0.02 * m
                 row = {
-                    "run_id":   f"m{m:02d}_f{fold:02d}_s{s}",
-                    "cfg_hash": f"cfg_{m:02d}",
-                    "fold":     fold,
-                    "seed":     s,
+                    "run_id":    f"m{m:02d}_f{fold:02d}_s{s}",
+                    "cfg_hash":  f"cfg_{m:02d}",
+                    "cell_hash": f"cfg_{m:02d}",
+                    "fold":      fold,
+                    "seed":      s,
                     "cfg.features.ordering":   ["alphabetical", "quasi_diag"][m % 2],
                     "cfg.features.cov_window": 60,
                     "cfg.target.horizon_F":    20,
@@ -73,7 +74,7 @@ def test_block_metrics_table_emits_all_suffixes_and_metrics():
     assert not out.empty
     # 3 methods × 4 suffixes × 8 metrics = 96 rows
     assert len(out) == 3 * 4 * 8
-    assert {"cfg_hash", "suffix", "metric", "mean", "std", "count"} <= set(out.columns)
+    assert {"cell_hash", "suffix", "metric", "mean", "std", "count"} <= set(out.columns)
     # cfg-label join landed
     assert "ordering" in out.columns
     assert "cov_window" in out.columns
@@ -107,7 +108,7 @@ def test_portfolio_master_table_basic():
     out = portfolio_master_table(reg)
     # 3 strategies × 3 cfg_hashes (RP hidden from master table since 2026-05-20)
     assert len(out) == 3 * 3
-    needed = {"strategy", "cfg_hash", "n_runs",
+    needed = {"strategy", "cell_hash", "n_runs",
               "mean_sharpe", "mean_sortino", "mean_cvar95", "mean_maxDD", "mean_turnover"}
     assert needed <= set(out.columns)
     assert (out["n_runs"] == 10).all()
@@ -121,7 +122,7 @@ def test_portfolio_master_table_joins_dsr():
     reg = _block_registry()
     dsr = pd.DataFrame({
         "strategy": ["gmv", "gmv", "gmv", "hrp", "hrp", "hrp"] * 2,
-        "cfg_hash": (["cfg_00", "cfg_01", "cfg_02"] * 2) * 2,
+        "cell_hash": (["cfg_00", "cfg_01", "cfg_02"] * 2) * 2,
         "dsr_pvalue": [0.05, 0.10, 0.50, 0.04, 0.20, 0.60,
                        0.06, 0.15, 0.55, 0.05, 0.18, 0.55],
     })

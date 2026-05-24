@@ -399,7 +399,7 @@ def block_decomp_cmd(
     if qd_cfg is None or alpha_cfg is None:
         sub = df[(df["cov_window"] == 60.0) & (df["horizon_F"] == 60.0)]
         def _pick(label: str) -> str:
-            cand = sub[sub["ordering"] == label]["cfg_hash"].unique()
+            cand = sub[sub["ordering"] == label]["cell_hash"].unique()
             if not len(cand):
                 raise typer.BadParameter(f"no cfg_hash with ordering={label} at primary cell")
             return str(cand[0])

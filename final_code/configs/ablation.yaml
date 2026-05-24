@@ -1,5 +1,5 @@
-# Focused ablation (Sec 3.5.5): five one-at-a-time perturbations from the
-# winning primary cell. 5 cells x 11 folds x 3 seeds = 165 runs.
+# Focused ablation (Sec 3.5.5): eight one-at-a-time perturbations from the
+# winning primary cell. 8 cells x 11 folds x 3 seeds = 264 runs.
 # The horizon perturbation (F=20) is reported in Appendix:horizon-robustness.
 
 base:
@@ -17,6 +17,6 @@ oneAtATime:
   - {model.lstm_bidirectional: true}
   - {target.horizon_F: 20}        # appendix-only reporting
   # --- new architecture cells (architecture_ablation_plan.md) ---
-  - {model.attn_heads: 16}         # Cell A: MHA head doubling
+  - {model.attn_heads: 8}          # Cell A: MHA head halving (primary default is 16; 16-cell was a no-op)
   - {model.cnn_kernel: [3, 5, 5]}  # Cell B: spatial kernel widening
   - {model.lstm_hidden: 256}       # Cell C: LSTM hidden widening

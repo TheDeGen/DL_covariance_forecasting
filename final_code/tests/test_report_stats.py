@@ -17,10 +17,11 @@ def _synthetic_registry(n_methods: int = 4, n_folds: int = 6, seeds: int = 3,
         for fold in range(1, n_folds + 1):
             for s in range(seeds):
                 rows.append({
-                    "run_id":   f"m{m:02d}_f{fold:02d}_s{s}",
-                    "cfg_hash": f"cfg_{m:02d}",
-                    "fold":     fold,
-                    "seed":     s,
+                    "run_id":    f"m{m:02d}_f{fold:02d}_s{s}",
+                    "cfg_hash":  f"cfg_{m:02d}",
+                    "cell_hash": f"cfg_{m:02d}",
+                    "fold":      fold,
+                    "seed":      s,
                     "test_qlike":   float(base + rng.normal(0, 0.02)),
                     "test_frob_cov": float(base * 0.01 + rng.normal(0, 0.0005)),
                     "gmv_sharpe":    float(2.0 - 0.2 * m + rng.normal(0, 0.1)),

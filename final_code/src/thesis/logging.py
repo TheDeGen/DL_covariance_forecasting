@@ -5,7 +5,7 @@ import logging
 import sys
 from pathlib import Path
 
-_FMT = "%(asctime)s [%(levelname)s] %(name)s: %(message)s"
+_FMT = "%(asctime)s [%(levelname)s] [pid=%(process)d] %(name)s: %(message)s"
 _DATE = "%Y-%m-%d %H:%M:%S"
 
 

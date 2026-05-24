@@ -144,7 +144,8 @@ def run_pipeline(
     wall = time.time() - t0
 
     metrics = {
-        "run_id": cfg.run_id, "cfg_hash": cfg.cfg_hash(), "fold": fold_id, "seed": seed,
+        "run_id": cfg.run_id, "cfg_hash": cfg.cfg_hash(), "cell_hash": cfg.hash(),
+        "fold": fold_id, "seed": seed,
         "val_frob2_logcov": hist.best_val, "best_epoch": hist.best_epoch,
         "epochs_run": len(hist.train_loss),
         **artifacts.flat_kv,
@@ -158,6 +159,11 @@ def run_pipeline(
              artifacts.port_metrics.get("gmv_sharpe", float("nan")), wall)
 
     history = {"train_loss": list(hist.train_loss), "val_loss": list(hist.val_loss)}
+
+    diag_dir = rdir / "diagnostics"
+    diag_dir.mkdir(parents=True, exist_ok=True)
+    pd.DataFrame({"train": history["train_loss"], "val": history["val_loss"]}).to_csv(
+        diag_dir / "train_history.csv", index_label="epoch")
 
     if diagnose:
         try:

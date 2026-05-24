@@ -687,11 +687,16 @@ def render_leading_eig_timeseries(
 ) -> Path:
     """Full walk-forward leading-eigenvalue time-series across orderings.
 
-    Concatenates per-fold test-window ``lambda1_pred`` (median across seeds at
-    each date) into a continuous 2015--2025 series under each ordering in
-    ``orderings``, plus the realised series ``lambda1_true`` (permutation-
-    invariant, sourced from any available run). Fold boundaries are marked
-    by dotted grey vertical lines. The y-axis is on a logarithmic scale.
+    For each ordering, every contributing run (architecture cell × seed) is
+    pulled per-date into a stack; the per-date 25/50/75 percentiles across
+    runs are then plotted as a median line plus a shaded IQR band. The IQR
+    band exposes per-cell heterogeneity (which the prior median-only line
+    masked): on calm folds where many runs collapse to a near-constant
+    prediction, the band visibly narrows; on volatile folds where seeds
+    disagree, the band widens. The realised series ``lambda1_true``
+    (permutation-invariant) is shown as a solid black reference line.
+    Fold boundaries are marked by dotted grey vertical lines. Y-axis log
+    scale.
 
     Output filename is preserved as ``leading_eig_by_ordering.pdf`` by the
     CLI so existing thesis ``\\includegraphics`` references resolve.
@@ -701,7 +706,10 @@ def render_leading_eig_timeseries(
 
     groups = _group_runs(reg, "cfg.features.ordering")
 
-    series_pred: dict[str, pd.Series] = {}
+    # For each ordering, build a (date × run) wide frame so per-date quantiles
+    # across runs are well-defined. Keep the dict of (median, q25, q75) tuples
+    # rather than a single median series.
+    series_pred: dict[str, tuple[pd.Series, pd.Series, pd.Series]] = {}
     for o in orderings:
         match_keys = LEGACY_ALPHABETICAL_KEYS if o == ALPHABETICAL_ALIAS else (o,)
         run_ids: list[str] = []
@@ -709,7 +717,7 @@ def render_leading_eig_timeseries(
             run_ids.extend(groups.get(k, []))
         if not run_ids:
             continue
-        frames: list[pd.DataFrame] = []
+        per_run: dict[str, pd.Series] = {}
         for r in run_ids:
             df = _load_artifact(r, "samples")
             if df is None or "lambda1_pred" not in df.columns:
@@ -720,20 +728,23 @@ def render_leading_eig_timeseries(
                 dates = pd.to_datetime(df["date"])
             else:
                 continue
-            frames.append(pd.DataFrame({
-                "date": dates,
-                "lambda1_pred": df["lambda1_pred"].to_numpy(),
-            }))
-        if not frames:
+            per_run[r] = pd.Series(df["lambda1_pred"].to_numpy(),
+                                    index=pd.DatetimeIndex(dates)).sort_index()
+        if not per_run:
             continue
-        cat = pd.concat(frames, ignore_index=True)
-        series_pred[o] = cat.groupby("date")["lambda1_pred"].median().sort_index()
+        # Wide: rows = unioned dates, cols = runs. Quantiles across cols per row.
+        wide = pd.DataFrame(per_run).sort_index()
+        q25 = wide.quantile(0.25, axis=1).dropna()
+        med = wide.quantile(0.50, axis=1).dropna()
+        q75 = wide.quantile(0.75, axis=1).dropna()
+        series_pred[o] = (med, q25, q75)
 
     if not series_pred:
         raise RuntimeError("render_leading_eig_timeseries: no samples parquets with lambda1_pred")
 
-    # Realised series — permutation-invariant; pull from the first available run.
-    realised: pd.Series | None = None
+    # Realised series — permutation-invariant; concatenate across every available
+    # run so the series spans all folds rather than only the first one found.
+    realised_frames: list[pd.DataFrame] = []
     for o in series_pred.keys():
         match_keys = LEGACY_ALPHABETICAL_KEYS if o == ALPHABETICAL_ALIAS else (o,)
         for k in match_keys:
@@ -742,25 +753,32 @@ def render_leading_eig_timeseries(
                 if df is None or "lambda1_true" not in df.columns:
                     continue
                 if isinstance(df.index, pd.DatetimeIndex):
-                    realised = pd.Series(df["lambda1_true"].to_numpy(), index=df.index).sort_index()
+                    dates = df.index
                 elif "date" in df.columns:
-                    realised = pd.Series(df["lambda1_true"].to_numpy(),
-                                         index=pd.to_datetime(df["date"])).sort_index()
-                if realised is not None:
-                    break
-            if realised is not None:
-                break
-        if realised is not None:
-            break
+                    dates = pd.to_datetime(df["date"])
+                else:
+                    continue
+                realised_frames.append(pd.DataFrame({
+                    "date": dates,
+                    "lambda1_true": df["lambda1_true"].to_numpy(),
+                }))
+    realised: pd.Series | None = None
+    if realised_frames:
+        cat_r = pd.concat(realised_frames, ignore_index=True)
+        realised = cat_r.groupby("date")["lambda1_true"].median().sort_index()
 
     fig, ax = plt.subplots(figsize=(10, 4.5))
     if realised is not None:
         ax.plot(realised.index, realised.values, color="black", lw=1.2,
                 label=r"realised $\lambda_1(\Sigma^*)$")
     palette = plt.get_cmap("tab10")
-    for i, (o, s) in enumerate(series_pred.items()):
-        ax.plot(s.index, s.values, color=palette(i), lw=1.0,
-                label=f"predicted ({_ORDERING_DISPLAY_NAMES.get(o, o)})")
+    for i, (o, (med, q25, q75)) in enumerate(series_pred.items()):
+        color = palette(i)
+        ax.fill_between(med.index, q25.reindex(med.index).values,
+                        q75.reindex(med.index).values,
+                        color=color, alpha=0.20, linewidth=0)
+        ax.plot(med.index, med.values, color=color, lw=1.0,
+                label=f"predicted median ({_ORDERING_DISPLAY_NAMES.get(o, o)}); IQR band")
     for d in _fold_boundary_dates_from_registry(reg):
         ax.axvline(d, ls=":", color="grey", alpha=0.4)
     ax.set_yscale("log")
@@ -1645,7 +1663,7 @@ def render_portfolio_scatter_panel(
     df = df[df["strategy"] != "rp"]
     # Treat DCC-GARCH benchmark rows as an additional "ordering" so they share
     # the strategy palette with the deep model but get their own marker shape.
-    dcc_mask = df["cfg_hash"].str.startswith("dccgarch", na=False)
+    dcc_mask = df["cell_hash"].str.startswith("dccgarch", na=False)
     df.loc[dcc_mask, "ordering"] = "dcc"
     df.loc[dcc_mask, "cov_window"] = cov_window
     df.loc[dcc_mask, "horizon_F"] = horizon_F
@@ -1747,7 +1765,7 @@ def render_per_fold_qlike_strip(
     deep = reg[(reg.get("cfg.features.cov_window") == cov_window)
                & (reg.get("cfg.target.horizon_F") == horizon_F)]
     deep = deep.dropna(subset=["test_qlike", "fold"])
-    dcc = reg[reg["cfg_hash"].astype(str).str.startswith("dccgarch", na=False)]
+    dcc = reg[reg["cell_hash"].astype(str).str.startswith("dccgarch", na=False)]
     dcc = dcc.dropna(subset=["test_qlike", "fold"])
 
     folds = sorted(set(int(f) for f in pd.concat([deep["fold"], dcc["fold"]]).unique()))
@@ -1810,7 +1828,7 @@ def render_sharpe_forest(
     """Forest plot of mean post-cost Sharpe with seed-fold CI."""
     df = master_table.copy()
     df = df[df["strategy"] != "rp"]
-    dcc_mask = df["cfg_hash"].astype(str).str.startswith("dccgarch", na=False)
+    dcc_mask = df["cell_hash"].astype(str).str.startswith("dccgarch", na=False)
     df.loc[dcc_mask, "ordering"] = "dcc"
     df.loc[dcc_mask, "cov_window"] = cov_window
     df.loc[dcc_mask, "horizon_F"] = horizon_F
@@ -1880,7 +1898,7 @@ def render_block_decomp_bar(
     """Grouped bar chart of block-aware error decomposition."""
     df = block_metrics.copy()
     df = df[df["suffix"] == partition]
-    df = df[df["cfg_hash"].isin([qd_cfg, alpha_cfg])]
+    df = df[df["cell_hash"].isin([qd_cfg, alpha_cfg])]
     df = df[df["metric"].isin(components)]
     if df.empty:
         raise RuntimeError(
@@ -1901,7 +1919,7 @@ def render_block_decomp_bar(
     fig, axes = plt.subplots(1, n_comp, figsize=(3.6 * n_comp, 4.5), squeeze=False)
     for ax, comp in zip(axes[0], components):
         for i, cfg in enumerate([alpha_cfg, qd_cfg]):
-            row = df[(df["cfg_hash"] == cfg) & (df["metric"] == comp)]
+            row = df[(df["cell_hash"] == cfg) & (df["metric"] == comp)]
             if row.empty:
                 mu, sigma = float("nan"), float("nan")
             else:

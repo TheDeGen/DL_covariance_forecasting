@@ -30,8 +30,11 @@ REGISTRY = RUN_DIR / "registry.parquet"
 LOCK     = RUN_DIR / "registry.lock"
 
 # Keys used to detect duplicate rows. Dedup happens on append: an older row
-# matching the new (cfg_hash, fold, seed) is dropped before write.
-_DEDUP_KEYS: tuple[str, ...] = ("cfg_hash", "fold", "seed")
+# matching the new (cell_hash, fold, seed) is dropped before write. cell_hash
+# is the full architecture-cell hash (covers data/features/target *and* model
+# fields), so model-only ablations no longer collide with the primary base —
+# see config.py:Run.hash() vs Run.cfg_hash().
+_DEDUP_KEYS: tuple[str, ...] = ("cell_hash", "fold", "seed")
 
 
 @contextmanager

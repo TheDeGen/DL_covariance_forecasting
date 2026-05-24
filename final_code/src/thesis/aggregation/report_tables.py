@@ -168,7 +168,7 @@ def friedman_nemenyi_table(
     *,
     metric: str = "test_qlike",
     obs_col: str = "fold",
-    method_col: str = "cfg_hash",
+    method_col: str = "cell_hash",
     alpha: float = 0.05,
 ) -> pd.DataFrame:
     """Multi-method ranking via Friedman χ² + Nemenyi critical difference.
@@ -218,7 +218,7 @@ def friedman_nemenyi_table(
 _CFG_LABEL_KEYS = ("cfg.features.ordering", "cfg.features.cov_window", "cfg.target.horizon_F")
 
 
-def _cfg_labels(reg: pd.DataFrame, method_col: str = "cfg_hash") -> pd.DataFrame:
+def _cfg_labels(reg: pd.DataFrame, method_col: str = "cell_hash") -> pd.DataFrame:
     """Return per-cfg_hash label rows: ``(cfg_hash, ordering, cov_window, horizon_F)``.
 
     Used to annotate the JKM and DSR CSVs so a downstream reader can interpret
@@ -253,7 +253,7 @@ def per_fold_qlike_diffs_table(
     quasi_diag_cfg_hash: str | None = None,
     metric: str = "test_qlike",
     obs_col: str = "fold",
-    method_col: str = "cfg_hash",
+    method_col: str = "cell_hash",
     ordering_col: str = "cfg.features.ordering",
     horizon_F: int = 60,
     cov_window: int = 60,
@@ -362,7 +362,7 @@ def dsr_table(
     strategies: Iterable[str] = ("gmv", "hrp", "rp", "oneN"),
     n_trials: int | None = None,
     T: int = TRADING_DAYS_PER_YEAR,
-    method_col: str = "cfg_hash",
+    method_col: str = "cell_hash",
 ) -> pd.DataFrame:
     """Deflated Sharpe Ratio per (strategy, cfg_hash) cell.
 
@@ -396,7 +396,7 @@ def dsr_table(
                 p = float("nan")
             row: dict[str, object] = {
                 "strategy": strat,
-                "cfg_hash": cfg_hash,
+                "cell_hash": cfg_hash,
                 "sharpe":   float(sr),
                 "n_trials": n_eff,
                 "T":        int(T),
@@ -422,7 +422,7 @@ def _load_per_cfg_daily_returns(
     reg: pd.DataFrame,
     *,
     strategy: str,
-    method_col: str = "cfg_hash",
+    method_col: str = "cell_hash",
 ) -> dict[str, pd.Series]:
     """For each cfg_hash, build the cross-fold concatenated daily-return series
     for ``strategy``. Averages across seeds at each date when present.
@@ -490,14 +490,14 @@ def jkm_sharpe_pairs(
     registry: pd.DataFrame | None = None,
     *,
     strategies: Iterable[str] = ("gmv", "hrp", "oneN"),
-    method_col: str = "cfg_hash",
+    method_col: str = "cell_hash",
     T: int = TRADING_DAYS_PER_YEAR,
 ) -> pd.DataFrame:
     """Pairwise Jobson–Korkie–Memmel Sharpe-difference tests, per strategy.
 
     For each strategy, builds the per-cfg daily-return series via
     :func:`_load_per_cfg_daily_returns` and runs every unordered cfg pair
-    through :func:`_memmel_jkm`. Output: ``strategy, cfg_a, cfg_b,
+    through :func:`_memmel_jkm`. Output: ``strategy, cell_a, cell_b,
     sharpe_a, sharpe_b, sharpe_diff, jkm_z, jkm_p, n``.
     """
     reg = registry if registry is not None else load_registry()
@@ -523,8 +523,8 @@ def jkm_sharpe_pairs(
                 )
                 row: dict[str, object] = {
                     "strategy":     strat,
-                    "cfg_a":        c_a,
-                    "cfg_b":        c_b,
+                    "cell_a":       c_a,
+                    "cell_b":       c_b,
                     "sharpe_a":     sr_a,
                     "sharpe_b":     sr_b,
                     "sharpe_diff":  sr_a - sr_b if np.isfinite(sr_a) and np.isfinite(sr_b) else float("nan"),
@@ -569,7 +569,7 @@ _BLOCK_METRIC_KEYS: tuple[str, ...] = (
 def block_metrics_table(
     registry: pd.DataFrame | None = None,
     *,
-    method_col: str = "cfg_hash",
+    method_col: str = "cell_hash",
     suffixes: Iterable[str] = _BLOCK_SUFFIXES,
     metric_keys: Iterable[str] = _BLOCK_METRIC_KEYS,
 ) -> pd.DataFrame:
@@ -603,7 +603,7 @@ def block_metrics_table(
             agg = reg.groupby(method_col)[col].agg(["mean", "std", "count"])
             for cfg_hash, vals in agg.iterrows():
                 row: dict[str, object] = {
-                    "cfg_hash": cfg_hash,
+                    "cell_hash": cfg_hash,
                     "suffix":   suffix,
                     "metric":   metric_key,
                     "mean":     float(vals["mean"]) if pd.notna(vals["mean"]) else float("nan"),
@@ -634,7 +634,7 @@ def portfolio_master_table(
     *,
     dsr_results: pd.DataFrame | None = None,
     strategies: Iterable[str] = _MASTER_STRATS,
-    method_col: str = "cfg_hash",
+    method_col: str = "cell_hash",
 ) -> pd.DataFrame:
     """Wide table indexed by ``(strategy, cfg_hash)`` with mean perf metrics.
 
@@ -679,7 +679,7 @@ def portfolio_master_table(
         for cfg_hash, gp in sub.groupby(method_col):
             row: dict[str, object] = {
                 "strategy": strat,
-                "cfg_hash": cfg_hash,
+                "cell_hash": cfg_hash,
                 "n_runs":   int(len(gp)),
             }
             for out_key, src_col in cols.items():
@@ -702,12 +702,12 @@ def portfolio_master_table(
     # Defensively de-duplicate on the join keys: dsr_table may emit one row
     # per (strategy, cfg_hash) but tests/legacy callers occasionally pass
     # tables containing duplicates which would raise on .map().
-    if dsr_results is not None and not dsr_results.empty and {"strategy", "cfg_hash", "dsr_pvalue"} <= set(dsr_results.columns):
-        dsr_clean = (dsr_results[["strategy", "cfg_hash", "dsr_pvalue"]]
-                     .drop_duplicates(subset=["strategy", "cfg_hash"]))
+    if dsr_results is not None and not dsr_results.empty and {"strategy", "cell_hash", "dsr_pvalue"} <= set(dsr_results.columns):
+        dsr_clean = (dsr_results[["strategy", "cell_hash", "dsr_pvalue"]]
+                     .drop_duplicates(subset=["strategy", "cell_hash"]))
         # Use a left merge so duplicates / missing keys don't crash the join.
-        out = out.merge(dsr_clean, on=["strategy", "cfg_hash"], how="left")
-    return out.sort_values(["strategy", "cfg_hash"]).reset_index(drop=True)
+        out = out.merge(dsr_clean, on=["strategy", "cell_hash"], how="left")
+    return out.sort_values(["strategy", "cell_hash"]).reset_index(drop=True)
 
 
 # ---------------------------------------------------------------------------

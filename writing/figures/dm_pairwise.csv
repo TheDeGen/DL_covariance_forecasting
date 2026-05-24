@@ -1,8 +1,0 @@
-cfg_hash,baseline_cfg_hash,n_obs,h_used,mean_diff,dm_stat,p_two_sided,ordering,cov_window,horizon_F,baseline_ordering,baseline_cov_window,baseline_horizon_F,p_rw_adjusted
-177a9f15c06c,c3912f6bed2e,11,60,0.9412693916379279,10.624103602803455,0.0,quasi_diag,60.0,60.0,random,60.0,60.0,0.0
-lwlinear_F60,c3912f6bed2e,11,60,16.802530557471044,63.60595131972595,0.0,,,,random,60.0,60.0,0.0
-77bcfce518fb,c3912f6bed2e,11,60,0.7520148362927206,5.688077925416753,1.2847719776942768e-08,lexsorted,60.0,60.0,random,60.0,60.0,6.423859888471384e-08
-03095462ce62,c3912f6bed2e,11,60,18.152790802313856,0.0,1.0,quasi_diag,60.0,20.0,random,60.0,60.0,1.0
-7f15e6138024,c3912f6bed2e,11,60,0.25460619937825446,0.0,1.0,asset_class_grouped,60.0,60.0,random,60.0,60.0,1.0
-dccgarch_F60,c3912f6bed2e,11,60,13.992196531741541,0.0,1.0,,,,random,60.0,60.0,1.0
-ewma094_F60,c3912f6bed2e,11,60,73.76423858161351,0.0,1.0,,,,random,60.0,60.0,1.0

@@ -1,14 +1,18 @@
 # Vast.ai Runbook — Thesis Pipeline (CNN-LSTM-Attention covariance forecast)
 
-End-to-end flow for running the `thesis-sweep` grid (Sec 3.5.5: 2 cells × 11 folds × 3 seeds = 66 primary runs, plus 165 ablation, plus 11-fold DCC-GARCH benchmark) on a rented GPU.
+End-to-end flow for running the `thesis-sweep` grid (Sec 3.5.5: 2 cells × 11 folds × 3 seeds = 66 primary runs, plus 8 cells × 11 × 3 = 264 ablation runs, plus 11-fold DCC-GARCH benchmark) on a rented GPU.
 
-Last measured: 2026-05-20, RTX 6000 Ada, 24 vCPU @ 4.0 GHz, 258 GB RAM, $0.60/hr. Use H200 as the default card for this pipeline.
+Last measured: 2026-05-24, H200 (141 GB VRAM), 28 vCPU @ 3.8 GHz, 258 GB RAM, $3.69/hr (only H200 offer available that day). Use H200 as the default card for this pipeline.
 
-**Headline numbers from that run:**
-- 66 primary runs: ~1h45min wall, 0 failed
-- 11 DCC folds: ~10 min wall (CPU only)
-- ~113 ablation runs (of 165): ~2h before disk full
-- Total bill: ~$3 for what completed
+**Headline numbers from the 2026-05-23/24 full run:**
+- 66 primary runs: ~2h15min wall on H200 @ 10 workers, 0 failed
+- 11 DCC folds: ~5 min wall (CPU only)
+- 264 ablation runs: ~8h wall on H200 @ 8 workers, 0 failed
+- Total bill: ~$40 end-to-end on H200 (~11h × $3.69)
+
+**Architecture cells discovered on disk:** 2 primary orderings + 8 ablation perturbations = **10 nominal cells**, but the `model.attn_heads` cell coincided with primary defaults in the 2026-05-23 sweep — 9 distinct cells effectively realized. The ablation YAML was subsequently fixed (`attn_heads: 16` → `attn_heads: 8`) so the next sweep realizes all 10 cells.
+
+**Registry contract (post-2026-05-24):** every row carries `cell_hash = cfg.hash()` (full architecture-cell hash, includes model fields) in addition to `cfg_hash = cfg.cfg_hash()` (narrow data/features/target hash used for feature-cache keying). Append-only dedup is keyed on `(cell_hash, fold, seed)`. Aggregation tables (`thesis-report` / `thesis-render-plots`) default to `method_col="cell_hash"`. The legacy `cfg_hash` is preserved for backwards compat but should not be used as the grouping key — it collapses model-only ablations.
 
 CLI is already authed and the local SSH key is registered with vast.ai — skip step 0 unless you are on a fresh laptop.
 
@@ -53,7 +57,7 @@ vastai search offers \
 - RTX 4090 (24 GB) is a fallback if no H200 is currently available; it caps practical parallelism around 2-way.
 - **Skip H100 / A100 / L40S / 5090** unless you have also wired up AMP + torch.compile + dataloader workers. Current code is still CPU-heavy enough that top-end cards can be underutilized.
 
-**For maximum parallelism on big ablations** (10–12 workers with the H200, ~2h for 396 runs):
+**For maximum parallelism on big ablations** (10–12 workers with the H200, ~8h for the 264-run ablation sweep; cell A `attn_heads=8` and cell C `lstm_hidden=256` are the heaviest):
 
 ```bash
 vastai search offers \
@@ -72,7 +76,7 @@ Note the `ID` column of the row you pick.
 
 ## 2. Launch instance
 
-**Use `--disk 80` or higher.** The default 30 GB ran out at 113/165 ablation runs because feature_cache cumulatively pulled in ~23 GB across 8 cfg_hashes plus ~6 GB of runs/.
+**Use `--disk 80` or higher.** The default 30 GB ran out at 113/264 ablation runs in the earlier 2026-05-20 sweep because feature_cache cumulatively pulled in ~23 GB across 5 cfg_hashes plus ~6 GB of runs/. The 2026-05-24 full 264-run sweep on `--disk 80` peaked at ~54 GB used / 80 GB available (~67%) with no ckpt cleanup; safe headroom.
 
 ```bash
 OFFER_ID=<paste_id_here>
@@ -170,7 +174,7 @@ ssh -p $GPU_PORT root@$GPU_HOST "cd /workspace/zhaw_thesis && thesis-smoke"
 
 Use one `thesis-sweep` call with `--workers tuned to VRAM`.
 
-### Recommended single-launch config (verified 2026-05-20)
+### Recommended single-launch config (verified 2026-05-24)
 
 ```bash
 ssh -p $GPU_PORT root@$GPU_HOST "cd /workspace/zhaw_thesis && \
@@ -275,7 +279,12 @@ cd /Users/nicolas/Desktop/Repos/zhaw_thesis
 source final_code/.venv/bin/activate
 thesis-report --out writing/figures/
 thesis-render-plots universe-stats   --out writing/figures/universe_stats.pdf
-thesis-render-plots dcc-comparison   --out writing/figures/dcc_comparison.pdf --folds 5,6,8
+thesis-render-plots dcc-comparison   --out writing/figures/dcc_comparison.pdf --folds 5,6,8,9,11
+thesis-render-plots sharpe-forest    --out writing/figures/sharpe_forest.pdf
+thesis-render-plots per-fold-qlike   --out writing/figures/per_fold_qlike_strip.pdf
+thesis-render-plots block-decomp     --out writing/figures/block_decomp_bar.pdf
+thesis-render-plots attention-heatmap --out writing/figures/attention_heatmap.pdf
+thesis-render-plots main             --out writing/figures/   # all by-ordering panels
 thesis-render-plots portfolio-scatter --table writing/figures/portfolio_master_table.csv \
                                        --out writing/figures/portfolio_scatter.pdf
 ```
@@ -289,7 +298,7 @@ echo y | vastai destroy instance $INSTANCE_ID
 vastai show instances | head -5  # should be empty
 ```
 
-## Gotchas (updated 2026-05-20)
+## Gotchas (updated 2026-05-24)
 
 1. **`Permission denied (publickey)` right after launch.**
    - SSH key must be registered **before** `create instance` — the container bakes `authorized_keys` at creation time. `vastai attach ssh $ID ...` on a running instance returns `success: True` but the key never lands. Fix: `vastai create ssh-key`, then destroy+recreate.
@@ -335,6 +344,14 @@ vastai show instances | head -5  # should be empty
 
 14. **Two SSH endpoints are advertised.**
     `ssh_host`/`ssh_port` = proxy (`ssh*.vast.ai`, works everywhere but higher latency). `public_ipaddr` + `ports['22/tcp']` = direct (faster, blocked on some networks). Prefer direct; fall back to proxy if your network blocks non-22 outbound.
+
+15. **`cell_hash` vs `cfg_hash` registries (post-2026-05-24).**
+    The narrow `cfg_hash` covers only data/features/target — so model-only ablations (`lstm_bidirectional`, `lstm_hidden`, `attn_heads`, `cnn_kernel`, `train.loss`) all collide on it and silently overwrite each other under append-only dedup. The fix promoted `cell_hash = cfg.hash()` (full architecture hash) to a first-class registry column and switched dedup to `(cell_hash, fold, seed)`. **If you pull a registry from a pre-2026-05-24 sweep,** run `python final_code/scripts/rebuild_registry.py` to backfill `cell_hash` from per-run `metrics.json` files (each run dir prefix already encodes the full hash). Without this, every report aggregator silently drops the model-only ablation cells.
+
+16. **`thesis-smoke` default N=8 is broken with default `cnn_kernel=(5,5,5)`.**
+    `spatial = N - 2*(kernel-1) = 8 - 8 = 0` → `ValueError: spatial collapses to <1`. Pass `thesis-smoke --n 12` instead. Same constraint applies to any test fixture that instantiates `CNNLSTMAttn` with N < 9.
+
+17. **No-op ablation cells waste runs.** Verify each `oneAtATime` perturbation in `final_code/configs/ablation.yaml` is actually different from the primary default. The 2026-05-23 sweep wasted 33 runs on `attn_heads: 16` which is identical to the primary default. Compare each cell against the resolved `--base-run` cfg before launching.
 
 ## One-shot script
 

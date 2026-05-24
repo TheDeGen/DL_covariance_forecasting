@@ -12,7 +12,8 @@ from thesis.walkforward.harness import build_features
 @pytest.mark.slow
 def test_same_seed_bit_identical_val_loss():
     rng = np.random.default_rng(0)
-    N, D = 6, 252 * 4
+    # N must satisfy N - 2*(kernel-1) >= 1; with default cnn_kernel=(5,5,5) need N >= 9.
+    N, D = 12, 252 * 4
     loadings = rng.standard_normal((N, 2))
     f = rng.standard_normal((D, 2)) * 0.005
     idio = rng.standard_normal((D, N)) * 0.01

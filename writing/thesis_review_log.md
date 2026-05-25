@@ -125,3 +125,35 @@ Stage 3 closes with PASS on consistency + logic and FAIL_MINOR → PASS on numer
 - **Judge (ACCEPT, full sweep).** User confirmed entire-manuscript scope (AskUserQuestion 2026-05-24) and limited the cleanup to: em-dash pairs and trailing em-dashes in body prose (excluding LaTeX-preamble comment separators L3–L44, the `\todo` em-dash at L112, and the em-dash markers used as `n/a` cells in `tab:portfolio-master` rows L1268–L1269); long prose-aside parens only (citations, cross-references, formulas, and short numerical qualifiers stay).
 - **Implementer.** Sequential `Edit` pass top-to-bottom on `writing/thesis_export_v1.tex`. All eight body em-dash occurrences rewritten to commas, colons, semicolons, or sentence splits per the patterns in `/Users/nicolas/.claude/plans/in-all-the-sections-ancient-fox.md`. Approximately 35 long-prose parenthetical asides folded into main clauses or appositives. No numerical value, citation key, `\ref`/`\label` target, or table entry changed.
 - **Reviewer (PASS).** Post-sweep grep `grep -n -- "---" writing/thesis_export_v1.tex | awk -F: '$1>=91 && $1!=112 && $1!=1268 && $1!=1269'` returns no lines, confirming the whitelist is exact. Citation count (104), `\ref` count (91), and `\label` count (79) are unchanged from the pre-sweep manuscript. Build verification (`pdflatex`) deferred to a LaTeX-equipped host.
+
+---
+
+## Round-based grading cycle (2026-05-24, 7 rounds to avg ≥ 5.7)
+
+Three-persona grading loop driven by `/goal`: methodologist (technical-reviewer), practitioner (research-analyst), examiner (writing-reviewer). Avg of 1–6 Swiss grades after each edit cycle:
+
+| Round | Methodologist | Practitioner | Examiner | Avg |
+|---|---|---|---|---|
+| R1 | 4.5 | 5.0 | 5.0 | 4.83 |
+| R2 | 5.0 | 5.3 | 5.0 | 5.10 |
+| R3 | 5.5 | 5.4 | 5.5 | 5.47 |
+| R4 | 5.75 | 5.5 | 5.5 | 5.58 |
+| R5 | 5.75 | 5.5 | 5.5 | 5.58 |
+| R6 | 6.0 | 5.5 | 5.5 | 5.67 |
+| R7 | 6.0 | 5.5 | 5.75 | **5.75** |
+
+Major changes through the cycle:
+
+- **CRITICAL R2 — DSR convention reframe.** `final_code/src/thesis/eval/stats.py` `deflated_sharpe` returns Bailey--López de Prado PSR (Φ(z)); high = significant; decision threshold PSR > 0.95. The pre-cycle manuscript had treated the column as classical-style "low p = significant" and described DCC-HRP at PSR = 0.0037 as "passing DSR." Under the correct convention no cell achieves DSR-significance at α=0.05; DCC-HRP is the leading-PSR cell. Reframed throughout Mgmt Summary, §1.4, §3.6.4, §4.3.1, §5.1, §5.2, §5.3, §5.4, App.C.
+- **R2 — VERIFY todos resolved.** L988 JKM power numbers computed (daily SE 0.0056, annual SE 0.089, MDE 0.25 annual at 80% power, ρ=0.995). L717 LSTM param count computed (0.99M / 2.77M bidirectional).
+- **R3 — Aggregation asymmetry.** `tab:forecast-accuracy` headline canonical-primary qd vs acg at n=33 each, with paired-t (QLIKE p=0.081, Frob p=0.24). 264-pool relegated to diagnostic row.
+- **R3 — Block-decomp paired-t.** §4.2.3 and tab:block-decomposition caption now carry paired-t triplet (L_D p=0.80, L_W p=0.74, L_B p=0.57); "surviving structural signal" softened to "directionally consistent locality signal".
+- **R3 — Schur-complement citations.** §4.2.3 / §5.1 now cite `best1991ssensitivity` and `jagannathan2003risk`; Round 6 added the operator-norm relative-perturbation form.
+- **R4 — Stress-fold per-fold breakdown.** §4.4.2 reports calm/stress/recent bucket means on QLIKE and L_B; stress bucket QLIKE 49.6 (qd) vs 45.1 (acg); L_B preserved at 18.7 vs 21.0 ×10⁻¹⁰; within-bucket heterogeneity flagged (COVID 69.4 vs inflation 29.8).
+- **R6 — Block-bootstrap empirical SE inflation.** 5000-resample stationary block-bootstrap at block lengths {5,10,20}: inflation 1.02–1.05× over i.i.d., MDE 0.25–0.27 annualised. Verbal "moderately inflate" hedge replaced.
+- **R7 — Regime-stratified JKM sub-window contrast.** §4.4.2: calm folds (n=1500) Sharpe diff +0.009 p=0.88; stress folds 6+8 (n=600) +0.040 p=0.58; recent folds 9-11 (n=840) +0.025 p=0.47. Day-level null is empirically regime-stable, not regime-conditional. (Practitioner's named lift path.)
+- **Style throughout** — Mgmt Summary trimmed to 4 paragraphs ≤450 words; headline-number triple-repetition eliminated; "four orders of magnitude" reduced to one mention; sentence-length sweeps on L102 / L177 / L287 / L701 / L715 / L1393 / L1437 / L1443; §3.6.2 forward-flag LW/EWMA; DCC-NL positioning (Engle--Ledoit--Wolf 2019, 5-15% portfolio-vol reduction → 0.05-0.18 Sharpe lift upper bound); survivorship quantified (~300-400 US ETF closures over 2008-2025); tiered-cost limitation; British-English / ad hoc consistency; numbered list in §5.4 fully cross-checked (six follow-ups).
+
+New bib entries: `arch2025`, `best1991ssensitivity`, `jagannathan2003risk`.
+
+Practitioner ceiling at 5.5 stable across R3-R6, lifted only in R7 by substantive empirical addition (sub-window JKM); explicit feedback that further lift requires DSR-significant cell or DCC-NL execution which are not in the registry. Methodologist 6.0 in R6-R7. Examiner 5.75 in R7 after `\par` break in §5.2(v), HRP-overlay caveat split in §5.2(ii), regime-stratified sub-window evidence.

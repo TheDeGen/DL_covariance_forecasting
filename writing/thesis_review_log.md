@@ -663,3 +663,113 @@ Author: too many crucial tables/figures live only in the appendix; promote some 
 ## Phase-5 verification wave (earlier entry)
 
 - **Reviewer (Phase-5 verification wave).** Three read-only subagents (consistency / layout / writing) ran on the final file. Layout: no compile-blockers; environments balanced (figure 28/28, table 19/19, tabular 21/21), all 25 `\includegraphics` targets present, `sharpe_forest` block cleanly removed; the three dense §4.3 floats switched `[h]`$\to$`[htbp]`/`[tbp]` to prevent drift. Writing: passages clean, em-dash-free; fixed the HRP "does not beat / underperforms" sentence + ambiguous "it", the future-work comma splice, the §3.6.2 $1/N$ clause, and a triple-stated "clarity not performance" line in the Conclusion. Consistency: three criticals found and fixed — (1) an equity-caption leftover still calling the bounds "the DCC-side figures" (now "the corresponding Sharpe figures"); (2) the four-arm future-work cross-reference `item~vi`$\to$`item~iv` at five sites (195, 325, 516, 531, 1454; the §5.4 renumber made four-arm the fourth item, matching App D's "fourth research follow-up"); (3) a stale appendix heading "(Section~4.3.2)"$\to$"(Section~4.3.3)" after the new §4.3.1 value-ladder subsubsection pushed the trajectory subsubsection down. Post-fix gates: `item~vi` residual 0, DCC-side-leftover 0, em-dash clean, `\ref`-vs-`\label` no missing. Consistency agent verified clean: deep-side bounds agree across table/prose/figure/§3.6.2/§5.1; +0.034 gap and CI [-0.054, +0.123] consistent; Mgmt Summary/§5.1/§6 mutually agree on "forecasting helps GMV not HRP"; ten limitations / six follow-ups / four contributions counts correct.
+
+---
+
+## Stage 6 — Schwendner feedback.md pass (2026-06-05)
+
+Adjudication of the full `feedback.md` supervisor pass (Management Summary, Introduction, Literature, Methodology, Results, Discussion, Conclusion). Each item: Critic = feedback line; Judge = ACCEPT/SKIP with verification; Implementer = `.tex` change; Reviewer = scope/citation/em-dash gate. Numerical claims grounded against `figures/*.csv`. Items the feedback marks "resolved" are logged SKIP (already in text). Batched because the pass touches ~50 sites.
+
+Key JUDGE rulings recorded up front:
+- **DSR T-recalculation (recurring: MS, §3.6.4, §4.3.2, §5.1).** Feedback asks to recompute PSR_DSR with T = cumulative OOS (~2500) instead of 252, expecting it to "lower the threshold and possibly alter the conclusion". VERIFIED against the Bailey--López de Prado formula: the multiple-testing threshold SR* is set by n_trials and the cross-trial Sharpe dispersion and is **T-independent**; only the PSR confidence scales with √(T−1). Because every registry cell has SR_hat < SR* (no cell ≥ ~1.27), increasing T pushes sub-threshold PSR **toward zero**, not toward significance. The reviewer's directional expectation is therefore incorrect for sub-threshold cells; recomputing would strengthen, not weaken, the no-DSR-significance conclusion. RULING: do not fabricate a recomputed column (exact SR* code not reproducible here per CLAUDE.md no-fabrication rule); instead add a correct T-sensitivity acknowledgment stating the direction and that the leading-PSR ranking and null conclusion are robust to the T choice.
+- **"order of magnitude" vs the MDE/observed Sharpe gap (§5.2).** 0.25/0.069 ≈ 3.6, not 10×. ACCEPT: reword the two sites that call the Sharpe gap "an order of magnitude below threshold" to "roughly a factor of four"; the QLIKE 17:1 noise-to-signal ratio legitimately remains "an order of magnitude".
+
+### Stage 6 outcome (2026-06-05)
+
+**Implementation.** All `feedback.md` items implemented across MS, Intro, Lit, Methodology, Results, Discussion, Conclusion. Highlights:
+- New §3.6.4 power-analysis paragraph + `tab:power-analysis` (effect-size vs power; post-hoc + pre-registration status; ~44 OOS realisations vs ~1.0M params).
+- New distance-metric justification (Frobenius/QLIKE vs Riemannian/Stein) in §3.4.3.
+- Three separable research questions (§1.2) + three clustering design decisions incl. Bar-Joseph optimal-leaf-ordering (new bib key `barjoseph2001leafordering`).
+- §3.5 candidate-confounder acknowledgments (144:1 bottleneck, BatchNorm-vs-LayerNorm, 7-layer depth, CNN/LSTM temporal coupling, attention d_k confound, single-linear output) + §5.2 compound-confounder synthesis.
+- Q17 quantified: fold-11 cluster-vs-economic-label ARI = 0.595, 4/32 boundary migrations (JPYUSD, HYG, BWX, EMB) — computed from `cluster_labels_fold11.csv`, added to App. ordering-controls.
+- DSR T-sensitivity acknowledgment (direction-correct: SR* is T-independent; larger T lowers sub-threshold PSR) instead of a fabricated recompute.
+- Numeric corrections: "order of magnitude"→"~factor of four" for the 0.069-vs-0.25 Sharpe gap; e^-0.1 ≈ 9.5% (not ">10%"); power 0.05→9%; per-fold QLIKE mean +0.97→+0.96 (CSV mean 0.9575); Calmar dropped from MS (defined but never tabulated).
+- `tab:portfolio-master` wrapped in `\resizebox` (rendering fix).
+
+**Verification.** 8 multi-agent comparison passes (3 initial + 5 rounds), parallel academic-writing-agents each round, cross-checked against `figures/*.csv`. Result: every feedback item ADDRESSED; all CSV-checkable numbers faithful (block-decomp, arch-ablation, value-ladder, JKM row, ARI all re-derived); no surviving "best single recipe" overclaim; headline numbers consistent document-wide.
+
+**Concision pass.** 5 further find/change/proof rounds (parallel agents) tightened ~50 sentences in §4 and §5 (split run-ons, cut filler, broke the 320-word future-work list). Substance PROOF: zero LOST items, no new run-ons. House-style gates clean: no prose em-dashes, British English, `\[ \]` only, no `\cite{}`, environments balanced (fig 28/28, tab 20/20, tabular 22/22, eq 23/23), all `\ref`/`\eqref` resolve.
+
+**Build.** No TeX toolchain in this environment; author must compile (`pdflatex`/`bibtex`/`pdflatex`×2) to confirm float placement and the new `tab:power-analysis` / `\resizebox` layout.
+
+## Stage 7 — Caption trim (findings → prose), aggressive (2026-06-05)
+
+Per author direction, captions stripped to bare artifact descriptor + `Source \texttt{*.csv}` breadcrumb; all interpretive findings/stats moved to (or confirmed already in) body prose. 3-agent parallel scan of all 48 captions classified each as descriptor / source-breadcrumb / finding.
+
+- **Figure captions trimmed** (finding already in prose, deleted): `fig:quasidiag-heatmap-grid` (1130), `fig:central-ladder` (1357), `fig:gmv-equity-3way` (1468), `fig:hrp-equity-3way` (1475), `fig:loss-curves-aggregate` (1490), `fig:portfolio-dendrogram` (1618), `fig:portfolio-heatmap` (1625), `fig:turnover-box-ordering` (1824).
+- **Table captions trimmed**: `tab:ordering-summary` (540), `fig:architecture` (704), `tab:walk-forward` (827), `fig:walkforward-timeline` (880), `tab:inference-objects` (1047), `tab:jkm-sharpe` (1233), `tab:block-decomposition` (1284, paired-t → §4.2 prose), `tab:portfolio-master` (1421, "no cell DSR-sig" → prose 1336), `tab:per-fold-qlike-strip` (1758, mean +0.96 → prose 1204).
+- **Two genuine migrations** (finding lived only in caption → added to prose first): `tab:power-analysis` (1027) interpretive readings → §3.6.4 prose at 1009; `fig:turnover-box-ordering` order-of-magnitude reading → §4.3.3 prose at 1450.
+- **Left as-is** (already descriptor-only; agents over-attributed): `fig:leading-eig-ordering` (1110), `fig:dendrogram-fold11` (1121), `fig:eig-per-rank` (1855), `tab:forecast-accuracy` (1194), `tab:dcc-comparison` (1250), `tab:arch-ablation` (1328), `tab:horizon-robustness` (1658), `tab:rp-summary` (1699), `tab:block-decomposition-hrp` (1730), and all pure-diagnostic figures.
+
+**Orphan guard PASS**: every removed value re-grep'd and confirmed present in prose/table cell (power readings, turnover OoM, block-decomp t=+0.26/-0.33/-0.57, "no cell DSR-sig", per-fold +0.96, embargo 84-day bound, all figure findings). **Gates PASS**: no prose em-dash; env balanced (fig 28/28, tab 20/20, tabular 22/22, eq 23/23); caption count unchanged at 48 (trimmed, none removed); all `\ref`/`\eqref` resolve; no `\cite{}`/`$$`; source breadcrumbs retained. Build deferred to author.
+
+## Stage 8 — Body length reduction ~8% + 3 floats to appendix (2026-06-05)
+
+Author brief: cut ~10% of main body by removing irrelevant/redundant content (not condensing sentences), §5 especially; move 2–3 least-relevant floats to appendix. Author decisions in-session: keep §5.5 in body; trim §5.2 keeping all ten limitation cores; settle at the "middle ~8%" depth (trim the most elaborative supervisor-added diagnostics to their cores rather than push a full 10% that would thin required substance).
+
+**Result: body 39,250 → 36,119 words, −3,131 (8.0%).** All cuts are whole-piece removals or de-duplication; no surviving sentence reworded for compression.
+
+Cuts (by region):
+- §5.1: deleted "methodological by-products" paragraph (pure §3 restatement); trimmed value-ladder restatement to the DCC-vs-oracle harness caveat only.
+- §5.2: kept all ten limitations + cores; cut over-elaboration and §3.6.4 duplication in (i) intraday tail, (ii) DCC-NL para→pointer, (v) block-bootstrap re-derivation + MDE/seed-std + loss-utility tangent + structural-choices para, (iii) §4.1.4 duplication, (ix) reproducibility minutiae, (x) call-trace minutiae.
+- §5.3: 1/N paragraph → 2 sentences (kept harness-conditional reversal); practice-opening secondary-criteria list trimmed.
+- §5.4: shorter-extensions catalogue stripped of per-item justification clauses (every item + inbound cross-ref preserved).
+- §4: equity-curve trajectory detail collapsed to null-conclusion + mechanical caveat; arch-sensitivity "Two further patterns" aside deleted; §4.3 HRP-interpretation (dup of §5.3) deleted; §4.3 DSR-budget + reading-4 1/N restatements trimmed; §4.2.1 disconnect trimmed; §4.2.4 opener de-enumerated; §4.4 heterogeneity restatement cut.
+- §4.1 (CAUTION, supervisor diagnostics trimmed to cores): eigenvalue defensive paragraph; permutation "three clarifications".
+- §3.5↔§5.2 de-dup: inline confounder hedges (144:1 bottleneck, BatchNorm/LayerNorm, 7-layer depth) reduced to bare design fact + pointer to the §5.2 compound-confounder synthesis.
+- §3.3.2: negative-control narrative para (dup of tab:ordering-summary) trimmed.
+
+Floats relocated to Appendix `app:supp-figures` (new subsection "Portfolio risk-return scatter and three-way equity curves"): `fig:portfolio-scatter`, `fig:gmv-equity-3way`, `fig:hrp-equity-3way`. In-body `\ref`s retained as appendix cross-references. (§5.5 `fig:portfolio-dendrogram`/`heatmap` kept in body per author.)
+
+Gates PASS: env balanced (fig 28/28, tab 20/20, tabular 22/22, eq 23/23); all `\ref`/`\eqref` resolve (incl. `\input`); ten limitations (i)–(x) intact; orphan-guard clear (0.409, 69.4/29.8, 0.034, 0.898/0.829, λ_min, λ2–5, graph-convolutional, partial-Kendall all survive); no prose em-dash, no `\cite{}`, no `$$`. Build deferred to author.
+
+Note: stopped at 8.0% (author-chosen depth). Reaching a full 10% would require further thinning of supervisor-added §4.1/§4.4/§5.2 diagnostic detail, declined to protect that substance.
+
+## Stage 9 — Consistency + clarity sweep (2026-06-05)
+
+Multi-agent sweep (parallel FIND → sequential CHANGE → parallel PROOF) after the Stage 6–8 edits.
+
+**FIND (3 parallel agents):** (a) seam/transition integrity — clean, no dangling connectives, enumerations intact, moved figures correctly cross-referenced; (b) number/terminology/caption consistency — clean, all ~50 headline numbers agree, terminology (QD/ACG, CNN-LSTM-Attention vs CAB, limitation-vs-item) consistent, trimmed captions still backed by body; (c) clarity — 12 defects, mostly run-ons/oversized paragraphs left by in-place trimming.
+
+**CHANGE (11 clarity-only edits, no substance change):** split the §4.2.1 disconnect run-on (fixed a dangling appositive); re-paragraphed the ~330-word §4.3.1 HRP value-ladder into two and dropped a duplicate "heuristic-property" sentence; re-paragraphed the ~330-word §4.4 residual-diagnostics block before the regime-JKM results; added a plain-language gloss to the §4.2.3 Schur-complement chain; fronted the §4.2.4 "gap vs per-replication dispersion" sentence; split the 17:1-vs-four-fold ratio sentence; fixed the "that differential" garden-path; "an improvement of about 3%"; semicolon split in §4.2.3; merged the doubled eigenvalue-floor sentences; punctuated the compound-confounder enumeration. (Item 12, the §4.1.3 dendrogram enumeration, left as a deliberate list.)
+
+**PROOF (2 parallel agents):** writing-reviewer confirmed all 11 passages clean, no new grammar slip, both re-paragraphed blocks coherent, house style intact; consistency-checker confirmed substance-invariance — every number/finding/citation/ref preserved (incl. the "marginally-conditioned" idea surviving the dropped duplicate).
+
+**Gates PASS:** env balanced (fig 28/28, tab 20/20, tabular 22/22, eq 23/23); all `\ref`/`\eqref` resolve; no prose em-dash, no `\cite{}`, no `$$`; key constants all present. Body 36,119 → 36,097 words (clarity pass net-neutral). Build deferred to author.
+
+## Stage 10 — ZHAW SML adherence check + "too dense" metric-rattle fix (2026-06-05)
+
+Supervisor concern: sentences "too dense" — rattling metrics without saying what they mean. Plus a ZHAW SML formal-adherence check. Two parallel Explore agents (metric-dump finder; ZHAW formal audit) → surgical fixes → parallel proof.
+
+**Metric-density (Part A):** the FIND agent flagged ~14 number-heavy passages, but on the strict criterion "does this metric cluster have its takeaway nearby?", almost all already carry their meaning from the Stage 6/9 passes (and several agent suggestions were rejected as factually wrong, e.g. "differ by less than one per cent" when the QLIKE gap is ~5%). One genuine bare ranking-dump fixed: §4.3 reading-2 HRP cells — appended a takeaway (deep HRP cells cluster in a narrow band well short of DCC-HRP; ordering a minor axis). No new numbers; no value changed.
+
+**ZHAW SML declarations (Part B):** added two end-matter `\section*` blocks with `\addcontentsline` (TOC) — Declaration of Authorship and Declaration on the Use of Generative AI — standard wording with bracketed placeholders ([Place]/[Date]/[Signature]/[tool names]/[purposes]) for the author to verify against the official template, fill, and sign. AI declaration strengthened per proof note ("No analytical results… were generated by these tools; all AI-assisted output was critically reviewed…").
+
+**ZHAW flags recorded for the author (Part C, no edit):**
+- CITATION STYLE → APA 7th required (author confirmed). Manuscript currently uses `natbib`/`plainnat` author-year. Conversion to APA (biblatex `style=apa` + biber, or apacite; reformat in-text + `.bib`; re-check every cite) is a SEPARATE task — OPEN FOLLOW-UP, not done here.
+- draftwatermark / todonotes: CLAUDE.md says keep until final submission, but the preamble has neither. Confirm whether this is the final-submission build or re-enable the draft markers.
+- Word/page count vs any ZHAW limit: unverifiable without a PDF build.
+- British English + clean `\citet`/`\citep` (no `\cite{}`): OK.
+
+**PROOF (2 parallel agents):** writing-reviewer — HRP takeaway reads as meaning, declarations appropriate register/British/no em-dash, placeholders clear; consistency-checker — HRP numbers unchanged, declarations well-formed (`\section*`+`\addcontentsline`, balanced tabulars, once each, before single `\end{document}`, no label collision, no `\ref` broken).
+
+**Gates PASS:** env balanced (fig 28/28, tab 20/20, tabular 24/24, eq 23/23); refs resolve; no prose em-dash, no `\cite{}`, no `$$`; one `\end{document}`. Build deferred to author.
+
+## Stage 11 — Fix open red flags (APA 7th) + final pass (2026-06-05)
+
+**Major red flag fixed — citation style → APA 7th.** Converted from natbib/plainnat to biblatex APA:
+- Preamble: removed `\usepackage[authoryear,round]{natbib}` + `\bibliographystyle{plainnat}`; added (after hyperref) `\usepackage{csquotes}`, `\usepackage[style=apa,natbib=true,backend=biber]{biblatex}`, `\DeclareLanguageMapping{english}{english-apa}`, `\addbibresource{references.bib}`. `natbib=true` preserves all existing `\citet`/`\citep`/`\citeauthor`/`\citeyear` calls (no in-text rewrites).
+- `\bibliography{references}` → `\printbibliography[heading=bibintoc]`.
+- references.bib verified biber-safe: braces balanced, no duplicate keys, all 93 entries carry a year; entry types (@article/@book/@inproceedings/@misc/@techreport) all biblatex-supported.
+- CLAUDE.md updated (bibliography description, build steps bibtex→biber, citation note). `.gitignore` extended with biblatex/biber artefacts (`.bcf`/`.run.xml`/`.blg`/etc.; figure PDFs stay tracked).
+- BUILD CHANGE: now `pdflatex → biber → pdflatex → pdflatex`; requires `biblatex-apa` + `csquotes` packages. MUST be compiled to confirm (no toolchain here). Fallback if biblatex-apa/biber unavailable: `\usepackage[natbibapa]{apacite}` + `\bibliographystyle{apacite}` (APA-6-style, bibtex).
+
+**Other flags:** draft-markers (draftwatermark/todonotes) left off — author is finalising (declarations added); re-enable only if not the final build. Word/page count needs a PDF build.
+
+**Final pass (2 parallel agents):**
+- Consistency: clean except a limitation-vs-item label drift — 21 `Section~\ref{sec:critical-appraisal}, item~N` normalised to `limitation~N` (perl, scope-safe); the 6 research-implications `item~N` refs untouched. ARI 0.595 confirmed present (appendix, line ~1691). All headline numbers, structure (titlepage→…→References→two Declarations), terminology consistent.
+- Clarity: two genuine §3.2 run-ons split (ETF-wrapper ~95-word; outlier-QC ~80-word); "candidate explanation"→"confounded by"; "the"→"a directionally consistent locality signal".
+
+**Gates PASS:** env balanced (fig 28/28, tab 20/20, tabular 24/24, eq 23/23); all `\ref`/`\eqref` resolve; APA setup intact, zero stale natbib/bibtex commands; no `\cite{}`, no `$$`, no prose em-dash; 2 declarations present.
+
+OPEN (author): compile with biber to verify APA render; complete + sign the two declarations; confirm draft-marker status; check page/word limit.

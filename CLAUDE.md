@@ -15,7 +15,7 @@ The pipeline studied is a 3D CNN → LSTM → Multi-Head Attention model trained
 All prose lives under `writing/`:
 
 - `thesis_export_v1.tex` — **canonical** manuscript. All substantive edits, citation fixes, and review-driven changes land here.
-- `references.bib` — BibTeX database consumed by `natbib` with the `plainnat` style. Every `\citet`/`\citep` key in the `.tex` must resolve here.
+- `references.bib` — bibliography database consumed by `biblatex` with `style=apa` (APA 7th) via the `biber` backend; `natbib=true` keeps the `\citet`/`\citep`/`\citeauthor`/`\citeyear` call style. Every citation key in the `.tex` must resolve here.
 - `thesis_review_log.md` — running log of review cycles. Structure and conventions described below.
 - `thesis_draft.md` — the original Markdown draft. Abandoned as a live document; treat as historical context only.
 - `writing/figures/` — the 22 PDF figures and 11 CSV tables produced by the reference pipeline. Numbers in the manuscript must match the corresponding CSV.
@@ -28,10 +28,11 @@ All prose lives under `writing/`:
 ```
 cd writing
 pdflatex thesis_export_v1
-bibtex   thesis_export_v1
+biber    thesis_export_v1
 pdflatex thesis_export_v1
 pdflatex thesis_export_v1
 ```
+The bibliography uses `biblatex`/`biber` (APA 7th), not `bibtex`; requires the `biblatex-apa` and `csquotes` packages. `.bbl`/`.bcf`/`.run.xml` are build artefacts (do not commit).
 
 `draftwatermark` (DRAFT overlay) and `todonotes` margin callouts must stay enabled until the author signals final submission.
 
@@ -44,7 +45,7 @@ These are the conventions the author has settled on. Adhere to them when draftin
 - **No references in prose to artefacts that do not appear in the PDF.** Do not write "(source: `portfolio_master_table.csv`)" or "see `final_code/runs/registry.parquet`" inside body prose; the reader does not have access to those files. The acceptable pattern is to name the in-thesis table or figure (`Table~\ref{tab:portfolio-master}`, `Figure~\ref{fig:dcc-comparison}`). Captions may name a CSV source in `\texttt{...}` as a reproducibility breadcrumb, but the body sentence should not.
 - **No methodological section introducing concepts that are unused downstream.** If §3 specifies a benchmark, an ablation arm, or a statistical test that §4/§5 never reports a result for, either remove the §3 specification or flag the omission explicitly as a future-work item (Section~\ref{sec:research-implications}) plus a §5.2 limitation entry. The current manuscript honours this for the un-executed Ledoit--Wolf / EWMA benchmarks and lex / random ordering arms; new methodological additions must follow the same rule.
 - **Structural coherence across sections without unnecessary repetition.** The Management Summary states the headline numbers, §1.4 names the contributions, §3 specifies the methodology, §4 reports the results, and §5 integrates them. A single fact should appear once in its primary slot and at most once as a forward or backward cross-reference; do not restate full numerical headlines in three different places. When a sentence reads like a restatement, replace it with a `\ref` or delete it.
-- **Citations**: `natbib` author-year. `\citet{key}` when the author name is part of the sentence, `\citep{key}` for parenthetical, `\citealp{key}` inside existing parens. Do not use `\cite{}`.
+- **Citations**: `biblatex` APA 7th (`style=apa`, `natbib=true`). `\citet{key}` when the author name is part of the sentence, `\citep{key}` for parenthetical, `\citeauthor`/`\citeyear` as needed. Do not use `\cite{}`.
 - **Math display**: `\[ ... \]`, not `$$ ... $$`.
 - **Tables**: `booktabs` (`\toprule`/`\midrule`/`\bottomrule`).
 - **Review callouts**: inline `\todo[color=orange!30]{REVIEW: ...}` or `\todo[color=orange!30]{VERIFY: ...}` mark points that need human judgement. Do not silently resolve a `\todo`; either address it through the review-log workflow below or leave it.

@@ -52,3 +52,15 @@ writing/figures/residual_hist.pdf
 writing/figures/rolling_sharpe_252d.pdf
 writing/figures/sharpe_bars.pdf
 writing/figures/turnover_box.pdf
+
+# LaTeX / biblatex-biber build artefacts (writing/)
+writing/*.aux
+writing/*.bbl
+writing/*.bcf
+writing/*.blg
+writing/*.run.xml
+writing/*.out
+writing/*.toc
+writing/*.lof
+writing/*.lot
+writing/thesis_export_v1.pdf

@@ -29,12 +29,12 @@
 % --- Column 2: families / methods ---
 \node[family] (deep) {Deep covariance forecast};
 \node[forecast, below=1.95cm of deep] (dcc) {DCC-GARCH(1,1) benchmark};
-\node[bound, below=0.95cm of dcc] (floor) {No-forecast\\(last-window sample covariance)\\\textbf{floor}};
-\node[bound, below=0.95cm of floor] (oracle) {Perfect-foresight oracle\\\textbf{ceiling}};
-\node[term, below=0.85cm of oracle] (oneN) {$1/N$ benchmark\\(terminal strategy)};
+\node[bound, below=0.95cm of dcc] (histref) {No-forecast\\historical-covariance\\reference};
+\node[bound, below=0.95cm of histref] (realref) {Perfect-foresight\\realised-covariance\\reference};
+\node[term, below=0.85cm of realref] (oneN) {$1/N$ benchmark\\(terminal strategy)};
 
 % --- Root: vertically centred against the family column ---
-\node[root, left=1.1cm of $(deep.west)!0.5!(oracle.west)$] (root) {Evaluated alternatives};
+\node[root, left=1.1cm of $(deep.west)!0.5!(realref.west)$] (root) {Evaluated alternatives};
 
 % --- Column 3: orderings under the deep forecast ---
 \node[forecast, right=of deep, yshift=0.55cm] (grp) {Asset-class-grouped ordering};
@@ -49,16 +49,16 @@
 \node[leaf, right=0.9cm of dcc, yshift=0.35cm]  (dccG) {GMV};
 \node[leaf, right=0.9cm of dcc, yshift=-0.35cm] (dccH) {HRP};
 
-\node[leafbound, right=0.9cm of floor, yshift=0.35cm]  (floorG) {GMV};
-\node[leafbound, right=0.9cm of floor, yshift=-0.35cm] (floorH) {HRP};
-\node[leafbound, right=0.9cm of oracle, yshift=0.35cm]  (oracG) {GMV};
-\node[leafbound, right=0.9cm of oracle, yshift=-0.35cm] (oracH) {HRP};
+\node[leafbound, right=0.9cm of histref, yshift=0.35cm]  (histG) {GMV};
+\node[leafbound, right=0.9cm of histref, yshift=-0.35cm] (histH) {HRP};
+\node[leafbound, right=0.9cm of realref, yshift=0.35cm]  (realG) {GMV};
+\node[leafbound, right=0.9cm of realref, yshift=-0.35cm] (realH) {HRP};
 
 % --- Edges: root to families ---
 \draw[arr] (root.east) -- (deep.west);
 \draw[arr] (root.east) -- (dcc.west);
-\draw[arrb] (root.east) -- (floor.west);
-\draw[arrb] (root.east) -- (oracle.west);
+\draw[arrb] (root.east) -- (histref.west);
+\draw[arrb] (root.east) -- (realref.west);
 \draw[arr] (root.east) -- (oneN.west);
 
 % --- Edges: deep forecast to orderings ---
@@ -76,13 +76,13 @@
 \draw[arr] (dcc.east) -- (dccH.west);
 
 % --- Edges: bounds to leaves (dashed) ---
-\draw[arrb] (floor.east)  -- (floorG.west);
-\draw[arrb] (floor.east)  -- (floorH.west);
-\draw[arrb] (oracle.east) -- (oracG.west);
-\draw[arrb] (oracle.east) -- (oracH.west);
+\draw[arrb] (histref.east) -- (histG.west);
+\draw[arrb] (histref.east) -- (histH.west);
+\draw[arrb] (realref.east) -- (realG.west);
+\draw[arrb] (realref.east) -- (realH.west);
 
 \end{tikzpicture}%
 }
-\caption{Tree of all evaluated alternatives. Each covariance-forecasting method, namely the deep forecast under two asset orderings, the DCC-GARCH(1,1) benchmark, a no-forecast last-window sample-covariance floor, and a perfect-foresight oracle ceiling, is fed to the global-minimum-variance (GMV) and hierarchical-risk-parity (HRP) portfolio constructors; the equal-weight $1/N$ portfolio is a separate terminal benchmark. The floor and oracle rows (lighter, dashed style) are reference bounds rather than forecasts.}
+\caption{Tree of all evaluated alternatives. Each covariance source, namely the deep forecast under two asset orderings, the DCC-GARCH(1,1) benchmark, a no-forecast historical-covariance reference, and a perfect-foresight realised-covariance reference, is fed to the global-minimum-variance (GMV) and hierarchical-risk-parity (HRP) portfolio constructors; the equal-weight $1/N$ portfolio is a separate covariance-free terminal benchmark. The two reference rows (lighter, dashed style) are post-hoc comparators rather than forecast models.}
 \label{fig:tree-of-alternatives}
 \end{figure}

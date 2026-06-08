@@ -773,3 +773,207 @@ Supervisor concern: sentences "too dense" — rattling metrics without saying wh
 **Gates PASS:** env balanced (fig 28/28, tab 20/20, tabular 24/24, eq 23/23); all `\ref`/`\eqref` resolve; APA setup intact, zero stale natbib/bibtex commands; no `\cite{}`, no `$$`, no prose em-dash; 2 declarations present.
 
 OPEN (author): compile with biber to verify APA render; complete + sign the two declarations; confirm draft-marker status; check page/word limit.
+
+---
+
+## Author readability/structure pass — §3.6.2 prose, power table, §4.3 dedup, table rename, figure promotion (2026-06-06)
+
+Five author-flagged items in `writing/thesis_export_v1.tex`. All numbers/citations preserved verbatim; reader-facing text only.
+
+### 1. §3.6.2 Performance Evaluation reads as an equation/metric dump
+
+- **Location.** `thesis_export_v1.tex` §3.6.2 (Performance Evaluation), the metric list and the four dense statistical paragraphs (Sharpe/Sortino/Calmar/turnover/CVaR list; JKM–Memmel + DSR instruments; n=300 pooling; two estimands; DSR/PSR mechanics; paired-t), plus the flagged DSR/PSR wall of text.
+- **Critic (major).** Author: "reads too technical. Like no explanations, just metrics and equations thrown, should focus more on prose." The subsection introduces each measure as a bare formula+citation with no statement of what it captures or why it is used; the DSR paragraph is a single ~10-line block mixing PSR definition, SR* threshold, and the T-direction argument.
+- **Judge (ACCEPT).** Prose pass, not a content change. Every load-bearing fact must survive: SR*≈1.27, observed-Sharpe≈1.42 to clear PSR>0.95, T=252=one fold, "PSR is a confidence not a p-value / higher is better", JKM SE 0.089 (daily 0.0056), ρ=0.995, MDE 0.25, 20%/80% power anchors, the Φ power formula, +0.069 vs +0.034 GMV / +0.023 HRP estimand split, n=300 (260 at F=20), 2–5% bootstrap inflation, ledoit2008/bailey2014/jobson1981/memmel2003/sharpe1994/sortino1991/rockafellar2000 citations.
+- **Implementer.** Rewrote each paragraph to lead with the plain-language purpose of the quantity before its formula, and added one intuition clause per measure (Sharpe = return per unit total risk; Sortino = downside only; Calmar = return vs worst drawdown; turnover = trading demanded → cost exposure; CVaR = mean loss on worst 5% of days). Split the DSR wall into three paragraphs: (a) what DSR deflates and the PSR/threshold/higher-is-better reading, (b) [moved] the two-estimand distinction, now its own paragraph led by the averaging-vs-Sharpe subtlety, (c) the T-direction argument as a standalone "easy to misread" paragraph. Moved the DSR-inputs sentence (K, dispersion, skew/kurtosis, T) from the old estimand paragraph into the DSR paragraph where it belongs. Paired-t paragraph reframed as "a third, cell-level instrument, secondary check".
+- **Reviewer (PASS).** All numbers/citations above re-greped present after the edit. No em-dash introduced in body prose. British spelling kept. Float/ref structure unchanged.
+
+### 2. Drop `tab:power-analysis`
+
+- **Location.** `thesis_export_v1.tex` post-§3.6.2 power table (JKM power vs hypothetical Sharpe difference), and its only `\ref` in the pre-registration/power paragraph.
+- **Critic (minor).** Author: "don't see the exact purpose." The table's headline figures (≈12% power at the observed +0.069, MDE 0.25 at 80%) are already stated in the prose paragraph immediately above it, and `tab:inference-objects` sits directly after, so the float is redundant.
+- **Judge (ACCEPT).** Confirmed `tab:power-analysis` is referenced exactly once (the pre-registration paragraph). Dropping it loses no fact, since SE 0.089, the 12% figure, and the 0.25 MDE all remain in prose.
+- **Implementer.** Deleted the `table` float; reworded the one referencing sentence from "Table~\ref{tab:power-analysis} translates the … standard error of $0.089$ into the power …" to a prose statement keeping the SE and the existing power/MDE numbers.
+- **Reviewer (PASS).** No `tab:power-analysis` ref remains (grep empty). Table count 20→19, balanced.
+
+### 3. §4.3 re-derives PSR theory that belongs in §3.6.2
+
+- **Location.** `thesis_export_v1.tex` §4.3 Portfolio Performance Summary, the PSR_DSR explanation paragraph after the table intro.
+- **Critic (major).** Author: "reiterates some theory from the previous methodology chapter; this chapter should really only focus on the results observed in the table." The paragraph re-states the PSR definition, H0, the 0.95 threshold, and the SR*≈1.27/1.42 mechanics already given in §3.6.2.
+- **Judge (ACCEPT).** Replace the re-derivation with a short table-reading note plus a pointer to `sec:performance-evaluation`. Keep the two facts that are genuine table-reading aids, not theory: trial budget n_trials=11 (10 for RP, DCC emits no RP track), and the Ledoit–Wolf/EWMA absence note.
+- **Implementer.** Cut the PSR/H0/SR*/1.42 re-derivation; left "higher is better, confidence not p-value, clears at >0.95, see Section~\ref{sec:performance-evaluation}", the trial-budget sentence, and the LW/EWMA-absence sentence.
+- **Reviewer (PASS).** Pointer ref resolves; no number lost from the results reading (SR* mechanics now live solely in §3.6.2).
+
+### 4. Rename "Master Portfolio" → "Portfolio Performance Summary"
+
+- **Location.** `thesis_export_v1.tex` §4.3 subsection title, `tab:portfolio-master` caption, and prose "master table" / "non-reconciled master table" (×5).
+- **Critic (minor).** Author dislikes the "Master Portfolio" name.
+- **Judge (ACCEPT).** Change reader-facing text only; keep the internal `\label{tab:portfolio-master}` and its 25 `\ref`s (renaming the key is pure churn with no reader benefit).
+- **Implementer.** Subsection "Master Portfolio Performance Table" → "Portfolio Performance Summary"; caption "Master portfolio performance at…" → "Portfolio performance summary at…"; prose "master table"/"non-reconciled master table" → "summary table"/"non-reconciled summary table" at all five sites.
+- **Reviewer (PASS).** `grep -in "master table\|master portfolio"` returns nothing outside the title page ("Master Thesis"/"Master of Science", untouched). Label key and 25 refs intact.
+
+### 5. Promote the Frobenius-distance histogram into §4.4.2
+
+- **Location.** `thesis_export_v1.tex` §4.4.2 Residual Diagnostics; appendix Supplementary Figures (`fig:residual-hist-ordering`, `residual_hist_by_ordering.pdf`).
+- **Critic (minor).** Author: this figure (pooled per-sample Frobenius-distance histogram) should sit in the body subsection, not the appendix.
+- **Judge (ACCEPT).** Move only `fig:residual-hist-ordering` into §4.4.2; `fig:diag-residuals-ordering` stays in the appendix.
+- **Implementer.** Inserted the float after its discussing paragraph in §4.4.2; removed it from the appendix "Residual diagnostics" block (which now holds the diag-residuals figure only). Split the joint reference so diag-residuals keeps "(Appendix~\ref{app:supp-figures})" and the histogram is referenced as "Figure~\ref{fig:residual-hist-ordering} below".
+- **Reviewer (PASS).** Figure count 29/29 balanced; single definition of `fig:residual-hist-ordering` (no appendix duplicate); both refs resolve.
+
+**Gates:** float balance tables 19/19, figures 29/29; em-dash guard returns only sanctioned hits (TikZ `% --- … ---` comment separators and the n/a table cells in `tab:portfolio-master`); no `tab:power-analysis` refs; no "master table" prose.
+
+OPEN (author): no working TeX toolchain on this host (no `pdflatex`/`biber` on PATH, only inactive TeXShop engines) — compile `pdflatex → biber → pdflatex → pdflatex` to confirm clean render, no undefined references, and that the promoted histogram floats into §4.4 rather than the appendix.
+
+---
+
+## Section/subsection ordering audit (2026-06-06)
+
+Full `\section`/`\subsection`/`\subsubsection` outline reviewed for logical placement. Top-level skeleton (Intro → Lit → Method → Results → Discussion → Conclusion → Appendices) is sound. Findings reported to author; three acted on, one declined.
+
+- **§3.5 Model Architecture overload (flagged, author declined).** §3.5 nests Regularisation/Optimisation, Experimental Design, and Walk-Forward Validation as subsubsections under "Model Architecture", though they are training/experimental protocol, not architecture; and the architecture topic "Alternative Architectures / Reis deviations" sits last, after the two experimental subsubsections. Author verdict: **leave as-is.** No change.
+
+- **§5.5 → §5.2 move (ACCEPT).** "The Geometry of the Strategy Space" was the last subsection of §5 Discussion, after the forward-looking Implications subsections, despite being a backward-reaching synthesis that restates the central ordering null. Moved to directly after §5.1 Discussion of Findings. New §5 order: Discussion of Findings → Geometry of the Strategy Space → Critical Appraisal → Implications for Practice → Implications for Research. `\label{sec:strategy-geometry}` is never `\ref`d elsewhere, so the move is reference-safe; both contained figures (`fig:portfolio-dendrogram`, `fig:portfolio-heatmap`) moved with it. Opening clause "A final synthesis…" reworded to "A synthesis of the findings…" since the subsection is no longer last.
+
+- **Heading capitalisation normalised (ACCEPT).** Five headings were sentence-case against the body's Title Case: §4.2.2 `Pairwise inferential contrast and DCC-GARCH(1,1) benchmark comparison`, and appendix subsections `Pairwise inferential contrasts`, `Block decomposition under HRP-cluster blocks`, `Per-fold QLIKE differential strip`, `Regime-conditional bucket means`. All retitled to Title Case (e.g. "Pairwise Inferential Contrast and DCC-GARCH(1,1) Benchmark Comparison", "Block Decomposition under HRP-Cluster Blocks").
+
+- **§4.4 Model Diagnostics after §4.3 (noted, no change).** Residual diagnostics + per-sample QLIKE are forecast-accuracy-flavoured (§4.2 material) but sit in §4.4 after portfolio results; defensible as a credibility capstone per the §4 intro framing. Left as-is.
+
+**Reviewer (PASS).** Float balance figures 29/29, tables 19/19; §5 outline confirms new order; heading-caps grep returns empty; `sec:strategy-geometry` defined once, no dangling ref. Build still unverified (no toolchain) — same OPEN as above.
+
+---
+
+## Architecture-sensitivity panel: "registry no-op" reword (2026-06-07)
+
+Author asked whether the architecture-sensitivity panel claimed at `thesis_export_v1.tex:216` actually exists and whether its description matches what was run.
+
+- **Location.** `thesis_export_v1.tex` Contributions (216), §4.1 inventory (1258), §4.2.5 `sec:arch-sensitivity` (1387, 1389, 1418), §5.3 Critical Appraisal (1635). Data reference: `final_code/runs/registry.parquet` cells `2053bb06341f` (canonical primary qd) and `3428d3c18544` (clustering regime fold-frozen → static).
+- **Critic (major).** Three spots describe the static-clustering arm as never executed: "the static-clustering cell is a registry no-op" (1387), "excluded as a registry no-op" (1389), "the panel contains no executed non-adaptive clustering baseline" (1418), plus "is a registry no-op" (1258). This contradicts the run inventory (line 802 / `tab:k-cell-decomposition`: 8 cells × 264 runs) and the actual registry.
+- **Judge (ACCEPT).** Verified read-only against the registry: cell `3428d3c18544` (regime=static, all other axes identical to canonical) was executed at full budget (33 rows = 11 folds × 3 seeds). Its forecast is bit-identical to canonical `2053bb06341f`: gmv_sharpe 0.827207, hrp_sharpe 0.813041, test_qlike 20.308428, test_frob_cov 0.001179 (equal to 6+ decimals; only block-decomposition diagnostic columns differ, a partition artefact). The regime flag is a no-op on the input ordering: static clustering reproduced the fold-frozen permutation, so it duplicates the primary forecast and adds no distinct Sharpe row. Root cause is stated accurately at line 802 ("the static perturbation is currently a registry label rather than a branched code path"). Decision: keep the 7-row `tab:arch-ablation`; reword the "not executed / registry no-op" framing to "executed but collapsed onto the fold-frozen permutation". No 8th row added.
+- **Implementer.** Reworded 216 (added a sentence: clustering-regime arm reproduces fold-frozen permutation, seven of eight yield distinct results), 1258, 1387, 1389, 1418, 1635 to the "executed but collapsed / duplicates the primary cell" framing. Line 802 left unchanged (already accurate). Table `tab:arch-ablation` (7 rows) and the run inventory (8 cells / 264 runs) untouched.
+- **Reviewer (PASS).** `grep "registry no-op\|no executed non-adaptive"` returns empty; new phrasing present at all six sites; `tab:arch-ablation` still seven perturbation rows; no em-dash introduced by the edits. Build unverified (no `pdflatex`/`tlmgr` on host) — author to compile and confirm §4.2.5 / §5.3 flow.
+
+---
+
+## Examiner readability pass (`improvements.md`, 2026-06-07)
+
+Examiner feedback: thesis is strong but too dense to read pleasantly. Author brief: minor prose tweaks only, no large changes. The two larger priority items (new claim-strength table; relocate §4.2.4 detail to an appendix) were excluded by the author after a scoping question; item 6's intent is honoured in-place by tightening + cross-referencing. Declaration placeholders left for the author to complete at print time (see OPEN).
+
+### 1. Simplify the Management Summary (improvements.md item 2/7/8)
+
+- **Location.** `thesis_export_v1.tex` Management Summary, lines 99 and 101.
+- **Critic (minor).** The forecast/portfolio measurement sentence reads like a methods section (one semicolon-joined sentence carrying both loss criteria and four portfolio metrics); "Several benchmarks anchor the comparison, ranging from a standard econometric volatility model to naive and reference baselines" overstates a panel where only DCC-GARCH(1,1) was executed; the practitioner takeaway could be sharper.
+- **Judge (ACCEPT).** Split the measurement sentence; tighten the benchmark wording to the one executed econometric benchmark; sharpen the closing takeaway toward "interpretability and robustness, not a free performance gain". No numbers changed.
+- **Implementer.** (a) Split into "Forecast accuracy is evaluated with two matrix-loss measures: a squared Frobenius distance in log-covariance space and the QLIKE loss, which penalises the variance under-prediction a minimum-variance investor most fears. Portfolio usefulness is evaluated through post-cost annualised Sharpe ratios, supported by Sortino ratios, drawdowns, turnover, and tail-risk measures." (b) "The comparison is anchored by one executed econometric benchmark, DCC-GARCH(1,1), and by naive and reference portfolio baselines, and additional runs vary architecture choices…". (c) Closing clause reworded to "…while hierarchical ordering is best treated as a choice about interpretability and robustness rather than as a free performance gain."
+- **Reviewer (PASS).** British spelling retained; no em-dash; QLIKE gloss preserved; no new parenthetical aside.
+
+### 2. Bottom-line headline sentences at result subsections (item 4)
+
+- **Location.** §4.2.1 (1265), §4.2.3 (1354), §4.2.4 (1388), §4.3 (1425), §5.3 (1628).
+- **Critic (minor).** Several result subsections open with a table-pointer or motivation rather than a plain headline; examiner supplied one-sentence leads.
+- **Judge (ACCEPT).** Prepend the examiner's leads only where the opener was not already a headline. §4.2 parent (1257) and §5.3 roadmap already lead well; §5.3 got the framing sentence prepended, not a duplicate.
+- **Implementer.** Added: "The aggregate matrix-loss evidence does not favour quasi-diagonalisation." (§4.2.1); "The block decomposition shows the only interpretable ordering signal, but it is too small to drive the final conclusion." (§4.2.3); "Architecture choices move performance more than the ordering choice." (§4.2.4); "Portfolio results confirm that the ordering distinction is economically weak." (§4.3); "The main limitations are not hidden threats to the result; they define how narrowly the result should be read." (§5.3).
+- **Reviewer (PASS).** Each is a leading sentence, no number introduced, no duplication of an existing headline.
+
+### 3. Cut repeated null-result justification (item 6)
+
+- **Location.** Canonical statements kept at Management Summary (101), §3.6.4 interpretation rule (1117), and §4 results. Restatements at 1543, 1565.
+- **Critic (minor).** The "matrix-level unresolved ordering differential" / "power-limited non-rejection" framing recurs more often than needed.
+- **Judge (ACCEPT).** Convert the §4.4 restatements to short cross-references; clarify (not delete) the one canonical dense sentence at 1117. MDE 0.25 verified at 1117 before rewriting. Did not touch the 1552/1634 numeric justification (the primary quantitative slot).
+- **Implementer.** 1117 dense sentence → "The reading is that the test does not show ordering to be irrelevant; it shows that any ordering benefit in this design is too small to be distinguished from noise. With the present universe and replication budget, the design can only resolve Sharpe differences of about $0.25$ or larger." 1543 → "consistent with the unresolved ordering differential of Section~\ref{sec:forecast-accuracy-results}." 1565 → "consistent with the same unresolved ordering differential."
+- **Reviewer (PASS).** `sec:forecast-accuracy-results` resolves (1 label); 0.25 figure unchanged from source; one canonical statement retained.
+
+### 4. Reduce acronym density in prose (item 10)
+
+- **Location.** Body-prose shorthand "qd-vs-acg" (1305, 1417, 1518, 1552, 1646) and "qd-acg" (1567).
+- **Critic (minor).** Cryptic lowercase ordering shorthand in running prose; examiner asks for spelled-out wording in prose (acronyms fine in tables/captions).
+- **Judge (ACCEPT).** Confirmed all six occurrences are body prose (grep shows none in captions/table cells). Spell out as "quasi-diagonal versus asset-class-grouped". Left the enumerated inference-object parenthetical at 1288 (a labelled list, not acronym soup).
+- **Implementer.** Replaced all six tokens with "quasi-diagonal versus asset-class-grouped (gap/null)".
+- **Reviewer (PASS).** `grep "qd-vs-acg\|qd-acg"` returns empty; no table/caption affected. Consistency pass caught one further prose shorthand "primary-vs-acg" at 1417, also spelled out to "primary versus asset-class-grouped". Remaining lowercase "acg"/"qd" live only in table cells and TikZ node labels (out of scope).
+
+### 5. Rename two abstract section titles (item 5)
+
+- **Location.** §5.2 title (1606), §4.1 title (1157).
+- **Critic (minor).** "The Geometry of the Strategy Space" and "First Analysis and Summary Statistics" are essayistic/vague for a Banking & Finance MSc.
+- **Judge (ACCEPT).** Author confirmed both renames; metaphor titles like "Value Ladder" left untouched.
+- **Implementer.** "The Geometry of the Strategy Space" → "How the Executed Strategies Cluster in Realised Performance" (`\label{sec:strategy-geometry}` unchanged). "First Analysis and Summary Statistics" → "Descriptive Statistics and Covariance Structure".
+- **Reviewer (PASS).** `sec:strategy-geometry` label intact; unrelated "geometry" usages (correlation/constraint geometry, lines 458/1030) left alone; §4 intro "descriptive context" wording still consistent.
+
+### 6. Echo the practitioner takeaway at the end of the Introduction (item 8)
+
+- **Location.** §1.5 Structure of the Thesis (223); §5.4 (1642).
+- **Critic (minor).** The clean finance takeaway appears only late; examiner asks to echo it earlier.
+- **Judge (ACCEPT).** Append one sentence to the Introduction roadmap, forwarding to §5.4. §5.4 had no `\label`; add one for the forward reference.
+- **Implementer.** Added `\label{sec:implications-practice}` to §5.4; appended to 223: "In practical terms, the thesis finds that covariance forecasting helps mainly for minimum-variance weighting, while the asset ordering is a secondary design choice best made for interpretability and robustness rather than for an expected forecasting edge, a reading developed for practitioners in Section~\ref{sec:implications-practice}."
+- **Reviewer (PASS).** New label defined once and referenced once; no number stated; British spelling.
+
+### 7. Trim the two heavy §1.4 contribution caveats (item 3, in-place substitute for the excluded appendix move)
+
+- **Location.** §1.4 Thesis Contributions, contributions 2 (213) and 4 (217).
+- **Critic (minor).** Both close with multi-line qualifying caveats whose detail already lives downstream (§4.2.3 and §5.3).
+- **Judge (ACCEPT).** Compress each to one sentence leaning on the existing cross-references; move no content.
+- **Implementer.** Contribution 2 caveat → "Because these economic labels need not coincide with the data-driven hierarchical clusters, the same decomposition is repeated under per-fold HRP-cluster blocks as a robustness companion (Section~\ref{sec:block-decomp})." Contribution 4 caveat → "Because the ablation grid is run under the quasi-diagonal ordering only, the panel measures a within-quasi-diagonal architecture sensitivity rather than an ordering-by-architecture interaction; the full interaction test is left to future work and its interpretation bounded in Section~\ref{sec:critical-appraisal}."
+- **Reviewer (PASS).** `sec:block-decomp` and `sec:critical-appraisal` both resolve; the "cannot certify architecture-agnostic" detail still present in §5.3; no fact lost.
+
+**Gates.** Em-dash guard (`grep -- "---"`, lines ≥91) returns only sanctioned hits (TikZ `% --- … ---` separators 947–996 and the n/a `1/$N$` cells 1477–1478). All four new/reused `\ref` targets (`sec:forecast-accuracy-results`, `sec:implications-practice`, `sec:block-decomp`, `sec:critical-appraisal`) defined exactly once. British spelling preserved across all edits.
+
+**Not edited (item 9, flagged for author).** Declaration pages keep `[Place], [Date], [Signature]` (1954, 1975): `[Signature]` is signed by hand on submission, and place/date are the author's to set at print time. Title page: the "Date of Submission: April 2026" line (88) sits outside the Author/Supervisor `tabular` (closes 84) after a `\vspace{2cm}`, so it does not column-align with the Supervisor row (83); cosmetic, to be eyeballed on the compiled title page and adjusted only if it reads misaligned.
+
+OPEN (author): no TeX toolchain on this host (`pdflatex`/`biber` not on PATH) — compile `pdflatex → biber → pdflatex → pdflatex` to confirm clean render, no undefined references for the new `sec:implications-practice` ref, and that the two renamed titles propagate to the ToC.
+
+---
+
+## Examiner readability pass 2 (`improvements.md`, 2026-06-07)
+
+Second examiner pass: formatting / first-impression + reader-fatigue, no content changes. Author decisions: declaration date "Zürich, 11 June 2026"; title-page date updated April 2026 → 11 June 2026 to match; future-work list regrouped (not cut). All edits in `thesis_export_v1.tex`.
+
+### 1. Coloured hyperlink boxes (improvements.md item 1)
+
+- **Location.** Preamble line 40.
+- **Critic (major, formatting).** Default `\usepackage{hyperref}` draws coloured borders around every citation/cross-reference; the rendered PDF looks unfinished.
+- **Judge (ACCEPT).** Add `hidelinks`; load order (hyperref before biblatex at 44) already correct, no reordering.
+- **Implementer.** `\usepackage{hyperref}` → `\usepackage[hidelinks]{hyperref}`.
+- **Reviewer (PASS).** `grep hidelinks` confirms; no second hyperref load. Visual confirmation deferred to compile (OPEN).
+
+### 2. Title/date page (item 2)
+
+- **Location.** Title page, former lines 80–88.
+- **Critic (minor, formatting).** "Date of Submission: April 2026" sat alone after a `\vspace{2cm}`, drifting onto a second page and looking accidental.
+- **Judge (ACCEPT).** Fold the date into the author/supervisor `tabular`; drop the `\vspace{2cm}` and the free-standing line. Update April 2026 → 11 June 2026 (author-confirmed actual submission date; now consistent with the declaration).
+- **Implementer.** Added `\\[0.7em] Date of Submission: & 11 June 2026 \\` as a tabular row under the Supervisor line; removed the old `\vspace{2cm}` + standalone date.
+- **Reviewer (PASS).** Date row present at line 84; no stray date line; single-page render to be confirmed on compile.
+
+### 3. Declaration placeholders (item 3)
+
+- **Location.** Both declaration pages (now 1951 and 1972).
+- **Critic (major, formal).** `[Place], [Date], [Signature]` placeholders must not appear in the submitted PDF.
+- **Judge (ACCEPT).** Fill "Zürich, 11 June 2026" under the left rule; printed name "Nicolas Alioth" under the right rule; the `\hrulefill` above stays as the hand-signature line. Reverses the round-1 "leave for print time" decision per renewed examiner insistence.
+- **Implementer.** Both `{}[Place], [Date] & [Signature], Nicolas Alioth \\` → `Zürich, 11 June 2026 & Nicolas Alioth \\` (replace_all, 2 sites). utf8/T1/lmodern in preamble, so literal `ü` is safe.
+- **Reviewer (PASS).** `grep "\[Place\]\|\[Date\]\|\[Signature\]"` returns empty; both pages updated; `ü` render to be confirmed on compile.
+
+### 4. Future-work "laundry list" regrouped (item 5)
+
+- **Location.** §5.5, the "final group of shorter extensions" sentence (was line 1674); the six numbered follow-ups above it untouched.
+- **Critic (minor).** The ~20-item run-on sentence reads as a scattered research backlog.
+- **Judge (ACCEPT, regroup not cut).** The six numbered follow-ups' ordinals are referenced elsewhere ("second item", "fourth/fifth/sixth follow-up", "attention-weight extraction at the end"), and §3/§4 promise specific items are "listed in Section~5.5" (lines 396, 513, 582, 594, 726, 730, 789, 1030, 1230), so no item may be deleted. Regroup the miscellany under three `\textbf{}` run-in cluster labels for skimmability; keep all items; keep attention-weights last to honour the "at the end of the section" refs.
+- **Implementer.** Rewrote the sentence into three labelled clusters: "Ordering and distance refinements" (6 items), "Target, estimator, and reporting refinements" (7 items), "Architecture and interpretability extensions" (6 items, attention-weight last). All 20 items and their `(Section~...)`/`\citep` back-pointers preserved; closing "Together with the six numbered follow-ups…" sentence kept.
+- **Reviewer (PASS).** Literal grep confirms every item still present (incl. the three with `$`-math); three cluster labels present; six numbered paragraphs and their ordinal cross-refs unchanged; attention-weight item is last in the final cluster.
+
+### 5. Bold mini-headings in Critical Appraisal (item 6)
+
+- **Location.** §5.3 paragraphs (now 1627/1629/1631/1633/1635/1637); opening sentence at 1626-block kept as lead.
+- **Critic (minor).** The six limitation paragraphs are dense and hard to skim.
+- **Judge (ACCEPT).** Prepend run-in `\paragraph{...}` headings (consistent with the existing `\paragraph{Pre-registration status and statistical power.}` at 1117); no prose changes.
+- **Implementer.** Added `\paragraph{Universe and survivorship.}`, `{Benchmark incompleteness.}`, `{Statistical resolution.}`, `{Unexecuted cells.}`, `{Architecture confounding.}`, `{Reproducibility.}`.
+- **Reviewer (PASS).** All six headings present at the six paragraph starts; paragraph bodies unchanged.
+
+### 6. Soften the preface sentence (item 7)
+
+- **Location.** Acknowledgements, line 109.
+- **Critic (minor, tone).** "…the willingness to back an inconvenient null finding rather than a convenient affirmative one" sounds theatrical and implies the supervisor endorsed the result.
+- **Judge (ACCEPT).** Replace with the examiner's neutral phrasing.
+- **Implementer.** Closing clause → "and in particular for guidance in framing the methodology and interpreting the null finding with appropriate caution."
+- **Reviewer (PASS).** Neutral phrasing in place; sentence still grammatical; British spelling.
+
+**Gates.** Placeholder grep empty; em-dash guard returns only sanctioned TikZ comments (944–993) and the n/a `1/$N$` table cells (1474–1475); all future-work items and the six numbered follow-ups intact.
+
+OPEN (author): compile `pdflatex → biber → pdflatex → pdflatex` to confirm (a) no coloured link boxes, (b) a single-page title page with the date under the Supervisor line, (c) "Zürich" renders, (d) the six §5.3 run-in headings and three §5.5 cluster labels display, (e) no undefined references.

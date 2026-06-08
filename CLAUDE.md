@@ -34,7 +34,7 @@ pdflatex thesis_export_v1
 ```
 The bibliography uses `biblatex`/`biber` (APA 7th), not `bibtex`; requires the `biblatex-apa` and `csquotes` packages. `.bbl`/`.bcf`/`.run.xml` are build artefacts (do not commit).
 
-`draftwatermark` (DRAFT overlay) and `todonotes` margin callouts must stay enabled until the author signals final submission.
+The manuscript is in final touch-up before hand-off. The `draftwatermark` (DRAFT overlay) and `todonotes` margin callouts should now be disabled for the submission build; re-enable them only if the author reopens an editing round.
 
 ## Writing style in force
 

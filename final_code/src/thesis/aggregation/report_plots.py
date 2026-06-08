@@ -206,8 +206,6 @@ def dendrogram_figure(
     from matplotlib.patches import Patch
     legend_handles = [Patch(color=c, label=g) for g, c in GROUP_COLORS.items()]
     ax.legend(handles=legend_handles, loc="upper right", fontsize=7, frameon=True)
-    ax.set_title(f"Ward dendrogram on Mantegna distance — fold={getattr(fold, 'fold_id', '?')}, "
-                 f"train_end={train_end.date()}")
     ax.set_ylabel("linkage distance")
     fig.tight_layout()
     fig.savefig(out)
@@ -322,10 +320,6 @@ def quasidiag_heatmap_grid(
         ax.set_yticks(range(N))
         ax.set_yticklabels(labs, fontsize=6)
         ax.set_title(_ORDERING_DISPLAY_NAMES.get(key, key))
-    fig.suptitle(
-        f"training-window mean correlation — fold={getattr(fold, 'fold_id', '?')}, "
-        f"train_end={train_end.date()}",
-    )
     fig.colorbar(im, ax=flat_axes, shrink=0.7)
     fig.savefig(out)
     plt.close(fig)
@@ -453,7 +447,6 @@ def _render_equity_panel(reg: pd.DataFrame, out_path: Path,
         plt.close(fig)
         raise RuntimeError("no daily_returns parquets found in runs/")
     ax.grid(alpha=0.3)
-    ax.set_title(f"Equity curves — median ± IQR by {_pretty_groupby(group_by)}")
     ax.set_xlabel("Trading days from test-window start")
     ax.set_ylabel("Cumulative return")
     ax.legend(ncol=2, fontsize=7)
@@ -510,7 +503,6 @@ def _render_drawdown_panel(reg: pd.DataFrame, out_path: Path, group_by: str,
             color_idx += 1; plotted = True
     if not plotted:
         plt.close(fig); raise RuntimeError("no daily_returns parquets found")
-    ax.set_title(f"Drawdown (%) — median ± IQR by {_pretty_groupby(group_by)}")
     ax.set_xlabel("Trading days from test-window start")
     ax.set_ylabel("Drawdown from running peak (%)")
     ax.legend(ncol=2, fontsize=7); ax.grid(alpha=0.3)
@@ -580,7 +572,6 @@ def _render_rolling_sharpe_panel(reg: pd.DataFrame, out_path: Path,
     if not plotted:
         plt.close(fig); raise RuntimeError("no daily_returns data")
     ax.axhline(0, c="k", lw=0.4)
-    ax.set_title(f"Rolling {window}-day Sharpe — median ± IQR by {_pretty_groupby(group_by)}")
     ax.set_xlabel("Trading days from test-window start")
     ax.set_ylabel(f"Rolling Sharpe ({window}-day window, annualised)")
     ax.legend(ncol=2, fontsize=7); ax.grid(alpha=0.3)
@@ -627,7 +618,16 @@ def _render_turnover_panel(reg: pd.DataFrame, out_path: Path, group_by: str,
     keys = list(series.keys())
     ax.boxplot([series[k] for k in keys], tick_labels=keys, showmeans=True)
     ax.set_xlabel(f"{_pretty_groupby(group_by)} | strategy")
-    ax.set_ylabel(r"$\ell_1$ turnover per rebalance"); ax.set_title(f"Turnover distribution by {_pretty_groupby(group_by)} | strategy")
+    ax.set_ylabel(r"$\ell_1$ turnover per rebalance")
+    # Symlog y: 1/N arms sit at ~0 turnover while GMV/HRP span up to ~1, two
+    # decades apart; symlog separates the near-zero box bodies that a linear
+    # axis crushes against the baseline, while still admitting the exact-zero
+    # 1/N mass that a pure-log axis cannot represent. linthresh is data-driven
+    # from the median of the non-trivial turnover mass.
+    _all_tov = np.concatenate([series[k] for k in keys])
+    _nz = _all_tov[_all_tov > 0]
+    _linthresh = max(1e-3, 0.1 * float(np.median(_nz))) if _nz.size else 1e-2
+    ax.set_yscale("symlog", linthresh=_linthresh)
     ax.grid(alpha=0.3, axis="y"); plt.xticks(rotation=30, ha="right")
     out_path.parent.mkdir(parents=True, exist_ok=True)
     plt.tight_layout(); plt.savefig(out_path); plt.close(fig)
@@ -906,6 +906,9 @@ def _render_lambda_min_hist_panel(reg: pd.DataFrame, out_path: Path,
     if not series:
         raise RuntimeError("no samples parquets with eig_pred_rank* columns found")
     fig, ax = plt.subplots(figsize=(8, 4))
+    data_min = np.inf
+    data_max = -np.inf
+    total_below = 0
     for k, vals in series.items():
         finite = vals[np.isfinite(vals)]
         if finite.size == 0:
@@ -913,14 +916,33 @@ def _render_lambda_min_hist_panel(reg: pd.DataFrame, out_path: Path,
         # Log10 transform for a stable axis spanning many orders of magnitude.
         log10_vals = np.log10(np.maximum(finite, np.finfo(float).tiny))
         ax.hist(log10_vals, bins=60, alpha=0.5, density=True, label=k)
+        data_min = min(data_min, float(log10_vals.min()))
+        data_max = max(data_max, float(log10_vals.max()))
         below_floor = int((finite < eigen_floor).sum())
+        total_below += below_floor
         log.info("lambda_min_hist: %s n=%d below_floor=%d (eps=%.1e)",
                  k, finite.size, below_floor, eigen_floor)
-    ax.axvline(np.log10(eigen_floor), color="red", linestyle="--", lw=1.0,
-               label=fr"$\varepsilon = 10^{{{int(np.log10(eigen_floor))}}}$")
+    floor_log = float(np.log10(eigen_floor))
+    # Adaptive x-limits framing the observed mass rather than forcing the full
+    # span down to the eigen-floor reference. When every eigenvalue sits well
+    # above the floor (the common case, zero violations) the floor would
+    # otherwise leave the left ~half of the panel empty, so it is reported as
+    # an annotation instead of an off-data vertical line.
+    if np.isfinite(data_min) and np.isfinite(data_max):
+        pad = max(0.3, 0.05 * (data_max - data_min))
+        lo, hi = data_min - pad, data_max + pad
+        if lo <= floor_log <= hi:
+            ax.axvline(floor_log, color="red", linestyle="--", lw=1.0,
+                       label=fr"$\varepsilon = 10^{{{int(round(floor_log))}}}$")
+        else:
+            ax.text(0.02, 0.96,
+                    fr"$\varepsilon = 10^{{{int(round(floor_log))}}}$ "
+                    fr"({total_below} violations, off-scale)",
+                    transform=ax.transAxes, va="top", ha="left", fontsize=8,
+                    color="red")
+        ax.set_xlim(lo, hi)
     ax.set_xlabel(r"$\log_{10}\,\lambda_{\min}$ of forecast covariance")
     ax.set_ylabel("density")
-    ax.set_title(f"Minimum-eigenvalue distribution by {_pretty_groupby(group_by)}")
     ax.legend(fontsize=8); ax.grid(alpha=0.3)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     plt.tight_layout(); plt.savefig(out_path); plt.close(fig)
@@ -959,12 +981,22 @@ def _render_residual_hist_panel(reg: pd.DataFrame, out_path: Path, group_by: str
             series[str(grp_value)] = np.concatenate(all_f)
     if not series:
         raise RuntimeError("no samples parquets found")
+    # Tighten the x-range to the bulk (99.9th percentile across groups): the
+    # Frobenius distribution is heavy-tailed, and a handful of extreme samples
+    # otherwise stretch the axis and leave the right ~third empty.
+    _all = np.concatenate([v[np.isfinite(v)] for v in series.values()])
+    x_hi = float(np.quantile(_all, 0.999)) if _all.size else None
+    bins = np.linspace(0.0, x_hi, 61) if x_hi and x_hi > 0 else 60
     fig, ax = plt.subplots(figsize=(8, 4))
     for k, vals in series.items():
-        ax.hist(vals, bins=60, alpha=0.5, density=True, label=k)
+        ax.hist(vals, bins=bins, alpha=0.5, density=True, label=k)
+    # Log-y exposes the tail where the orderings actually diverge; on a linear
+    # density axis the near-zero spike flattens everything else to the baseline.
+    ax.set_yscale("log")
+    if x_hi and x_hi > 0:
+        ax.set_xlim(0.0, x_hi)
     ax.set_xlabel("per-sample Frobenius (cov-space)")
-    ax.set_ylabel("Empirical density")
-    ax.set_title(f"Forecast-error distribution by {_pretty_groupby(group_by)}")
+    ax.set_ylabel("Empirical density (log scale)")
     ax.legend(); ax.grid(alpha=0.3)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     plt.tight_layout(); plt.savefig(out_path); plt.close(fig)
@@ -1017,12 +1049,21 @@ def _render_diag_residuals_panel(reg: pd.DataFrame, out_path: Path, group_by: st
     tickers = bar_data[keys[0]].index
     width = 0.8 / max(len(keys), 1)
     x = np.arange(len(tickers))
+    all_vals: list[float] = []
     for i, k in enumerate(keys):
-        ax.bar(x + i * width - 0.4 + width / 2, bar_data[k].reindex(tickers)["diag_rmse"].values,
+        vals = bar_data[k].reindex(tickers)["diag_rmse"].values
+        ax.bar(x + i * width - 0.4 + width / 2, vals,
                 width=width, label=k, color=palette(i % 10), alpha=0.85)
+        all_vals.extend(v for v in vals if np.isfinite(v))
     ax.set_xticks(x); ax.set_xticklabels(tickers, rotation=90, fontsize=8)
     ax.set_xlabel("Asset (instrument)")
-    ax.set_ylabel("Diagonal RMSE (log-cov)"); ax.set_title(f"Per-asset diagonal forecast error by {_pretty_groupby(group_by)}")
+    ax.set_ylabel("Diagonal RMSE (log-cov)")
+    # All bars sit in a narrow high band (RMSE never approaches zero); a
+    # zero-anchored axis wastes the lower half and flattens the inter-ordering
+    # contrast. Start the axis just below the smallest bar instead.
+    if all_vals:
+        vmin, vmax = min(all_vals), max(all_vals)
+        ax.set_ylim(max(0.0, vmin - 0.08 * (vmax - vmin)), vmax * 1.05)
     ax.legend(); ax.grid(alpha=0.3, axis="y")
     out_path.parent.mkdir(parents=True, exist_ok=True)
     plt.tight_layout(); plt.savefig(out_path); plt.close(fig)
@@ -1064,8 +1105,12 @@ def _render_qlike_box_panel(reg: pd.DataFrame, out_path: Path, group_by: str) ->
     ax.boxplot(list(series_per_group.values()), tick_labels=list(series_per_group.keys()),
                 showmeans=True)
     ax.set_xlabel(_pretty_groupby(group_by))
-    ax.set_ylabel("Per-sample QLIKE"); ax.set_title(f"QLIKE distribution by {_pretty_groupby(group_by)}")
-    ax.grid(alpha=0.3, axis="y")
+    ax.set_ylabel("Per-sample QLIKE (log scale)")
+    # Per-sample QLIKE is heavy-tailed (bulk ~10-20, stress-fold outliers two
+    # decades higher); a linear axis crushes every box body into an unreadable
+    # sliver at the baseline. Log-y restores the medians and IQRs.
+    ax.set_yscale("log")
+    ax.grid(alpha=0.3, axis="y", which="both")
     out_path.parent.mkdir(parents=True, exist_ok=True)
     plt.tight_layout(); plt.savefig(out_path); plt.close(fig)
 
@@ -1114,10 +1159,13 @@ def _render_sharpe_bars_panel(reg: pd.DataFrame, out_path: Path, group_by: str,
     ax.set_xticks(x); ax.set_xticklabels(strats, rotation=20)
     ax.set_xlabel("Portfolio strategy")
     ax.set_ylabel("Sharpe (mean ± std over runs)")
-    ax.set_title(f"Sharpe by strategy — grouped by {_pretty_groupby(group_by)}")
-    ax.legend(); ax.grid(alpha=0.3, axis="y")
+    # Legend outside the axes (upper-right) so it never overlaps the bars; the
+    # default in-axes placement collided with the tall 1/N column.
+    ax.legend(loc="upper left", bbox_to_anchor=(1.01, 1.0), fontsize=8,
+              frameon=True)
+    ax.grid(alpha=0.3, axis="y")
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    plt.tight_layout(); plt.savefig(out_path); plt.close(fig)
+    plt.tight_layout(); plt.savefig(out_path, bbox_inches="tight"); plt.close(fig)
 
 def render_ordering_delta(
     reg: pd.DataFrame,
@@ -1203,7 +1251,6 @@ def render_ordering_delta(
                    s=12, alpha=0.45, color="C0", edgecolor="none")
     ax.axhline(0.0, color="k", lw=0.8, linestyle="--")
     ax.set_ylabel("Paired Δ across (seed, fold) replications")
-    ax.set_title("Ordering contrast: quasi-diagonal minus asset-class-grouped")
     ax.grid(alpha=0.3, axis="y")
     # Symmetric-log y-axis: paired deltas are signed and include near-zero
     # mass alongside order-of-magnitude tails — symlog exposes both.
@@ -1307,7 +1354,6 @@ def _render_loss_curves_panel(reg: pd.DataFrame, out_path: Path, group_by: str) 
     if not plotted_any:
         plt.close(fig)
         raise RuntimeError("no train_history.csv files found in runs/")
-    fig.suptitle(f"Loss curves — median ± IQR by {_pretty_groupby(group_by)}", y=1.02, fontsize=11)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     plt.tight_layout(); plt.savefig(out_path, bbox_inches="tight"); plt.close(fig)
 
@@ -1393,8 +1439,6 @@ def render_loss_curves_aggregate(
     if not plotted_any:
         plt.close(fig)
         raise RuntimeError("loss_curves_aggregate: no train_history.csv files found")
-    fig.suptitle("Aggregate training and validation loss curves — median ± IQR", y=1.02,
-                 fontsize=11)
     out = Path(out_path); out.parent.mkdir(parents=True, exist_ok=True)
     plt.tight_layout(); plt.savefig(out, bbox_inches="tight"); plt.close(fig)
     return out
@@ -1485,7 +1529,6 @@ def render_eig_per_rank(
     ax.set_yscale("log")
     ax.set_xlabel("Rank $k$")
     ax.set_ylabel(r"Eigenvalue $\lambda_k$")
-    ax.set_title("Realised and predicted eigenvalue spectrum per rank")
     ax.legend(fontsize=9, loc="upper right")
     ax.grid(alpha=0.3, which="both")
     out = Path(out_path); out.parent.mkdir(parents=True, exist_ok=True)
@@ -1715,6 +1758,17 @@ def render_portfolio_scatter_panel(
     ax.set_ylabel("Mean Sharpe (post-cost)", fontsize=9)
     ax.grid(alpha=0.3)
 
+    # Tighten both axes to the plotted markers with a modest margin. The
+    # auto-limits otherwise leave the upper third of the Sharpe axis empty
+    # (all markers fall in a narrow band) and crowd the annotations.
+    xs = np.abs(df["mean_maxDD"].to_numpy(dtype=float))
+    ys = df["mean_sharpe"].to_numpy(dtype=float)
+    if xs.size and ys.size:
+        xpad = max(0.05 * (xs.max() - xs.min()), 0.5)
+        ypad = max(0.08 * (ys.max() - ys.min()), 0.02)
+        ax.set_xlim(xs.min() - xpad, xs.max() + xpad)
+        ax.set_ylim(ys.min() - ypad, ys.max() + ypad)
+
     # Two-part legend: colour by family, marker by ordering.
     from matplotlib.lines import Line2D
     fam_handles = [Line2D([0], [0], marker="o", linestyle="",
@@ -1731,10 +1785,14 @@ def render_portfolio_scatter_panel(
         Line2D([0], [0], marker="D", linestyle="", markerfacecolor="lightgrey",
                markeredgecolor="black", markersize=8, label="1/N benchmark"),
     ]
-    leg1 = ax.legend(handles=fam_handles, title="Strategy", loc="lower right",
+    # Both legends outside the axes (stacked, right margin) so neither overlaps
+    # the markers or their annotations in the now-tightened plot box.
+    leg1 = ax.legend(handles=fam_handles, title="Strategy", loc="upper left",
+                     bbox_to_anchor=(1.02, 1.0),
                      fontsize=8, title_fontsize=8, frameon=True)
     ax.add_artist(leg1)
     ax.legend(handles=ord_handles, title="Ordering", loc="upper left",
+              bbox_to_anchor=(1.02, 0.58),
               fontsize=8, title_fontsize=8, frameon=True)
 
     ax.text(0.99, 0.02,
@@ -1807,7 +1865,6 @@ def render_per_fold_qlike_strip(
     ax.set_xticklabels([str(f) for f in folds])
     ax.set_xlabel("Walk-forward fold")
     ax.set_ylabel("Per-run QLIKE (lower is better)")
-    ax.set_title("Per-fold QLIKE across orderings and DCC-GARCH baseline")
     ax.set_yscale("log")
     ax.grid(alpha=0.3, axis="y", which="both")
     ax.legend(fontsize=8, loc="upper left", ncol=3, frameon=False)
@@ -1877,7 +1934,6 @@ def render_sharpe_forest(
     ax.set_ylabel("Strategy × ordering")
     ax.invert_yaxis()
     ax.set_xlabel("Mean Sharpe (post-cost) ± 1.96/√n")
-    ax.set_title("Risk-adjusted return by strategy and covariance source")
     ax.grid(alpha=0.3, axis="x")
     ax.legend(fontsize=8, loc="lower right", frameon=False)
 
@@ -1946,8 +2002,6 @@ def render_block_decomp_bar(
         ax.set_title(pretty_comp.get(comp, comp))
         ax.grid(alpha=0.3, axis="y", which="both")
     axes[0, 0].set_ylabel("Mean MSE ± std (log scale)")
-    fig.suptitle(f"Block-aware decomposition of log-cov forecast error ({partition})",
-                 y=1.02)
     # Single legend at figure level.
     handles, labels = axes[0, 0].get_legend_handles_labels()
     # De-duplicate while preserving order.

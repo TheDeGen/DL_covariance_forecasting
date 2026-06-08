@@ -76,8 +76,7 @@ def main() -> int:
         f"QD$-$ACG gap {g['mean']:+.3f}\n95\\%% CI [{g['lo']:+.3f}, {g['hi']:+.3f}]".replace("\\%%", "%"),
         xy=(0.02, 0.98), xycoords="axes fraction", va="top", ha="left", fontsize=7.5,
         bbox=dict(boxstyle="round,pad=0.3", fc="white", ec="0.7", alpha=0.9))
-    fig.suptitle("The covariance-forecasting value ladder (deep-side harness)", fontsize=12)
-    fig.tight_layout(rect=(0, 0, 1, 0.95))
+    fig.tight_layout()
     fig.savefig(OUT, bbox_inches="tight")
     print(f"wrote {OUT}")
     return 0

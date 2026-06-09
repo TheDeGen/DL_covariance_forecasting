@@ -977,3 +977,148 @@ Second examiner pass: formatting / first-impression + reader-fatigue, no content
 **Gates.** Placeholder grep empty; em-dash guard returns only sanctioned TikZ comments (944–993) and the n/a `1/$N$` table cells (1474–1475); all future-work items and the six numbered follow-ups intact.
 
 OPEN (author): compile `pdflatex → biber → pdflatex → pdflatex` to confirm (a) no coloured link boxes, (b) a single-page title page with the date under the Supervisor line, (c) "Zürich" renders, (d) the six §5.3 run-in headings and three §5.5 cluster labels display, (e) no undefined references.
+
+## 2026-06-09 — Final proofing sweep (multi-agent audit)
+
+Fresh full-thesis pass: seven read-only specialist subagents in parallel (writing, logic, consistency/cross-refs, technical/math, bibliography, numbers-vs-CSV, project-mechanical-rules). Mode agreed with author: land mechanical/unambiguous items directly, report every judgement call. Five trivial fixes landed; all other findings handed to author as a discrepancy report (not yet actioned). Mechanical gates re-run clean after edits.
+
+### Landed (trivial, unambiguous)
+
+1. **`references.bib:397` — `loshchilov2017sgdr` title.**
+   - Critic (minor, bibliography-auditor). APA `style=apa` sentence-cases titles; unbraced acronym `SGDR` renders as "Sgdr".
+   - Judge (ACCEPT). Confirmed acronym at title start, no brace protection.
+   - Implementer. `title = {SGDR: ...}` → `title = {{SGDR}: ...}`.
+   - Reviewer (PASS). Single-entry change; matches brace-protection style of sibling entries (`{LSTM}`, `{ARCH}`).
+
+2. **`references.bib:374` — `liu2026lstmf` missing DOI.**
+   - Critic (minor, bibliography-auditor). Published *Journal of Forecasting* 2026, 45, 29–46; DOI absent.
+   - Judge (ACCEPT). DOI 10.1002/for.70021 verified against the Wiley record.
+   - Implementer. Added `doi = {10.1002/for.70021}` after `pages`.
+   - Reviewer (PASS). Field syntax matches other DOI-carrying entries; no citation-key change.
+
+3. **`thesis_export_v1.tex:237` — number agreement.**
+   - Critic (minor, writing-reviewer). "the cost is **a** homogeneous dynamics" pairs singular article with plural noun.
+   - Judge (ACCEPT). Grammatical defect, single correct fix.
+   - Implementer. Deleted "a": "the cost is homogeneous dynamics imposed across all asset pairs".
+   - Reviewer (PASS). Meaning unchanged; British spelling intact.
+
+4. **`thesis_export_v1.tex:1114` — stray comma between subject and verb.**
+   - Critic (major-readability, writing-reviewer). "the stationary-block-bootstrap check of Section~\ref{...}, shifts it" — comma splits subject from verb in a conclusion-bearing power sentence.
+   - Judge (ACCEPT). Ungrammatical; unambiguous removal.
+   - Implementer. Deleted the comma after `\ref{sec:critical-appraisal}`.
+   - Reviewer (PASS). Sentence now parses; `$0.25$--$0.27$` numeric range left intact (sanctioned).
+
+5. **`thesis_export_v1.tex:1416` — doubled "genuinely".**
+   - Critic (minor, writing-reviewer). "did not yield a **genuinely** distinct permutation ... beats a **genuinely** static one" repeats the adverb in one sentence.
+   - Judge (ACCEPT). Drop the first occurrence; meaning preserved.
+   - Implementer. "a genuinely distinct permutation" → "a distinct permutation".
+   - Reviewer (PASS). Second "genuinely static" retained (load-bearing contrast).
+
+### Gates (post-edit, Stage D)
+
+- Em-dash guard `grep -n -- "---" ... | awk '$1>=91 && $1!=1474 && $1!=1475 && $1<940'`: empty (only sanctioned TikZ comment dividers 944–993 remain).
+- Banned `\cite{}`: none. All calls `\citet`/`\citep`/`\citeauthor`/`\citeyear`.
+- Static ref integrity: every `\ref`/`\autoref`/`\cref`/`\eqref` key resolves to a `\label` (0 missing).
+- Static cite integrity: 93 bib entries, 93 distinct cited keys, 0 used-but-missing, 0 dead.
+
+### Reported to author — NOT actioned (judgement calls)
+
+High-value items surfaced by the audit, left for author adjudication (each touches load-bearing prose, a number, or a placement choice):
+
+- **Two orphan floats** (consistency). `fig:universe-stats` (1181) and `fig:dcc-comparison` (1839) are defined but never `\ref`-ed; the latter breaks the appendix promise (1831) that every supplementary figure carries a back-reference. Fix needs a body `\ref` inserted at the relevant discussion (≈1184 and ≈1341).
+- **Frob² source mismatch, Table 4.2 cross-architecture pool row** (numbers). Row labelled `n=264` but Frob²=26.08 is the n=165 (5-cell) pool value; true 8-cell (n=264) Frob² is 26.77. QLIKE/n on the row are correct. Diagnostic-only row, but a genuine number/source mismatch.
+- **`+0.034` vs `0.0347` rounding** (numbers). Full-precision pooled GMV gap is 0.0347 (rounds to 0.035); manuscript's +0.034 is reproducible only from the 3-dp table values. Internally consistent everywhere; confirm the intended convention.
+- **`+0.069` numeric collision** (logic). The value denotes two unrelated quantities (JKM day-level ordering differential at 1300/1589; deep-vs-DCC 1/N rebalance-grid drift at 1096/1597/1653/1667). Recommend a footnote flagging the coincidence or perturbing reported precision.
+- **Estimand/CI pairing, 1428 & 1515** (technical). The CI [-0.054, +0.123] (half-width ≈0.089 = day-level SE) is attached to the +0.034 pooled-cell point, not the +0.069 day-level differential it was computed on. Restate the estimand or move the interval.
+- **Dual "stress bucket" definition** (technical). §4.4 (folds 6,8) vs Appendix D regime table (COVID folds 6,7 / inflation 8,9) are different groupings; a reader cross-referencing finds no matching row. Add a clause distinguishing the acute-shock subset.
+- **`20%` vs `12%` power** (technical). Stated at δ=0.10 (1104) and δ=0.069 (1114) respectively; both correct but read as a tension. One half-sentence makes them explicitly different operating points.
+- **Hardcoded section reference** (consistency). "Section~4.3.3" literal at 1918, and several "Section~N.N.N" body-prose literals (585, 1007, 1184, 1210, 1227) should become `\ref` after confirming the target labels. Self-ref at 1432 (`sec:value-ladder` cited from within itself) should drop the self-pointer.
+- **Six over-long single-block paragraphs** (writing): 391 (≈430w), 1377 (≈340w), 1114 (≈240w), 739, 98, 96. Examiner-readability splits recommended; non-mechanical, author's call on break points.
+- **Dead abbreviations** (consistency): QD, ACG, HCAA, CCC-GARCH, DCAW, QIS defined in the front-matter list but never used as acronyms in the body. Trim or use.
+- **`liu2026lstmf` arXiv-vs-published**: already cites the journal version (only the DOI was missing, now added). `reis2026deepframework` already on the published version. No action.
+
+OPEN (author, unchanged): compile `pdflatex → biber → pdflatex → pdflatex`; run `academic-writing-agents:latex-layout-auditor` once a PDF exists (float placement / overfull boxes need the compiled output, not runnable on the audit host).
+
+---
+
+## Stage E — `improvements.md` erratum sheet (2026-06-09)
+
+External reviewer erratum-and-redline sheet (`improvements.md`, Parts A–D). Recon + numerical verification done by four read-only subagents (errata locator, apparatus locator, number/fold-permutation verifier, repetition mapper); edits applied surgically; Part C repetition cuts applied by a prose-polisher subagent under fixed constraints; static validation (refs/cites/braces) + numeric-diff audit by the orchestrator. No PDF compile available on host (no TeX toolchain).
+
+### Resolved
+
+1. **E1 / D1 — Management Summary, 60-day windows mis-identified (`tex:96`).**
+   - Critic (major, factual). Sentence named "three time windows … expanding training window … 60-day input sequence … 60-day forecast horizon"; per §3.4.1 the three quantities that coincide at 60 are W, T, F, and the expanding training window is a fourth object never equal to 60. Internally contradictory ("kept distinct … set to the same length").
+   - Judge (ACCEPT). Verified against §3.4.1 / Table 3.
+   - Implementer. Replaced with the mandatory clean-replacement text (W = rolling estimation window, T = input-sequence length, F = horizon coincide at 60; weights fitted on a separate expanding window). Also applied D1 optional tightening of the power-analysis sentence (`tex:98`).
+   - Reviewer (PASS). No numbers touched; register preserved (no symbols, MS style).
+
+2. **E2 — sign error "CNN-kernel-widened" (`tex:1308`).**
+   - Critic (major, factual). Perturbation [5,5,5]→[3,5,5] narrows the temporal kernel; "widened" is wrong.
+   - Judge (ACCEPT). Verified against §3.5.6 / Table 8.
+   - Implementer. "the CNN-kernel-widened cell" → "the temporal-kernel-narrowed cell". p-value 0.0004 / Sharpe 0.252 untouched.
+   - Reviewer (PASS).
+
+3. **E4 — stress-bucket gap + wrong ACG component (`tex:1570`).**
+   - Critic (major, numerical). "+4.6" with components 49.6 (QD) / 45.1 (ACG); 49.6−45.1=4.5.
+   - Judge (ACCEPT, refined). Verifier recomputed from registry: QD stress mean 49.5953, ACG 45.0455, unrounded gap 4.5498. ACG rounds to **45.0**, not 45.1 (a real error). Round-operands convention (used throughout the body, cf. E3) then gives 49.6−45.0 = 4.6, consistent with the stated "+4.6".
+   - Implementer. Corrected ACG component 45.1 → 45.0; kept "+4.6" (now internally consistent). QD 49.6 untouched.
+   - Reviewer (PASS). Minimal change; resolves the apparent slip and a genuine value error.
+
+4. **E5 — "+0.069" collision disambiguated (`tex:1119`).**
+   - Critic (major, logic). The value denotes two unrelated quantities (1/N rebalance-grid drift; JKM day-level ordering differential); §5.5 follow-up was misreadable. (Previously surfaced in Stage D "reported to author".)
+   - Judge (ACCEPT). Added one sentence at the §3.6.4 second introduction, per the reviewer's suggested text.
+   - Implementer. Inserted: "The numerical coincidence with the +0.069 rebalance-grid drift of Section~\ref{sec:rebalancing-costs} is exactly that, a coincidence between two unrelated quantities: the drift is a harness artefact on the 1/N reference path, the differential an ordering contrast on GMV returns."
+   - Reviewer (PASS). No em-dash; both estimand meanings left intact across all occurrences.
+
+5. **E6 — wrong vendor cross-reference (`tex:1644`).**
+   - Critic (minor, factual). "single public commercial vendor (Section~\ref{sec:cov-window})" pointed at return computation, not the vendor introduction.
+   - Judge (ACCEPT). FMP is introduced in the Asset Universe subsubsection.
+   - Implementer. Added `\label{sec:asset-universe}` to the Asset Universe subsubsection; repointed the ref to it.
+   - Reviewer (PASS). Static check: label defined + referenced; `sec:cov-window` still resolves elsewhere.
+
+6. **E7 — Fang et al. (2021) bib entry (`references.bib`).**
+   - Critic (minor, apparatus). PDF entry looked truncated at the title.
+   - Judge (REFINE). Verified: entry already carries the arXiv venue (`howpublished` + `eprint`); not truncated in source. Likely cause: biblatex-apa prefers `eprinttype` over `archivePrefix` for rendering.
+   - Implementer. Added `eprinttype = {arXiv}`. Title's American "Realized" preserved (source title).
+   - Reviewer (PASS, pending compile). Confirm the arXiv id now renders on the next build.
+
+7. **C1 — verb agreement.** `\citet{sharma2019deepinsight} provides` → `provide` (`tex:293`); `\citet{longerstaey1996riskmetrics} thereby offers` → `offer` (`tex:241`). The three flagged "false alarms" (Engle/Kroner, Laloux et al., Simonyan/Zisserman — singular grammatical subjects) left untouched. (ACCEPT / PASS.)
+
+8. **C2 — tensor-axis ordering (`tex:792`).** `(T, 1, N, N)` → `(B, 1, T, N, N)`, matching the declared (B, C, T, N, N) convention. (ACCEPT / PASS.)
+
+9. **C3 — misplaced training paragraph + duplicated gradient clipping.** Moved the batch-size / 200-epoch cap / early-stopping / H200 paragraph out of §3.5.1 (architecture) into §3.5.5 (`sec:regularisation`); deleted the duplicate gradient-clipping sentence there, keeping the single §3.5.5 statement (the one with the Pascanu citation). §3.5.1 now purely architectural. (ACCEPT / PASS — grep confirms one training-clipping statement.)
+
+10. **C4 — registry hashes in body prose (`tex:1268`).** First moved to a footnote, then (author feedback: no footnotes) deleted from body entirely; "the canonical primary quasi-diagonal cell" / "the asset-class-grouped ordering control" already identify the rows uniquely. (ACCEPT / PASS.)
+
+11. **C5 — two regime-bucket taxonomies reconciled.** Added a body sentence at the Table 4 introduction (`tex:1118`, NOT the caption — author feedback: no long captions) stating the three-bucket inferential grouping excludes fold 7 and is not nested within the four-bucket descriptive calendar; added a matching back-reference in the §"Regime-Conditional Bucket Means" body (`tex:1822`). (ACCEPT / PASS.)
+
+12. **C6 — dead abbreviations.** Deleted unused **QIS**; promoted **FWER** to a single body use at §3.6.4 ("family-wise error rate (FWER) correction"), earning its entry. (ACCEPT / PASS.)
+
+13. **C7 — register sweep.** "knob"(×6 across §2/§3/§4/§5/App) → "setting"/"axis"; "smoke-test" → "trial run"; "no-op"(×2) → "an inert branch that leaves the input ordering unchanged"; "day-of-discovery test" → "original test". "harness" retained (load-bearing). grep confirms zero residual occurrences of the four banned terms. (ACCEPT / PASS.)
+
+14. **C8 — §1.4 contributions de-cluttered.** Moved the two inventory caveats (static-clustering yields no distinct cell; ablation under QD ordering only ⇒ within-QD sensitivity, not interaction) out of the fourth contribution into §3.5.6 where the run inventory lives. §1.4 now four clean contribution statements. (ACCEPT / PASS.)
+
+15. **C9 — §1.3 lead-in (`tex:196`).** "This thesis addresses a single question:" → "… the following research question:". §1.4-close and §6 "single … question" framing left as deliberate, per the reviewer's recommendation. (ACCEPT / PASS.)
+
+16. **Part C repetition cuts (R1–R5)** — applied by prose-polisher subagent under fixed constraints (British English; no em-dashes/footnotes/caption growth; no numeric or attribution changes; the two +0.069 meanings kept distinct).
+    - R1 (unexecuted lexicographic/seeded-random arms): orchestrator pre-cut §1.4 / §2.3 / §3.2.1 to bare parentheticals; subagent cut §4.1.3, §4.2.1, and two appendix mentions. Full statements kept at §3.3.4 (def), §3.5.6 (inventory), §5.3 (treatment), §5.5 (follow-up #4).
+    - R2 (rebalance-grid/harness asymmetry): cut §4.2.2, §4.3.1, the §4.3.2 cluster (consolidated to one ref), §5.4 to "(harness-conditional; …)". Full at §3.6.3 and §5.3; one sentence at §5.5 (#5).
+    - R3 (unexecuted Ledoit–Wolf/EWMA): cut §4.2.2, §4.3.2, §5.1, §5.4, App. k-decomposition. Full at §3.6.2 and §5.3; §5.5 (#2).
+    - R4 ("canonical"): dropped the redundant "canonical" in ~30 body-prose sites → "primary (quasi-diagonal) cell". Kept at first results use (§4.2.1), the §3.6.4 definitional use, and all table captions/rows. Unrelated word-sense "canonical" (λ=0.94, HRP construction, data-cleaning cases, lopez2016hrp spec) untouched.
+    - R5 (§5.3 cross-ref density): orchestrator deduped two within-paragraph repeats (§3.5.6 caveat repointed to `sec:research-implications`; removed an adjacent duplicate in §5.5 #4). The literal ≤20 target is **not met** (55 refs); judged unachievable without removing substantive navigation refs (PSD, walk-forward, full treatments) that are not repetition artefacts. The 12 new short-tag parentheticals match the reviewer's own "(not executed; §5.3)" form.
+    - Reviewer (PASS). Numeric-diff audit: only intentional net number changes (45.1→45.0, +0.069 added, one 1.0 removed by clipping dedup). All `\ref`/`\cite` resolve; braces balanced.
+
+### Reported to author — NOT actioned (require author judgement / out-of-repo regeneration)
+
+- **E3 — Figure 11 annotation rounding. NO EDIT POSSIBLE HERE.** The string "+0.035" does not exist in the `.tex` or in `central_ladder.pdf`; the only annotation drawn is "95% CI [-0.054, +0.123]" (no point gap). Verifier finding: the **true unrounded QD−ACG GMV gap is 0.034662, which rounds to 0.035**, so the figure's implied value is the faithful one and the body's "+0.034" (= 0.827−0.793, round-operands) is the double-rounded artefact, recurring in ~11 body sites. Changing the body to +0.035 is a multi-site numeric decision for the author; the figure itself can only change by regenerating the PDF in the (frozen, out-of-repo) plotting script. Left for author.
+- **D2 — §4.1.4 permutation-stability redline. NOT APPLIED (verification failed).** The reviewer's redline converts hedged verbs ("should form", "expected to") into asserted observations, conditional on the bracketed [VERIFY] checks passing. From-scratch reproduction of the 11 QD leaf orders (the Kendall-τ table and its generating code are absent from the repo) shows: (a) SPY/QQQ/IWM contiguous 11/11 — TRUE; (c) GLD/SLV adjacent 11/11 — TRUE; but **(b) SHY→IEF→TLT is NOT a contiguous run in any fold (LQD and TIP always interleave the Treasuries); (d) GLD never sits adjacent to the rates block; (e) safe-haven FX is rates-attached in every regime, not regime-conditional**; and the τ=0.409 minimum could not be reproduced. Converting hedge→assertion would inject false universals. The reproduction is itself unverifiable against the author's original (now-absent) script, so this is a genuine author-judgement point: verify (b)/(d)/(e)/the Kendall table against the real fold permutations before changing the register; if a check fails, state the observed rate, do not revert to "should".
+
+### Gates (post-edit, Stage E)
+
+- Register sweep: grep returns zero "knob" / "smoke-test" / "no-op" / "day-of-discovery" / "CNN-kernel-widened" / "QIS".
+- No new `\footnote`; no lengthened captions (both author constraints honoured).
+- Em-dash guard: only sanctioned occurrences remain (TikZ preamble comment dividers 944–993; `---` n/a cells in `tab:portfolio-master` 1480–1481).
+- Static ref integrity: 114 labels, 100 ref keys, 0 unresolved. Static cite integrity: 93 bib entries, 93 cited keys, 0 missing. Brace balance 0.
+- Numeric-diff audit: net number changes limited to the three intentional edits above.
+- NOT runnable on host: PDF compile (no TeX toolchain) and `latex-layout-auditor`. Author to compile `pdflatex → biber → pdflatex → pdflatex` and confirm the Fang arXiv id renders.

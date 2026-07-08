@@ -90,17 +90,17 @@
 
   <ul class="bullets" style="margin-top:14px;">
     <li class="fragment" data-fragment-index="2"><strong>Exactly one moving part:</strong> the ordering of the 32 assets on the input grid</li>
-    <li class="fragment" data-fragment-index="3">Treatment: hierarchical quasi-diagonal ordering; control: asset-class-grouped ordering</li>
-    <li class="fragment" data-fragment-index="4">The frozen knobs return later: seven are wiggled one at a time, ordering held fixed, to measure the pipeline's own run-to-run noise</li>
+    <li class="fragment" data-fragment-index="3">Treatment: hierarchical quasi-diagonal ordering; control: asset-class-grouped ordering; 3 seeds &times; 11 folds each, <strong>66 trained models</strong></li>
+    <li class="fragment" data-fragment-index="4">The frozen knobs return later: seven are wiggled one at a time, ordering held fixed; that drift is the <strong>noise envelope</strong> any ordering gap must beat</li>
   </ul>
 
   <aside class="notes">
-    <p><strong>~50s &middot; One moving part: asset ordering</strong></p>
+    <p><strong>~55s &middot; One moving part: asset ordering</strong></p>
     <ul>
       <li>The orange box: the <strong>only moving part</strong>; everything else <strong>frozen</strong> <strong style="color:#eb6834;">&#9654;</strong></li>
       <li>Switch: <strong>quasi-diagonal</strong> treatment <strong style="color:#eb6834;">&#9654;</strong> flips to <strong>asset-class-grouped</strong> control <strong style="color:#eb6834;">&#9654;</strong></li>
-      <li>Same universe, seeds, folds: any gap = <strong>ordering alone</strong> <strong style="color:#eb6834;">&#9654;</strong></li>
-      <li><strong>7 frozen knobs</strong> return at chapter end: the noise yardstick <strong style="color:#eb6834;">&#9654;</strong></li>
+      <li>Same universe, seeds, folds, <strong>66 trained models</strong>: any gap = <strong>ordering alone</strong> <strong style="color:#eb6834;">&#9654;</strong></li>
+      <li><strong>7 frozen knobs</strong> wiggled later, ordering fixed: their drift = the <strong>noise envelope</strong> any gap must beat <strong style="color:#eb6834;">&#9654;</strong></li>
       <li>Stages left to right, data first <strong style="color:#2a78d6;">&#9654;&#9654;</strong></li>
     </ul>
   </aside>
@@ -416,130 +416,22 @@
   <ul class="bullets" style="font-size:.6em; margin-top:10px;">
     <li class="fragment" data-fragment-index="1">A 5&times;5&times;5 window slides across rows, columns and days; <strong>no pooling anywhere</strong>, since pooling would blur the positions, and the positions are the whole experiment</li>
     <li class="fragment" data-fragment-index="2">One linear layer squeezes 36,864 numbers into 256, a 144:1 compression</li>
+    <li class="fragment" data-fragment-index="3"><strong>Memory, then focus</strong>: the LSTM carries volatility-clustering persistence; attention re-weights which past days matter, so a recent shock outweighs a long calm</li>
     <li class="fragment" data-fragment-index="5">Output: 528 entries; symmetrise, matrix exponential, un-permute: the exp map guarantees a positive-definite covariance</li>
   </ul>
 
   <aside class="notes">
-    <p><strong>~55s &middot; Whole pipeline; watch the funnel</strong></p>
+    <p><strong>~60s &middot; Whole pipeline; watch the funnel</strong></p>
     <ul>
       <li> <strong style="color:#eb6834;">&#9654;</strong> Input: the <strong>60-day film</strong> of matrices <strong style="color:#eb6834;">&#9654;</strong></li>
       <li><strong>3D CNN &times;2</strong>: 5&times;5&times;5 window; <strong>no pooling</strong>, positions are the experiment <strong style="color:#eb6834;">&#9654;</strong></li>
       <li>The orange funnel: <strong>36,864 &#8594; 256</strong>, a <strong>144:1</strong> squeeze; comes back in the limitations <strong style="color:#eb6834;">&#9654;</strong></li>
-      <li><strong>LSTM &times;7</strong>, then <strong>attention &middot; 16 heads</strong> <strong style="color:#eb6834;">&#9654;</strong></li>
+      <li><strong>LSTM &times;7 = memory</strong>: volatility clustering persists; <strong>attention &middot; 16 heads = focus</strong>: a recent shock outweighs a long calm <strong style="color:#eb6834;">&#9654;</strong></li>
       <li>Last step &#8594; head: <strong>528</strong> entries <strong style="color:#eb6834;">&#9654;</strong></li>
-      <li>Symmetrise, <strong>matrix exp</strong>, un-permute: <strong>positive definite</strong> by construction <strong style="color:#2a78d6;">&#9654;&#9654;</strong></li>
-    </ul>
-  </aside>
-</section>
-
-<section id="p2-slide-13">
-  <h2 class="head">Two temporal stages: memory, then focus</h2>
-
-  <div class="cols">
-    <div class="col vcenter">
-      <ul class="bullets">
-        <li class="fragment" data-fragment-index="0">The CNN hands <strong>one feature vector per day</strong>; both stages read that 60-day sequence</li>
-        <li class="fragment" data-fragment-index="1"><strong>Memory &#183; LSTM</strong> (Hochreiter &amp; Schmidhuber, 1997): captures volatility-clustering persistence, keeps the full hidden sequence</li>
-        <li class="fragment" data-fragment-index="2"><strong>Focus &#183; attention</strong> (Vaswani et al., 2017): re-weights which past days matter, so a recent shock outweighs a long calm</li>
-      </ul>
-    </div>
-    <div class="col-wide">
-      <div class="viz">
-        <svg viewBox="0 0 640 385" role="img" aria-label="Attention-weight strip over 60 time-steps with a recent shock cluster, multiple heads collapsing into a combined output">
-          <defs>
-            <marker id="p2-m14" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
-              <path d="M0,0 L10,5 L0,10 z" fill="var(--axis)"/>
-            </marker>
-            <linearGradient id="p2-attgrad" x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0" stop-color="#2a78d6" stop-opacity="0.06" />
-              <stop offset="1" stop-color="#2a78d6" stop-opacity="1" />
-            </linearGradient>
-          </defs>
-
-          <!-- other heads, faint parallel strips -->
-          <g>
-            <g opacity="0.35">
-            <text x="55" y="52" font-size="12" class="t-mut">other heads, different patterns</text>
-            <rect x="55" y="60" width="540" height="24" rx="4" fill="var(--c-qd)" opacity="0.12" />
-            <rect x="120" y="60" width="40" height="24" fill="var(--c-qd)" opacity="0.5" />
-            <rect x="330" y="60" width="30" height="24" fill="var(--c-qd)" opacity="0.4" />
-            <rect x="45" y="94" width="540" height="24" rx="4" fill="var(--c-qd)" opacity="0.12" />
-            <rect x="230" y="94" width="46" height="24" fill="var(--c-qd)" opacity="0.5" />
-            <rect x="470" y="94" width="28" height="24" fill="var(--c-qd)" opacity="0.4" />
-            </g>
-          </g>
-
-          <!-- annotations: calm stretch, recent shock -->
-          <g>
-            <text x="155" y="136" text-anchor="middle" font-size="12.5">calm stretch</text>
-            <line class="axisline" x1="60" y1="144" x2="250" y2="144" />
-            <text x="551" y="136" text-anchor="middle" font-size="12.5">recent shock</text>
-            <line class="axisline" x1="551" y1="141" x2="551" y2="148" />
-          </g>
-
-          <!-- main attention strip: 30 cells for 60 time-steps -->
-          <g>
-            <rect x="40"  y="152" width="17" height="36" rx="2" fill="var(--c-qd)" opacity="0.10"/>
-            <rect x="59"  y="152" width="17" height="36" rx="2" fill="var(--c-qd)" opacity="0.08"/>
-            <rect x="78"  y="152" width="17" height="36" rx="2" fill="var(--c-qd)" opacity="0.12"/>
-            <rect x="97"  y="152" width="17" height="36" rx="2" fill="var(--c-qd)" opacity="0.09"/>
-            <rect x="116" y="152" width="17" height="36" rx="2" fill="var(--c-qd)" opacity="0.11"/>
-            <rect x="135" y="152" width="17" height="36" rx="2" fill="var(--c-qd)" opacity="0.08"/>
-            <rect x="154" y="152" width="17" height="36" rx="2" fill="var(--c-qd)" opacity="0.13"/>
-            <rect x="173" y="152" width="17" height="36" rx="2" fill="var(--c-qd)" opacity="0.10"/>
-            <rect x="192" y="152" width="17" height="36" rx="2" fill="var(--c-qd)" opacity="0.09"/>
-            <rect x="211" y="152" width="17" height="36" rx="2" fill="var(--c-qd)" opacity="0.14"/>
-            <rect x="230" y="152" width="17" height="36" rx="2" fill="var(--c-qd)" opacity="0.22"/>
-            <rect x="249" y="152" width="17" height="36" rx="2" fill="var(--c-qd)" opacity="0.30"/>
-            <rect x="268" y="152" width="17" height="36" rx="2" fill="var(--c-qd)" opacity="0.20"/>
-            <rect x="287" y="152" width="17" height="36" rx="2" fill="var(--c-qd)" opacity="0.12"/>
-            <rect x="306" y="152" width="17" height="36" rx="2" fill="var(--c-qd)" opacity="0.10"/>
-            <rect x="325" y="152" width="17" height="36" rx="2" fill="var(--c-qd)" opacity="0.09"/>
-            <rect x="344" y="152" width="17" height="36" rx="2" fill="var(--c-qd)" opacity="0.13"/>
-            <rect x="363" y="152" width="17" height="36" rx="2" fill="var(--c-qd)" opacity="0.11"/>
-            <rect x="382" y="152" width="17" height="36" rx="2" fill="var(--c-qd)" opacity="0.10"/>
-            <rect x="401" y="152" width="17" height="36" rx="2" fill="var(--c-qd)" opacity="0.15"/>
-            <rect x="420" y="152" width="17" height="36" rx="2" fill="var(--c-qd)" opacity="0.12"/>
-            <rect x="439" y="152" width="17" height="36" rx="2" fill="var(--c-qd)" opacity="0.18"/>
-            <rect x="458" y="152" width="17" height="36" rx="2" fill="var(--c-qd)" opacity="0.16"/>
-            <rect x="477" y="152" width="17" height="36" rx="2" fill="var(--c-qd)" opacity="0.25"/>
-            <rect x="496" y="152" width="17" height="36" rx="2" fill="var(--c-qd)" opacity="0.40"/>
-            <rect x="515" y="152" width="17" height="36" rx="2" fill="var(--c-qd)" opacity="0.65"/>
-            <rect x="534" y="152" width="17" height="36" rx="2" fill="var(--c-qd)" opacity="0.85"/>
-            <rect x="553" y="152" width="17" height="36" rx="2" fill="var(--c-qd)" opacity="1.00"/>
-            <rect x="572" y="152" width="17" height="36" rx="2" fill="var(--c-qd)" opacity="0.80"/>
-            <rect x="591" y="152" width="17" height="36" rx="2" fill="var(--c-qd)" opacity="0.45"/>
-            <text x="40" y="210" font-size="12" class="t-mut">day t&#8722;59</text>
-            <text x="608" y="210" text-anchor="end" font-size="12" class="t-mut">day t</text>
-          </g>
-
-          <!-- collapse into combined output -->
-          <g>
-            <line class="axisline" x1="40" y1="220" x2="316" y2="256" />
-            <line class="axisline" x1="608" y1="220" x2="332" y2="256" />
-            <line class="axisline" x1="324" y1="256" x2="324" y2="272" marker-end="url(#p2-m14)" />
-            <rect x="234" y="276" width="180" height="40" rx="8" fill="var(--surface)" stroke="var(--axis)" />
-            <text x="324" y="301" text-anchor="middle" font-size="14" font-weight="600" class="t-ink">combined output</text>
-          </g>
-
-          <!-- weight legend -->
-          <g>
-            <rect x="40" y="352" width="170" height="12" fill="url(#p2-attgrad)" stroke="var(--grid)" />
-            <text x="222" y="363" font-size="12" class="t-mut">attention weight: low &#8594; high</text>
-          </g>
-        </svg>
-      </div>
-    </div>
-  </div>
-
-  <aside class="notes">
-    <p><strong>~30s &middot; Memory, then focus</strong></p>
-    <ul>
-      <li> <strong style="color:#eb6834;">&#9654;</strong> CNN hands over <strong>one vector per day</strong> <strong style="color:#eb6834;">&#9654;</strong></li>
-      <li><strong>LSTM = memory</strong>: volatility clustering persists <strong style="color:#eb6834;">&#9654;</strong></li>
-      <li><strong>Attention = focus</strong>: a recent shock outweighs a long calm</li>
+      <li>Symmetrise, <strong>matrix exp</strong>, un-permute: <strong>positive definite</strong> by construction</li>
       <li><em>Machine built; now what a forecast must do to be worth anything: build a portfolio</em> <strong style="color:#2a78d6;">&#9654;&#9654;</strong></li>
     </ul>
   </aside>
 </section>
+
 

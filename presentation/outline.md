@@ -1,14 +1,13 @@
 # Purpose
 A markdown record of the reveal.js defence deck: running order, on-screen intent, and speaker cues per slide. This file is the **benchmark** for the deck: `index.html` (via `slides_part*.html`) must match it, and the deck's `<aside class="notes">` mirror the cue blocks below.
 
-The main deck is **35 sections** (five chapters, each opening with a divider), then an appendix divider and 28 backup figures. The notes are cue cards for free speaking, not verbatim scripts: keyword bullets with the load-bearing terms bolded, and embedded advance markers (▶ = press for the next build on this slide, ▶▶ = press for the next slide; marker counts match each slide's fragments exactly). Cue targets sum to ~20:30; spoken freely this lands near **17-18 minutes**.
+The main deck is **35 sections** (five chapters, each opening with a divider), then an appendix divider and 28 backup figures. The notes are cue cards for free speaking, not verbatim scripts: keyword bullets with the load-bearing terms bolded, and embedded advance markers (▶ = press for the next build on this slide, ▶▶ = press for the next slide; marker counts match each slide's fragments exactly). Cue targets sum to ~18:35; spoken freely this lands near **15-16 minutes**.
 
 # Structure
-- **Five chapters, build the machine first, read the results second.** 01 The Problem, 02 Literature Review, 03 Methodology (which folds in the whole test-and-evaluation rig), 04 The Results, 05 Conclusion. All five open with a divider (the only chapter-navigation device; content slides carry no numbered kicker). Dividers are shown, not narrated: ~5s each, except the results divider, which keeps a one-sentence roadmap (~10s) because the results chapter now runs six content slides.
-- **Methodology order (13-23):** an intro/roadmap slide, the data, then immediately the walk-forward protocol (folds are defined before anything is "refit per fold"), building the ordering, then the machine (pipeline with the CNN folded in, temporal stages), then the rig: portfolios, comparison + noise envelope, target & loss, and the block-decomposition prediction, which ends the chapter and bridges into the results. The full 3D-CNN mechanics slide lives in the appendix (A-25).
-- **Results are six slides:** the accuracy tie, the DCC QLIKE comparison on its own beat, the between-block trace, the value ladder (with the never-buried headline: the forecast clears the no-forecast floor on GMV, not on HRP), the benchmarks-in-context beat (1/N and the harness-conditional DCC edge), and the null made precise. Mechanism/Kendall-tau and the full Sharpe-gap reconciliation live in the appendix.
+- **Five chapters, build the machine first, read the results second.** 01 The Problem, 02 Literature Review, 03 Methodology (which folds in the whole test-and-evaluation rig), 04 The Results, 05 Conclusion. All five open with a divider (the only chapter-navigation device; content slides carry no numbered kicker). Dividers are shown, not narrated: ~5s each, except the results divider, which keeps a one-sentence roadmap (~10s) because the results chapter runs five content slides.
+- **Methodology order (13-21):** an intro/roadmap slide (which also carries the 66-model budget and names the noise envelope), the data, then immediately the walk-forward protocol (folds are defined before anything is "refit per fold"), building the ordering, the full pipeline (CNN, funnel, LSTM-memory and attention-focus folded into one slide), then the rig: portfolios, target & loss, and the block-decomposition prediction, which ends the chapter and bridges into the results. The full 3D-CNN mechanics slide lives in the appendix (A-25).
+- **Results are five slides:** the accuracy tie with the executed DCC benchmark folded in as the final beat, the between-block trace, the value ladder (with the never-buried headline: the forecast clears the no-forecast floor on GMV, not on HRP), the benchmarks-in-context beat (1/N and the harness-conditional DCC edge), and the null made precise. Mechanism/Kendall-tau and the full DCC detail live in the appendix (A-15, A-24).
 - **Delivery rule:** one interpreted headline; in the results, describe what is *observed* rather than re-reading the on-screen figures. The headline ordering numbers appear once, labelled, on the null slide (pooled +0.034 / day-level +0.069); the 1/N harness drift is spoken in words, never as a bare "+0.069", because the thesis flags the numerical coincidence between the two as exactly that, a coincidence. Off-screen figures live in an "if asked" note or the appendix. The named significance tests (JKM/DSR) are not on the main deck; the results state significance in plain words.
-- **Hard cue targets** for the split results beats are acceptance criteria, not aspirations: 26a ~35s, 26b ~35s, 28a ~40s, 28b ~35s.
 
 ---
 
@@ -34,25 +33,21 @@ The main deck is **35 sections** (five chapters, each opening with a divider), t
 | 16 | slide-walkforward | 03 Methodology | Train on the past, test on a year never seen |
 | 17 | slide-17 | 03 Methodology | Building the ordering: cluster once per fold, then permute |
 | 18 | p2-slide-11 | 03 Methodology | The full pipeline: from 4,521 days of prices to a portfolio weight |
-| 19 | p2-slide-13 | 03 Methodology | Two temporal stages: memory, then focus |
-| 20 | slide-22 | 03 Methodology | Two ways to spend a covariance forecast |
-| 21 | slide-20 | 03 Methodology | A head-to-head with a fixed budget, and a yardstick for noise |
-| 22 | slide-losses | 03 Methodology | Two losses, two jobs: train on Frobenius, judge on QLIKE |
-| 23 | slide-channels | 03 Methodology | A covariance matrix holds three kinds of entry, and theory says ordering helps just one |
-| 24 | slide-div05 | 04 The Results | The results |
-| 25 | slide-23 | 04 The Results | The two orderings tie on accuracy |
-| 26 | slide-dccacc | 04 The Results | On QLIKE, the deep models lead the executed DCC benchmark |
-| 27 | slide-25 | 04 The Results | A directional trace where the theory said to look, but it does not separate |
-| 28 | slide-24 | 04 The Results | Both orderings land on the same rung, and the forecast pays only where the matrix is the whole game |
-| 29 | slide-bench | 04 The Results | Benchmarks in context: equal weight, and DCC on a different harness |
-| 30 | slide-27 | 04 The Results | The ordering gap sits inside the model's own noise |
-| 31 | slide-div06 | 05 Conclusion | Conclusion |
-| 32 | slide-29 | 05 Conclusion | Order the matrix for clarity, not for an edge |
-| 33 | slide-28 | 05 Conclusion | Limitations and Critical Appraisal |
-| 34 | slide-30 | 05 Conclusion | Conclusion and Contributions |
-| 35 | slide-31 | 05 Conclusion | Thank you |
-| 36 | slide-appendix | Appendix | Back-pocket figures for Q&A (divider) |
-| 37-64 | slide-a01 … slide-a28 | Appendix | 28 reusable thesis figures and tables |
+| 19 | slide-22 | 03 Methodology | Two ways to spend a covariance forecast |
+| 20 | slide-losses | 03 Methodology | Two losses, two jobs: train on Frobenius, judge on QLIKE |
+| 21 | slide-channels | 03 Methodology | A covariance matrix holds three kinds of entry, and theory says ordering helps just one |
+| 22 | slide-div05 | 04 The Results | The results |
+| 23 | slide-23 | 04 The Results | The two orderings tie on accuracy, and both lead the executed benchmark |
+| 24 | slide-25 | 04 The Results | A directional trace where the theory said to look, but it does not separate |
+| 25 | slide-24 | 04 The Results | Both orderings land on the same rung, and the forecast pays only where the matrix is the whole game |
+| 26 | slide-bench | 04 The Results | Benchmarks in context: equal weight, and DCC on a different harness |
+| 27 | slide-27 | 04 The Results | The ordering gap sits inside the model's own noise |
+| 28 | slide-div06 | 05 Conclusion | Conclusion |
+| 29 | slide-29 | 05 Conclusion | Order the matrix for clarity, not for an edge |
+| 30 | slide-28 | 05 Conclusion | Limitations and Critical Appraisal |
+| 31 | slide-31 | 05 Conclusion | Thank you |
+| 32 | slide-appendix | Appendix | Back-pocket figures for Q&A (divider) |
+| 33-60 | slide-a01 … slide-a28 | Appendix | 28 reusable thesis figures and tables |
 
 ---
 
@@ -163,7 +158,7 @@ The main deck is **35 sections** (five chapters, each opening with a divider), t
 - Lens A · accuracy: predicted vs realised matrix ▶
 - Lens B · portfolios: GMV + HRP, out of sample ▶▶
 
-# 03 Methodology — the machine, then how I evaluate (slides 13-23)
+# 03 Methodology — the machine, then how I evaluate (slides 13-21)
 
 ## Slide 13: Methodology · DIVIDER
 **Cue:** ~5s · Chapter pivot
@@ -172,13 +167,13 @@ The main deck is **35 sections** (five chapters, each opening with a divider), t
 - Chapter three: the machine, and the rig that tests it ▶▶
 
 ## Slide 14: The experiment: one pipeline, one moving part
-**Cue:** ~50s · One moving part: asset ordering
+**Cue:** ~55s · One moving part: asset ordering
 
 **Spoken (bulleted):**
 - The orange box: the only moving part; everything else frozen ▶
 - Switch: quasi-diagonal treatment ▶ flips to asset-class-grouped control ▶
-- Same universe, seeds, folds: any gap = ordering alone ▶
-- 7 frozen knobs return at chapter end: the noise yardstick ▶
+- Same universe, seeds, folds, 66 trained models: any gap = ordering alone ▶
+- 7 frozen knobs wiggled later, ordering fixed: their drift = the noise envelope any gap must beat ▶
 - Stages left to right, data first ▶▶
 
 ## Slide 15: A 32-instrument cross-asset universe spanning multiple market regimes
@@ -208,26 +203,18 @@ The main deck is **35 sections** (five chapters, each opening with a divider), t
 - W = T = F = 60: timescales aligned by design ▶▶
 
 ## Slide 18: The full pipeline: from 4,521 days of prices to a portfolio weight
-**Cue:** ~55s · Whole pipeline; watch the funnel
+**Cue:** ~60s · Whole pipeline; watch the funnel
 
 **Spoken (bulleted):**
 - ▶ Input: the 60-day film of matrices ▶
 - 3D CNN ×2: 5×5×5 window; no pooling, positions are the experiment ▶
 - The orange funnel: 36,864 → 256, a 144:1 squeeze; comes back in the limitations ▶
-- LSTM ×7, then attention · 16 heads ▶
+- LSTM ×7 = memory: volatility clustering persists; attention · 16 heads = focus: a recent shock outweighs a long calm ▶
 - Last step → head: 528 entries ▶
-- Symmetrise, matrix exp, un-permute: positive definite by construction ▶▶
-
-## Slide 19: Two temporal stages: memory, then focus
-**Cue:** ~30s · Memory, then focus
-
-**Spoken (bulleted):**
-- ▶ CNN hands over one vector per day ▶
-- LSTM = memory: volatility clustering persists ▶
-- Attention = focus: a recent shock outweighs a long calm
+- Symmetrise, matrix exp, un-permute: positive definite by construction
 - Machine built; now what a forecast must do to be worth anything: build a portfolio ▶▶
 
-## Slide 20: Two ways to spend a covariance forecast
+## Slide 19: Two ways to spend a covariance forecast
 **Cue:** ~40s · Two allocators that matter
 
 **Spoken (bulleted):**
@@ -235,18 +222,7 @@ The main deck is **35 sections** (five chapters, each opening with a divider), t
 - HRP: never inverts the matrix, robust where the optimiser is fragile ▶
 - Both ~quarterly, 10 bps: every number is post-cost ▶▶
 
-## Slide 21: A head-to-head with a fixed budget, and a yardstick for noise
-**Cue:** ~45s · The budget, and the envelope
-
-**Spoken (bulleted):**
-- ▶ The budget, all arms executed; DCC caveat now: 4 vs 5 rebalances/yr ▶
-- 66 trained models: 2 orderings × 3 seeds × 11 folds ▶
-- 7 perturbations: the promised knob-wiggling, ordering fixed ▶
-- That drift = the noise envelope: ordering must beat it ▶▶
-
-**If asked (why "quarterly" makes five):** the deep grid is built on the checkpoint-aligned date index, which lands five rebalance points in a 252-day window; the DCC harness uses calendar quarter-ends, which lands four.
-
-## Slide 22: Two losses, two jobs: train on Frobenius, judge on QLIKE
+## Slide 20: Two losses, two jobs: train on Frobenius, judge on QLIKE
 **Cue:** ~40s · Two losses, two jobs
 
 **Spoken (bulleted):**
@@ -255,7 +231,7 @@ The main deck is **35 sections** (five chapters, each opening with a divider), t
 - Exactly the min-variance investor's fear
 - One more idea, then results ▶▶
 
-## Slide 23: A covariance matrix holds three kinds of entry, and theory says ordering helps just one
+## Slide 21: A covariance matrix holds three kinds of entry, and theory says ordering helps just one
 **Cue:** ~45s · A sharp, falsifiable prediction
 
 **Spoken (bulleted):**
@@ -263,39 +239,30 @@ The main deck is **35 sections** (five chapters, each opening with a divider), t
 - The falsifiable prediction: if ordering helps anywhere, it helps between groups
 - Hold that. Now, the results ▶▶
 
-# 04 The Results (slides 24-30)
+# 04 The Results (slides 22-27)
 
-## Slide 24: The results · DIVIDER
+## Slide 22: The results · DIVIDER
 **Cue:** ~10s · Chapter pivot with roadmap
 
 **Spoken (bulleted):**
 - Chapter four: accuracy, then portfolios, then what the null does and does not say ▶▶
 
-## Slide 25: The two orderings tie on accuracy
-**Cue:** ~35s · The tie
+## Slide 23: The two orderings tie on accuracy, and both lead the executed benchmark
+**Cue:** ~45s · The tie, and the executed benchmark
 
 **Spoken (bulleted):**
 - ▶ First lens: a tie; estimates even lean the wrong way ▶
 - Frob p = 0.24 ▶ QLIKE p = 0.081: neither rejects ▶
 - Run-to-run spread ≈ 17× the ordering gap: noise dwarfs signal ▶
 - Changed the picture, not the accuracy ▶
-- Violet bar landing: the classical benchmark, next slide ▶▶
+- Violet bar: both arms lead the executed DCC on QLIKE (33.08, COVID fold 82.60); deep scored off-objective, so context within the executed set, not a ranking ▶▶
 
+**If asked (who wins ex-COVID):** the deep lead is strongest under stress, weaker in calm regimes; per-fold QLIKE is appendix A-9, the DCC comparison A-15.
+**If asked (where is DCC's Frobenius bar):** Frobenius on the log-matrix is a deep-family training diagnostic only; QLIKE is the one loss surface both families share.
+**If asked (what did the benchmark buy):** the noise calibration and the leading-PSR cell within the executed set; a harness-reconciled rerun would resolve the portfolio ranking.
 **If asked (accuracy leans one way, Sharpe the other):** both gaps sit an order of magnitude inside their own noise, roughly 17:1 on QLIKE and 8:1 on paired Sharpe, so two sub-noise point estimates disagreeing in sign is expected, not anomalous. Mechanically, the QLIKE lean comes from the stress folds while Sharpe integrates the whole panel; the thesis leaves the transmission channel explicitly open and names a realised-variance decomposition as the instrument to settle it.
 
-## Slide 26: On QLIKE, the deep models lead the executed DCC benchmark
-**Cue:** ~35s · A conditional lead, reported not ranked
-
-**Spoken (bulleted):**
-- ▶ Against classical: deep leads on QLIKE: 19.35 / 20.31 vs 33.08 ▶
-- Edge concentrated in one regime: COVID fold, 82.60 ▶ ▶
-- Reported within the executed set, deep scored off-objective: impressive, not rankable ▶ ▶▶
-
-**If asked (who wins ex-COVID):** the deep lead is strongest under stress and weaker in calm regimes; per-fold QLIKE is appendix A-9, the DCC comparison A-15.
-**If asked (where is DCC's Frobenius bar):** Frobenius on the log-matrix is a deep-family training diagnostic only; QLIKE is the one loss surface both families share.
-**If asked (what did the benchmark buy):** the noise calibration and the leading-PSR cell within the executed set; a harness-reconciled rerun is the named instrument that would resolve the portfolio ranking.
-
-## Slide 27: A directional trace where the theory said to look, but it does not separate
+## Slide 24: A directional trace where the theory said to look, but it does not separate
 **Cue:** ~45s · The trace, as predicted, honestly sized
 
 **Spoken (bulleted):**
@@ -306,7 +273,7 @@ The main deck is **35 sections** (five chapters, each opening with a divider), t
 
 **If asked :** , the fold-to-fold layout stability, the Kendall tau, is in the appendix.
 
-## Slide 28: Both orderings land on the same rung, and the forecast pays only where the matrix is the whole game
+## Slide 25: Both orderings land on the same rung, and the forecast pays only where the matrix is the whole game
 **Cue:** ~40s · The ladder, and the one clear positive
 
 **Spoken (bulleted):**
@@ -317,7 +284,7 @@ The main deck is **35 sections** (five chapters, each opening with a divider), t
 
 **If asked (mechanism):** HRP's recursive bisection never inverts the matrix and does not convert covariance precision into Sharpe; even the perfect-foresight reference de-risks rather than lifts return on HRP, which is also why that reference is not a Sharpe ceiling.
 
-## Slide 29: Benchmarks in context: equal weight, and DCC on a different harness
+## Slide 26: Benchmarks in context: equal weight, and DCC on a different harness
 **Cue:** ~35s · Context, then back to the verdict
 
 **Spoken (bulleted):**
@@ -325,7 +292,7 @@ The main deck is **35 sections** (five chapters, each opening with a divider), t
 - Dashed DCC: edges Sharpe, but 4 vs 5 rebalances, drift alone ≈ 0.07: no cross-harness ranking, either direction
 - Not a money machine; the controlled contrast is the point, and it is already answered ▶▶
 
-## Slide 30: The ordering gap sits inside the model's own noise
+## Slide 27: The ordering gap sits inside the model's own noise
 **Cue:** ~50s · Inside the model's own noise
 
 **Spoken (bulleted):**
@@ -338,15 +305,15 @@ The main deck is **35 sections** (five chapters, each opening with a divider), t
 **If asked (isn't +0.069 just your harness drift?):** the numerical coincidence is exactly that, a coincidence between two unrelated quantities: the drift is a harness artefact on the 1/N reference path, the differential an ordering contrast on GMV returns inside one shared harness.
 **If asked (the 15% cap manufactures the 99.5%):** partly mechanical, yes: the cap forces boundary-saturated weight vectors and drives the correlation. But the cap-free matrix surface also shows no ordering separation, and it leans mildly the other way, so the cap is not hiding a positive effect the portfolio layer suppressed. Unconstrained GMV is a listed extension.
 
-# 05 Conclusion (slides 31-35)
+# 05 Conclusion (slides 28-31)
 
-## Slide 31: Conclusion · DIVIDER
+## Slide 28: Conclusion · DIVIDER
 **Cue:** ~5s · Chapter pivot
 
 **Spoken (bulleted):**
 - Chapter five: what it all means ▶▶
 
-## Slide 32: Order the matrix for clarity, not for an edge
+## Slide 29: Order the matrix for clarity, not for an edge
 **Cue:** ~50s · The answer, and what to do with it
 
 **Spoken (bulleted):**
@@ -354,11 +321,11 @@ The main deck is **35 sections** (five chapters, each opening with a divider), t
 - Accuracy: no gain ▶ portfolios: inside noise ▶
 - Three takeaways: hierarchy is a lens, not a lever · spend forecasting where the matrix is the whole game · match horizon to rebalancing ▶▶
 
-## Slide 33: Limitations and Critical Appraisal
-**Cue:** ~50s · Power binds first
+## Slide 30: Limitations and Critical Appraisal
+**Cue:** ~50s · What constrains the null
 
 **Spoken (bulleted):**
-- ▶ Power binds first: below ≈ 0.25 Sharpe invisible; CI caps any edge at ~⅝ ▶
+- ▶ The layout itself moves: refit each fold, least stable between blocks (median τ 0.794): the CNN chases a shifting arrangement ▶
 - The 144:1 funnel may crush the very signal ordering preserves
 - So: suppressed-but-real or truly absent, no overclaim either way ▶
 - Scope: one benchmark, two arms, survivor bias ▶ DCC edge harness-conditional ▶▶
@@ -366,24 +333,16 @@ The main deck is **35 sections** (five chapters, each opening with a divider), t
 **If asked (why not remove the funnel?):** it was held fixed under the one-at-a-time focused-ablation budget, like every knob that isn't the ordering; sensitivity to the projection width is explicitly left to future work and the sweep is a named extension. The thesis names it as one of three compounding confounders, which is exactly why it refuses to adjudicate between a suppressed and an absent effect.
 **If asked (post-hoc power is circular):** the MDE is a design property, it comes from the arm correlation and the sample size alone and was knowable before any result; only the 12%-power figure uses the observed effect, and it is offered as transparency, not inference.
 
-## Slide 34: Conclusion and Contributions
-**Cue:** ~55s · A null you can trust
+## Slide 31: Thank you
+**Cue:** ~40s · Close and questions
 
 **Spoken (bulleted):**
-- A null done right is a result: ▶ controlled ordering test, bigger universe ▶ block-aware diagnostic ▶ executed DCC + architecture envelope ▶ power-aware null
-- Future: ▶ intraday for power ▶ full four-arm test ▶
-- “A null you can trust is worth more than a fragile positive”; thank you, questions ▶▶
-
-**If asked (Reis divergence):** see the slide 9 note; the one-breath version: Reis is 14 ETFs, one chronological split, COVID inside training; I have 32 cross-asset instruments, eleven held-out years with COVID as test stress, after costs. I replicate the floor-clearing result on GMV; what doesn't survive the harder setting is the edge over the classical benchmark.
-
-## Slide 35: Thank you
-**Cue:** ~10s · Thanks and questions
-
-**Spoken (bulleted):**
-- Thank the room; open for questions
+- Close on contributions: controlled ordering test, bigger cross-asset universe · block-aware diagnostic · executed DCC benchmark + architecture envelope · a power-aware null
+- Future: intraday data to lift power · the full four-arm test
+- “A null you can trust is worth more than a fragile positive”: thank you, questions
 - Appendix A-1 to A-28 behind this slide: jump via overview (ESC) or G + number
 
-# Appendix: reusable thesis figures (slides 36-64)
+# Appendix: reusable thesis figures (slides 32-60)
 
 Backup slides for Q&A, not presented in sequence.
 

@@ -32,8 +32,8 @@ Writes `thesis_presentation.pdf`: one page per slide, fragments in their final s
 
 - `_head.html` / `_tail.html`: page shell and Reveal config
 - `slides_part1.html`: slides 1-12 (front matter, chapter 01 The Problem, chapter 02 Literature Review)
-- `slides_part2.html`: slides 13-18 (chapter 03 Methodology, the machine: experiment intro, data, ordering, pipeline with the CNN folded in, temporal)
-- `slides_part3.html`: slides 19-23 (chapter 03 Methodology, the rig: walk-forward, portfolios, comparison + noise envelope, target&loss, the prediction)
+- `slides_part2.html`: slides 13-19 (chapter 03 Methodology, the machine: experiment intro, data, walk-forward protocol, ordering, pipeline with the CNN folded in, temporal)
+- `slides_part3.html`: slides 20-23 (chapter 03 Methodology, the rig: portfolios, comparison + noise envelope, target&loss, the prediction)
 - `slides_part4.html`: slides 24-35 (chapter 04 The Results incl. the split accuracy/DCC and ladder/benchmarks beats, chapter 05 Conclusion)
 - `slides_part5.html`: appendix A-1 to A-28
 

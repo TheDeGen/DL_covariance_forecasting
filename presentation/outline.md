@@ -5,7 +5,7 @@ The main deck is **35 sections** (five chapters, each opening with a divider), t
 
 # Structure
 - **Five chapters, build the machine first, read the results second.** 01 The Problem, 02 Literature Review, 03 Methodology (which folds in the whole test-and-evaluation rig), 04 The Results, 05 Conclusion. All five open with a divider (the only chapter-navigation device; content slides carry no numbered kicker). Dividers are shown, not narrated: ~5s each, except the results divider, which keeps a one-sentence roadmap (~10s) because the results chapter now runs six content slides.
-- **Methodology order (13-23):** an intro/roadmap slide, the data, building the ordering, then the machine (pipeline with the CNN folded in, temporal stages), then the rig, protocol first: walk-forward, portfolios, comparison + noise envelope, target & loss, and the block-decomposition prediction, which ends the chapter and bridges into the results. The full 3D-CNN mechanics slide lives in the appendix (A-25).
+- **Methodology order (13-23):** an intro/roadmap slide, the data, then immediately the walk-forward protocol (folds are defined before anything is "refit per fold"), building the ordering, then the machine (pipeline with the CNN folded in, temporal stages), then the rig: portfolios, comparison + noise envelope, target & loss, and the block-decomposition prediction, which ends the chapter and bridges into the results. The full 3D-CNN mechanics slide lives in the appendix (A-25).
 - **Results are six slides:** the accuracy tie, the DCC QLIKE comparison on its own beat, the between-block trace, the value ladder (with the never-buried headline: the forecast clears the no-forecast floor on GMV, not on HRP), the benchmarks-in-context beat (1/N and the harness-conditional DCC edge), and the null made precise. Mechanism/Kendall-tau and the full Sharpe-gap reconciliation live in the appendix.
 - **Delivery rule:** one interpreted headline; in the results, describe what is *observed* rather than re-reading the on-screen figures. The headline ordering numbers appear once, labelled, on the null slide (pooled +0.034 / day-level +0.069); the 1/N harness drift is spoken in words, never as a bare "+0.069", because the thesis flags the numerical coincidence between the two as exactly that, a coincidence. Off-screen figures live in an "if asked" note or the appendix. The named significance tests (JKM/DSR) are not on the main deck; the results state significance in plain words.
 - **Hard cue targets** for the split results beats are acceptance criteria, not aspirations: 26a ~35s, 26b ~35s, 28a ~40s, 28b ~35s.
@@ -31,10 +31,10 @@ The main deck is **35 sections** (five chapters, each opening with a divider), t
 | 13 | slide-div03 | 03 Methodology | Methodology |
 | 14 | slide-15 | 03 Methodology | The experiment: one pipeline, one moving part |
 | 15 | slide-16 | 03 Methodology | A 32-instrument cross-asset universe spanning multiple market regimes |
-| 16 | slide-17 | 03 Methodology | Building the ordering: cluster once per fold, then permute |
-| 17 | p2-slide-11 | 03 Methodology | The full pipeline: from 4,521 days of prices to a portfolio weight |
-| 18 | p2-slide-13 | 03 Methodology | Two temporal stages: memory, then focus |
-| 19 | slide-walkforward | 03 Methodology | Train on the past, test on a year never seen |
+| 16 | slide-walkforward | 03 Methodology | Train on the past, test on a year never seen |
+| 17 | slide-17 | 03 Methodology | Building the ordering: cluster once per fold, then permute |
+| 18 | p2-slide-11 | 03 Methodology | The full pipeline: from 4,521 days of prices to a portfolio weight |
+| 19 | p2-slide-13 | 03 Methodology | Two temporal stages: memory, then focus |
 | 20 | slide-22 | 03 Methodology | Two ways to spend a covariance forecast |
 | 21 | slide-20 | 03 Methodology | A head-to-head with a fixed budget, and a yardstick for noise |
 | 22 | slide-losses | 03 Methodology | Two losses, two jobs: train on Frobenius, judge on QLIKE |
@@ -188,9 +188,18 @@ The main deck is **35 sections** (five chapters, each opening with a divider), t
 - ▶ 32 instruments: 8 FX, 10 equity, 6 commodity, 8 rates & credit ▶
 - Span on purpose: trains through GFC, tested on COVID, tightening, 2025 tariffs ▶
 - 4,521 days, ~18 years ▶
-- Hard: 60-day window, assets rival observations; that noise floor is what ordering must beat ▶▶
+- Hard: 60-day window, assets rival observations; that noise floor is what ordering must beat
+- Before anything else: how I test on this data without cheating ▶▶
 
-## Slide 16: Building the ordering: cluster once per fold, then permute
+## Slide 16: Train on the past, test on a year never seen
+**Cue:** ~40s · No look-ahead
+
+**Spoken (bulleted):**
+- ▶ Walk-forward: expanding train, 11 folds 2015-2025 ▶
+- 120-day embargo: nothing leaks backwards ▶
+- Nothing sees the future: clustering, training, selection all refit per fold ▶▶
+
+## Slide 17: Building the ordering: cluster once per fold, then permute
 **Cue:** ~35s · The ordering, operationally
 
 **Spoken (bulleted):**
@@ -198,7 +207,7 @@ The main deck is **35 sections** (five chapters, each opening with a divider), t
 - Then eigen-floor → matrix log → 60-day tensor ▶
 - W = T = F = 60: timescales aligned by design ▶▶
 
-## Slide 17: The full pipeline: from 4,521 days of prices to a portfolio weight
+## Slide 18: The full pipeline: from 4,521 days of prices to a portfolio weight
 **Cue:** ~55s · Whole pipeline; watch the funnel
 
 **Spoken (bulleted):**
@@ -209,22 +218,14 @@ The main deck is **35 sections** (five chapters, each opening with a divider), t
 - Last step → head: 528 entries ▶
 - Symmetrise, matrix exp, un-permute: positive definite by construction ▶▶
 
-## Slide 18: Two temporal stages: memory, then focus
+## Slide 19: Two temporal stages: memory, then focus
 **Cue:** ~30s · Memory, then focus
 
 **Spoken (bulleted):**
 - ▶ CNN hands over one vector per day ▶
 - LSTM = memory: volatility clustering persists ▶
 - Attention = focus: a recent shock outweighs a long calm
-- Machine built; now the rig. First rule: never sees the future ▶▶
-
-## Slide 19: Train on the past, test on a year never seen
-**Cue:** ~40s · No look-ahead
-
-**Spoken (bulleted):**
-- ▶ Walk-forward: expanding train, 11 folds 2015-2025 ▶
-- 120-day embargo: nothing leaks backwards ▶
-- Nothing sees the future: clustering, training, selection all refit per fold ▶▶
+- Machine built; now what a forecast must do to be worth anything: build a portfolio ▶▶
 
 ## Slide 20: Two ways to spend a covariance forecast
 **Cue:** ~40s · Two allocators that matter

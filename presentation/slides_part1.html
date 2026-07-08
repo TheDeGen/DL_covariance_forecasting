@@ -131,12 +131,12 @@
   });
   </script>
   <aside class="notes">
-    <p><strong>~50s &middot; One hard input</strong></p>
+    <p><strong>~45s &middot; One hard input</strong></p>
     <ul>
-      <li>Everything downstream feeds on this one object. It records how every pair of assets moves together, the diagonal each asset with itself.</li>
-      <li>Why it matters: Markowitz optimisation turns exactly this into portfolio weights, so it sets how risk is balanced.</li>
-      <li>And why it's hard, two reasons. One, the parameters grow quadratically, 32 assets already means 528 numbers.</li>
-      <li>Two, Michaud's enigma: the optimiser amplifies estimation error instead of averaging it out.</li>
+      <li>Everything downstream feeds on this one object: how every pair of assets moves together.</li>
+      <li>It matters because Markowitz turns exactly this matrix into portfolio weights. Get it wrong, the weights are wrong.</li>
+      <li>And it's hard for two reasons. One, the parameters grow quadratically: 32 assets already means <strong>528</strong> numbers from a short window.</li>
+      <li>Two, Michaud's enigma: the optimiser doesn't average estimation error away, it seeks it out and leverages it.</li>
     </ul>
   </aside>
 </section>
@@ -168,17 +168,15 @@
     </div>
   </div>
   <div class="statement fragment" data-fragment-index="4" style="font-size: 0.64em; padding: 16px 24px; margin-top: 22px;">
-    The shared blind spot: all three <strong>impose a fixed, hand-chosen form</strong> and only model time. A deep model learns the pattern from the data instead, with no prescribed volatility law, so it can capture the <strong>non-linear, cross-sectional</strong> structure a rigid form misses.
+    The shared blind spot: all three <strong>impose a fixed, hand-chosen form</strong> and only model time. A deep model learns the pattern from the data, so it can capture the <strong>non-linear, cross-sectional</strong> structure a rigid form misses.
   </div>
   <aside class="notes">
-    <p><strong>~50s &middot; Three tools, one blind spot</strong></p>
+    <p><strong>~45s &middot; Three tools, one blind spot</strong></p>
     <ul>
-      <li>So how do people estimate this today? Three families, each with a strength and a catch.</li>
-      <li>Sample covariance is simple and unbiased, but unstable when assets rival observations.</li>
-      <li>Ledoit-Wolf shrinkage fixes the stability, but it's one static estimate, not a forecast.</li>
-      <li>DCC-GARCH lets correlations evolve, but forces one rigid form on every pair, and scales badly.</li>
+      <li>How do people estimate this today? Three families, each with a strength and a catch.</li>
+      <li>Sample covariance: honest but unstable when assets rival observations. Shrinkage fixes the stability, but it's one static estimate, not a forecast. DCC-GARCH lets correlations evolve, but forces one rigid law on every pair, and scales badly.</li>
       <li>The common thread: each imposes a fixed, hand-chosen form, and only models time.</li>
-      <li><em>A deep model learns the pattern from the data instead, with no prescribed law, so it can capture the non-linear, cross-sectional structure a rigid form misses. That's the opening this thesis works in.</em></li>
+      <li><em>A deep model learns the pattern from the data instead. That's the opening this thesis works in.</em></li>
     </ul>
   </aside>
 </section>
@@ -259,7 +257,7 @@
         <p style="font-size: 0.64em; font-weight: 700; margin: 0 0 4px 0;">Reis et al. (2026)</p>
         <p style="font-size: 0.5em; color: var(--ink-2); margin: 0 0 12px 0;">&#8220;CAB&#8221; &middot; 3D-CNN + BiLSTM + attention, my closest anchor</p>
         <p style="font-size: 0.52em; line-height: 1.4; margin: 0 0 10px 0; color: var(--ink);"><strong style="color:#0ca30c;">Good</strong> &middot; beats shrinkage and GARCH on matrix error</p>
-        <p style="font-size: 0.52em; line-height: 1.4; margin: 0; color: var(--ink-2);"><strong style="color:var(--c-neg);">Bad</strong> &middot; 14 ETFs, one regime, a fixed chronological split (trained to 2020, tested 2021&#8211;2023); ordering inherited</p>
+        <p style="font-size: 0.52em; line-height: 1.4; margin: 0; color: var(--ink-2);"><strong style="color:var(--c-neg);">Bad</strong> &middot; 14 ETFs, one regime, one chronological split; ordering inherited, never tested</p>
       </div>
     </div>
   </div>
@@ -267,11 +265,11 @@
     Both lean on the CNN reading <strong>neighbouring cells together</strong>, yet neither chose which assets end up as neighbours. Does that arrangement matter?
   </div>
   <aside class="notes">
-    <p><strong>~55s &middot; Two anchors, one untested variable</strong></p>
+    <p><strong>~45s &middot; Two anchors, one untested variable</strong></p>
     <ul>
       <li>Two studies asked a version of my question. Both stopped one step short.</li>
-      <li>Fang, 2021, was first to forecast the matrix as an image sequence. It proved the local structure is learnable, but it's equity-only, and probes ordering only informally, never a controlled test.</li>
-      <li>Reis, 2026, is my closest anchor: a 3D-CNN, BiLSTM and attention that beats shrinkage and GARCH. But fourteen ETFs, one regime, a fixed chronological split, trained to 2020 and tested on 2021 to 2023, and the ordering just inherited.</li>
+      <li>Fang, 2021, was first to treat the matrix as an image sequence: local structure is learnable. But equity-only, and ordering probed only informally.</li>
+      <li>Reis, 2026, is my closest anchor: a 3D-CNN, BiLSTM and attention that beats shrinkage and GARCH. But <strong>fourteen</strong> ETFs, one regime, one split, and the ordering just inherited.</li>
       <li><em>Both lean on the CNN reading neighbouring cells together. Yet neither chose which assets are neighbours. Does that arrangement matter? That's next.</em></li>
     </ul>
     <p><strong>IF ASKED (Reis divergence):</strong> Reis is 14 ETFs, one chronological split, with COVID inside the training period; I have 32 cross-asset instruments, eleven held-out test years with COVID as test stress, after costs. I replicate the core claim where it's testable: the deep forecast clears the no-forecast floor by a wide margin on GMV. What doesn't survive the harder setting is an edge over the classical benchmark, and the N=14-to-32 and F=20-to-60 changes alter comparability more than any architecture difference.</p>
@@ -321,13 +319,11 @@
   });
   </script>
   <aside class="notes">
-    <p><strong>~50s &middot; A small window</strong></p>
+    <p><strong>~45s &middot; A small window</strong></p>
     <ul>
-      <li>So why might layout matter at all?</li>
-      <li>A CNN reads an image the way your eye scans one. It slides a small filter across, a few neighbouring cells at a time, never the whole matrix at once.</li>
-      <li>That's fine for photos: adjacent pixels belong together.</li>
-      <li>But nobody chose the neighbours here. It's ticker order. So the window can straddle gold and the yen, two things with no reason to sit together.</li>
-      <li>Now watch the window. On the left it cuts across unrelated cells. On the right, the same filter frames a coherent block.</li>
+      <li>So why might layout matter? A CNN slides a small filter across the picture, a few neighbouring cells at a time, never the whole matrix at once.</li>
+      <li>That's fine for photos, where adjacent pixels belong together. But nobody chose the neighbours here: it's ticker order, so the window can straddle gold and the yen.</li>
+      <li>Watch the window. On the left it cuts across unrelated cells. On the right, the same filter frames a coherent block.</li>
       <li><em>That's the intuition this thesis puts to the test.</em></li>
     </ul>
   </aside>
@@ -447,13 +443,11 @@
     </div>
   </div>
   <aside class="notes">
-    <p><strong>~55s &middot; The question, through two lenses</strong></p>
+    <p><strong>~45s &middot; The question, through two lenses</strong></p>
     <ul>
-      <li>Here's the precise question, on screen.</li>
-      <li>Does quasi-diagonal ordering, against a simpler asset-class ordering, change how the pipeline behaves?</li>
-      <li>I ask about behaviour on purpose, not one number. Reordering could help accuracy without helping a portfolio, or the reverse.</li>
-      <li>So two lenses. Lens A, accuracy: how close is the predicted matrix to what actually happened.</li>
-      <li>Lens B, economic: does it build better portfolios, under both minimum-variance and risk-parity.</li>
+      <li>Here's the precise question, on screen: does quasi-diagonal ordering, against a simpler asset-class ordering, change how the pipeline behaves?</li>
+      <li>Behaviour on purpose, not one number: reordering could help accuracy without helping a portfolio, or the reverse.</li>
+      <li>So two lenses. Lens A, accuracy: how close the predicted matrix is to what happened. Lens B, economic: does it build better portfolios.</li>
       <li><em>Question's on the table. Now, the machine I built to answer it.</em></li>
     </ul>
   </aside>

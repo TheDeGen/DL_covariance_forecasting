@@ -95,14 +95,13 @@
   </ul>
 
   <aside class="notes">
-    <p><strong>~55s &middot; One moving part: asset ordering</strong></p>
+    <p><strong>~50s &middot; One moving part: asset ordering</strong></p>
     <ul>
       <li>The orange box is the only thing in this whole pipeline that changes.</li>
-      <li>Everything else is frozen: the data, the targets, the architecture, the training recipe, the portfolio rules.</li>
-      <li>What varies is the ordering of the 32 assets on the grid. Treatment sorts them by clustering; control just groups them by asset class.</li>
-      <li>Same universe, same seeds, same folds. So any gap between the two arms is down to ordering alone.</li>
-      <li>And the frozen knobs aren't wasted. At the end of the chapter I take seven of them, heads, width, kernel, and wiggle them one at a time with the ordering fixed. That drift is the yardstick any ordering gap has to beat.</li>
-      <li><em>I'll walk each stage in turn, left to right, and it starts with the data.</em></li>
+      <li>Everything else is frozen: data, targets, architecture, training recipe, portfolio rules.</li>
+      <li>What varies is the ordering of the 32 assets on the grid. Treatment sorts them by clustering; control groups them by asset class. Same universe, same seeds, same folds: any gap is down to ordering alone.</li>
+      <li>And the frozen knobs aren't wasted. At the end of the chapter I wiggle <strong>seven</strong> of them, one at a time, ordering fixed. That drift is the yardstick any ordering gap has to beat.</li>
+      <li><em>I'll walk each stage left to right, starting with the data.</em></li>
     </ul>
   </aside>
 </section>
@@ -317,19 +316,17 @@
   <ul class="bullets" style="font-size:.6em; margin-top:10px;">
     <li class="fragment" data-fragment-index="1">A 5&times;5&times;5 window slides across rows, columns and days; <strong>no pooling anywhere</strong>, since pooling would blur the positions, and the positions are the whole experiment</li>
     <li class="fragment" data-fragment-index="2">One linear layer squeezes 36,864 numbers into 256, a 144:1 compression</li>
-    <li class="fragment" data-fragment-index="5">Output: 528 entries; symmetrise, matrix exponential, un-permute: the exp map guarantees a positive-definite covariance, no repair projection, just a numerical floor</li>
+    <li class="fragment" data-fragment-index="5">Output: 528 entries; symmetrise, matrix exponential, un-permute: the exp map guarantees a positive-definite covariance</li>
   </ul>
 
   <aside class="notes">
-    <p><strong>~65s &middot; Whole pipeline; watch the funnel</strong></p>
+    <p><strong>~55s &middot; Whole pipeline; watch the funnel</strong></p>
     <ul>
-      <li>The whole machine, before we take it apart.</li>
-      <li>Each example is a 60-day stack of covariance matrices, that short film again.</li>
-      <li>Two 3D convolutions scan it in space and time: a five-by-five-by-five window sliding across rows, columns and days, so one filter can catch a block of co-moving assets and how it shifted over the week.</li>
+      <li>The whole machine. Each example is a 60-day stack of matrices, that short film again.</li>
+      <li>Two 3D convolutions scan it: a five-by-five-by-five window sliding across rows, columns and days, so one filter catches a block of co-moving assets and how it shifted over the week.</li>
       <li>One deliberate choice: no pooling, anywhere. Pooling would blur the positions, and the positions are the whole experiment.</li>
-      <li>Then an LSTM and attention read the sequence, and the head emits the <strong>528</strong> matrix entries.</li>
-      <li>One stage to watch: right after the CNN, each day's thirty-seven thousand features are pressed into <strong>256</strong> numbers, a <strong>144-to-1</strong> squeeze. Hold that funnel, it comes back in the limitations.</li>
-      <li>And because I work in log-space, the exponential on the way out guarantees a valid, positive-definite forecast. No repair projection, just a numerical floor.</li>
+      <li>One stage to watch, the orange funnel: each day's thirty-seven thousand features pressed into <strong>256</strong> numbers, a <strong>144-to-1</strong> squeeze. Hold that, it comes back in the limitations.</li>
+      <li>Then an LSTM and attention read the sequence, the head emits the <strong>528</strong> entries, and because I work in log-space, the exponential on the way out guarantees a valid, positive-definite forecast.</li>
       <li><em>That's the space stage. Now the two temporal stages.</em></li>
     </ul>
   </aside>

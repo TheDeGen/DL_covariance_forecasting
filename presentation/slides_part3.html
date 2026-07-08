@@ -6,7 +6,7 @@
 <section id="slide-walkforward">
   <h2 class="head">Train on the past, test on a year never seen</h2>
 
-  <div class="viz" style="max-width: 680px; margin: 0 auto;">
+  <div class="viz" style="max-width: 560px; margin: 0 auto;">
     <svg viewBox="0 0 560 395" role="img" aria-label="Walk-forward evaluation: expanding training windows, 11 annual test folds 2015 to 2025, 120-day embargoes between train and test">
       <defs>
         <pattern id="p3-hatch-emb" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
@@ -94,12 +94,11 @@
   <div class="statement fragment" data-fragment-index="3" style="font-size: 0.58em; margin-top: 12px;">Nothing anywhere sees the future: clustering, training and selection all refit inside each fold.</div>
 
   <aside class="notes">
-    <p><strong>~50s &middot; No look-ahead</strong></p>
+    <p><strong>~40s &middot; No look-ahead</strong></p>
     <ul>
-      <li>The evaluation is walk-forward. The training window grows year by year.</li>
-      <li>Between train and test sits a <strong>120-day</strong> embargo, so nothing from the test period leaks backwards.</li>
-      <li>I judge on a completely unseen year, <strong>eleven folds</strong>, 2015 to 2025. Every test year is genuinely out of sample.</li>
-      <li>And nothing anywhere sees the future: the clustering, the training, the selection, all refit inside each fold only.</li>
+      <li>The evaluation is walk-forward: the training window grows year by year, and I judge on a completely unseen year, <strong>eleven folds</strong>, 2015 to 2025.</li>
+      <li>Between train and test sits a <strong>120-day</strong> embargo, so nothing leaks backwards.</li>
+      <li>And nothing anywhere sees the future: clustering, training, selection, all refit inside each fold only.</li>
       <li><em>That's the protocol. Now, what a forecast has to do inside it to be worth anything: build a portfolio.</em></li>
     </ul>
   </aside>
@@ -110,14 +109,14 @@
 
   <div class="cols" style="margin-top: 20px;">
     <div class="col fragment" data-fragment-index="0">
-      <div class="viz" style="padding:20px 24px; display:flex; flex-direction:column; min-height:230px;">
+      <div class="viz" style="padding:20px 24px; display:flex; flex-direction:column; min-height:150px;">
         <div style="font-size:0.62em;font-weight:700;color:var(--ink);">GMV &#183; global minimum variance</div>
         <div style="font-size:0.56em;color:var(--ink);line-height:1.4;margin-top:12px;">Depends only on the forecast &Sigma;&#770;, so it is <strong>the purest test of forecast quality</strong>: a better matrix should build a lower-variance portfolio.</div>
         <div style="font-size:0.52em;color:var(--ink-2);line-height:1.35;margin-top:auto;">Long-only, capped at 15% per name.</div>
       </div>
     </div>
     <div class="col fragment" data-fragment-index="1">
-      <div class="viz" style="padding:20px 24px; display:flex; flex-direction:column; min-height:230px;">
+      <div class="viz" style="padding:20px 24px; display:flex; flex-direction:column; min-height:150px;">
         <div style="font-size:0.62em;font-weight:700;color:var(--ink);">HRP &#183; hierarchical risk parity</div>
         <div style="font-size:0.56em;color:var(--ink);line-height:1.4;margin-top:12px;">Refits its own dendrogram at each rebalance and never inverts the matrix, so it is <strong>robust where the optimiser is fragile</strong>.</div>
         <div style="font-size:0.52em;color:var(--ink-2);line-height:1.35;margin-top:auto;">Long-only by construction; weights from recursive bisection.</div>
@@ -128,13 +127,13 @@
   <p class="caption fragment" data-fragment-index="2" style="text-align:center;margin-top:16px;">Both rebalance roughly quarterly with 10 bps transaction cost; every Sharpe reported is post-cost.</p>
 
   <aside class="notes">
-    <p><strong>~45s &middot; Two allocators that matter</strong></p>
+    <p><strong>~40s &middot; Two allocators that matter</strong></p>
     <ul>
       <li>I judge every forecast two ways.</li>
-      <li>The headline is minimum-variance. Long-only, capped at <strong>15%</strong> a name, and it leans entirely on the forecast covariance, so it's the cleanest test of forecast quality. A better matrix should just show up as lower variance.</li>
-      <li>The second is Hierarchical Risk Parity. It refits its own tree each rebalance and never inverts the matrix, so it's robust exactly where the optimiser is fragile.</li>
-      <li>Both rebalance roughly quarterly, <strong>ten basis points</strong> of cost, and every number you'll see is after cost.</li>
-      <li><em>Those are the two scoreboards. Now, the size of the experiment, and the yardstick I read any gap against.</em></li>
+      <li>The headline is minimum-variance: long-only, capped at <strong>15%</strong> a name. It leans entirely on the forecast covariance, so it's the cleanest test: a better matrix should just show up as lower variance.</li>
+      <li>The second is Hierarchical Risk Parity: refits its own tree each rebalance, never inverts the matrix, robust exactly where the optimiser is fragile.</li>
+      <li>Both rebalance roughly quarterly at <strong>ten basis points</strong>; every number you'll see is after cost.</li>
+      <li><em>Two scoreboards. Now, the size of the experiment, and the yardstick for any gap.</em></li>
     </ul>
   </aside>
 </section>
@@ -208,14 +207,14 @@
   </div>
 
   <aside class="notes">
-    <p><strong>~50s &middot; The budget, and the envelope</strong></p>
+    <p><strong>~45s &middot; The budget, and the envelope</strong></p>
     <ul>
-      <li>Here's the whole comparison budget. Two orderings, three seeds, eleven folds, <strong>66</strong> trained models.</li>
-      <li>DCC-GARCH runs alongside as a real benchmark, same folds. One caveat I'll flag now: its harness rebalances four times a year against the deep harness's five, and that one-rebalance drift matters when we read Sharpe later.</li>
+      <li>The whole comparison budget: two orderings, three seeds, eleven folds, <strong>66</strong> trained models.</li>
+      <li>DCC-GARCH runs alongside, same folds. One caveat I'll flag now: its harness rebalances <strong>four</strong> times a year against the deep five, and that drift matters when we read Sharpe later.</li>
       <li>Plus two reference rungs, a no-forecast floor and a perfect-foresight ceiling: the results ladder is built on them.</li>
-      <li>Now the move that matters, the last card: the knob-wiggling I promised at the start of the chapter. I hold the ordering fixed and vary ordinary knobs, heads, width, kernel, one at a time, and watch how far Sharpe drifts for reasons that have nothing to do with ordering.</li>
-      <li>That drift is the noise envelope. For ordering to matter, it has to beat it, hold onto that.</li>
-      <li><em>That's the portfolio test rig. Now, the two scores for the forecast itself.</em></li>
+      <li>Now the last card, the knob-wiggling I promised: ordering held fixed, seven ordinary knobs varied one at a time, and I watch how far Sharpe drifts for reasons that have nothing to do with ordering.</li>
+      <li>That drift is the <strong>noise envelope</strong>. For ordering to matter, it has to beat it. Hold onto that.</li>
+      <li><em>That's the rig. Now, the two scores for the forecast itself.</em></li>
       <li><em>If asked (why "quarterly" makes five): the deep grid is built on the checkpoint-aligned date index, which lands five rebalance points in a 252-day window; the DCC harness uses calendar quarter-ends, which lands four.</em></li>
     </ul>
   </aside>
@@ -272,11 +271,10 @@
   </div>
 
   <aside class="notes">
-    <p><strong>~50s &middot; Two losses, two jobs</strong></p>
+    <p><strong>~40s &middot; Two losses, two jobs</strong></p>
     <ul>
-      <li>Two losses, two jobs.</li>
       <li>Training loss is Frobenius: symmetric and smooth, weights every cell the same. A clean surface for the optimiser to slide down.</li>
-      <li>Reported metric is QLIKE, and it's deliberately lopsided. It punishes under-predicting risk far harder than over-predicting it: the Frobenius bowl is symmetric, QLIKE climbs steeply on the under-prediction side.</li>
+      <li>Reported metric is QLIKE, deliberately lopsided: the Frobenius bowl is symmetric, QLIKE climbs steeply on the under-prediction side.</li>
       <li>That's not academic. Under-predicted risk is exactly the mistake a minimum-variance investor actually fears.</li>
       <li><em>Those are the scores. One last thing before the results: the one place I expect ordering to actually show up.</em></li>
     </ul>
@@ -307,47 +305,47 @@
 
           <!-- L_D: diagonal stripe -->
           <g class="fragment" data-fragment-index="1">
-            <rect x="20" y="20" width="30" height="30" rx="1.5" fill="var(--c-qd)"/>
-            <rect x="52" y="52" width="30" height="30" rx="1.5" fill="var(--c-qd)"/>
-            <rect x="84" y="84" width="30" height="30" rx="1.5" fill="var(--c-qd)"/>
-            <rect x="116" y="116" width="30" height="30" rx="1.5" fill="var(--c-qd)"/>
-            <rect x="148" y="148" width="30" height="30" rx="1.5" fill="var(--c-qd)"/>
-            <rect x="180" y="180" width="30" height="30" rx="1.5" fill="var(--c-qd)"/>
-            <rect x="212" y="212" width="30" height="30" rx="1.5" fill="var(--c-qd)"/>
-            <rect x="244" y="244" width="30" height="30" rx="1.5" fill="var(--c-qd)"/>
-            <rect x="276" y="276" width="30" height="30" rx="1.5" fill="var(--c-qd)"/>
-            <rect x="308" y="308" width="30" height="30" rx="1.5" fill="var(--c-qd)"/>
-            <rect x="340" y="340" width="30" height="30" rx="1.5" fill="var(--c-qd)"/>
-            <rect x="372" y="372" width="30" height="30" rx="1.5" fill="var(--c-qd)"/>
-            <rect x="428" y="58" width="14" height="14" rx="3" fill="var(--c-qd)"/>
+            <rect x="20" y="20" width="30" height="30" rx="1.5" fill="var(--ink-2)"/>
+            <rect x="52" y="52" width="30" height="30" rx="1.5" fill="var(--ink-2)"/>
+            <rect x="84" y="84" width="30" height="30" rx="1.5" fill="var(--ink-2)"/>
+            <rect x="116" y="116" width="30" height="30" rx="1.5" fill="var(--ink-2)"/>
+            <rect x="148" y="148" width="30" height="30" rx="1.5" fill="var(--ink-2)"/>
+            <rect x="180" y="180" width="30" height="30" rx="1.5" fill="var(--ink-2)"/>
+            <rect x="212" y="212" width="30" height="30" rx="1.5" fill="var(--ink-2)"/>
+            <rect x="244" y="244" width="30" height="30" rx="1.5" fill="var(--ink-2)"/>
+            <rect x="276" y="276" width="30" height="30" rx="1.5" fill="var(--ink-2)"/>
+            <rect x="308" y="308" width="30" height="30" rx="1.5" fill="var(--ink-2)"/>
+            <rect x="340" y="340" width="30" height="30" rx="1.5" fill="var(--ink-2)"/>
+            <rect x="372" y="372" width="30" height="30" rx="1.5" fill="var(--ink-2)"/>
+            <rect x="428" y="58" width="14" height="14" rx="3" fill="var(--ink-2)"/>
             <text x="450" y="70" font-size="13" font-weight="600" class="t-ink">L<tspan dy="4" font-size="11">D</tspan><tspan dy="-4">: own variance</tspan></text>
           </g>
 
           <!-- L_W: within-block squares -->
           <g class="fragment" data-fragment-index="2">
-            <rect x="20" y="20" width="94" height="94" rx="3" fill="var(--c-acg)" opacity="0.35"/>
-            <rect x="116" y="116" width="126" height="126" rx="3" fill="var(--c-acg)" opacity="0.35"/>
-            <rect x="244" y="244" width="94" height="94" rx="3" fill="var(--c-acg)" opacity="0.35"/>
-            <rect x="340" y="340" width="62" height="62" rx="3" fill="var(--c-acg)" opacity="0.35"/>
-            <rect x="428" y="158" width="14" height="14" rx="3" fill="rgba(27,175,122,0.35)"/>
+            <rect x="20" y="20" width="94" height="94" rx="3" fill="var(--axis)" opacity="0.55"/>
+            <rect x="116" y="116" width="126" height="126" rx="3" fill="var(--axis)" opacity="0.55"/>
+            <rect x="244" y="244" width="94" height="94" rx="3" fill="var(--axis)" opacity="0.55"/>
+            <rect x="340" y="340" width="62" height="62" rx="3" fill="var(--axis)" opacity="0.55"/>
+            <rect x="428" y="158" width="14" height="14" rx="3" fill="rgba(195,194,183,0.55)"/>
             <text x="450" y="170" font-size="13" font-weight="600" class="t-ink">L<tspan dy="4" font-size="11">W</tspan><tspan dy="-4">: within a group</tspan></text>
           </g>
 
           <!-- L_B: off-block remainder -->
           <g class="fragment" data-fragment-index="3">
-            <rect x="116" y="20" width="126" height="94" rx="3" fill="var(--c-1n)" opacity="0.30"/>
-            <rect x="244" y="20" width="94" height="94" rx="3" fill="var(--c-1n)" opacity="0.30"/>
-            <rect x="340" y="20" width="62" height="94" rx="3" fill="var(--c-1n)" opacity="0.30"/>
-            <rect x="20" y="116" width="94" height="126" rx="3" fill="var(--c-1n)" opacity="0.30"/>
-            <rect x="244" y="116" width="94" height="126" rx="3" fill="var(--c-1n)" opacity="0.30"/>
-            <rect x="340" y="116" width="62" height="126" rx="3" fill="var(--c-1n)" opacity="0.30"/>
-            <rect x="20" y="244" width="94" height="94" rx="3" fill="var(--c-1n)" opacity="0.30"/>
-            <rect x="116" y="244" width="126" height="94" rx="3" fill="var(--c-1n)" opacity="0.30"/>
-            <rect x="340" y="244" width="62" height="94" rx="3" fill="var(--c-1n)" opacity="0.30"/>
-            <rect x="20" y="340" width="94" height="62" rx="3" fill="var(--c-1n)" opacity="0.30"/>
-            <rect x="116" y="340" width="126" height="62" rx="3" fill="var(--c-1n)" opacity="0.30"/>
-            <rect x="244" y="340" width="94" height="62" rx="3" fill="var(--c-1n)" opacity="0.30"/>
-            <rect x="428" y="258" width="14" height="14" rx="3" fill="rgba(237,161,0,0.30)"/>
+            <rect x="116" y="20" width="126" height="94" rx="3" fill="var(--c-accent)" opacity="0.26"/>
+            <rect x="244" y="20" width="94" height="94" rx="3" fill="var(--c-accent)" opacity="0.26"/>
+            <rect x="340" y="20" width="62" height="94" rx="3" fill="var(--c-accent)" opacity="0.26"/>
+            <rect x="20" y="116" width="94" height="126" rx="3" fill="var(--c-accent)" opacity="0.26"/>
+            <rect x="244" y="116" width="94" height="126" rx="3" fill="var(--c-accent)" opacity="0.26"/>
+            <rect x="340" y="116" width="62" height="126" rx="3" fill="var(--c-accent)" opacity="0.26"/>
+            <rect x="20" y="244" width="94" height="94" rx="3" fill="var(--c-accent)" opacity="0.26"/>
+            <rect x="116" y="244" width="126" height="94" rx="3" fill="var(--c-accent)" opacity="0.26"/>
+            <rect x="340" y="244" width="62" height="94" rx="3" fill="var(--c-accent)" opacity="0.26"/>
+            <rect x="20" y="340" width="94" height="62" rx="3" fill="var(--c-accent)" opacity="0.26"/>
+            <rect x="116" y="340" width="126" height="62" rx="3" fill="var(--c-accent)" opacity="0.26"/>
+            <rect x="244" y="340" width="94" height="62" rx="3" fill="var(--c-accent)" opacity="0.26"/>
+            <rect x="428" y="258" width="14" height="14" rx="3" fill="rgba(235,104,52,0.26)"/>
             <text x="450" y="270" font-size="13" font-weight="600" class="t-ink">L<tspan dy="4" font-size="11">B</tspan><tspan dy="-4">: between groups</tspan></text>
           </g>
 
@@ -370,11 +368,11 @@
   });
   </script>
   <aside class="notes">
-    <p><strong>~55s &middot; A sharp, falsifiable prediction</strong></p>
+    <p><strong>~45s &middot; A sharp, falsifiable prediction</strong></p>
     <ul>
-      <li>One last idea before the results, and it's the one that makes the whole locality story testable.</li>
-      <li>The matrix holds three kinds of number. The diagonal, each asset's own risk. The on-diagonal blocks, correlations within a group, assets that already sit together. And everything off the blocks, correlations between groups, the long-range links a small window struggles to see.</li>
-      <li>So the locality idea makes a sharp, falsifiable prediction: if reordering helps anywhere, it helps the between-group entries.</li>
+      <li>One last idea, the one that makes the locality story testable.</li>
+      <li>The matrix holds three kinds of number: the diagonal, each asset's own risk; the blocks, correlations within a group; and everything off the blocks, the between-group links a small window struggles to see. The orange region.</li>
+      <li>So locality makes a sharp, falsifiable prediction: if reordering helps anywhere, it helps the between-group entries.</li>
       <li><em>Hold that prediction. Now, the results.</em></li>
     </ul>
   </aside>

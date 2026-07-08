@@ -38,9 +38,11 @@
 }
 /* center:false top-aligns content so every slide title sits at the same height;
    the full-bleed slides (title, dividers, hook) still centre vertically */
-.reveal .slides > section.title-slide.present,
-.reveal .slides > section.divider.present,
-.reveal .slides > section.hook.present {
+/* descendant (not child) selectors: reveal's print-pdf mode wraps each
+   section in a .pdf-page div, which would break a `>` combinator */
+.reveal .slides section.title-slide.present,
+.reveal .slides section.divider.present,
+.reveal .slides section.hook.present {
   height: 100% !important;
   box-sizing: border-box;
   display: flex !important;
@@ -58,15 +60,25 @@
   display: flex !important;
   flex-direction: column;
 }
+/* children keep their natural height (no flex-squeeze) and full width:
+   without width:100%, children with `margin: 0 auto` shrink-to-fit in a
+   flex column and SVGs collapse to their 300px default width */
+.reveal .slides section.present:not(.title-slide):not(.divider):not(.hook) > * {
+  flex-shrink: 0;
+  width: 100%;
+  box-sizing: border-box;
+}
 .reveal .slides section.present:not(.title-slide):not(.divider):not(.hook)::after {
   content: "";
   margin-top: auto;
 }
+/* !important so inline margin-top spacing on the first body element
+   (used by the old top-aligned layout) cannot defeat the centring */
 .reveal .slides section.present:not(.title-slide):not(.divider):not(.hook) > h2.head + *:not(:has(> .tag)) {
-  margin-top: auto;
+  margin-top: auto !important;
 }
 .reveal .slides section.present:not(.title-slide):not(.divider):not(.hook) > h2.head + p:has(> .tag) + * {
-  margin-top: auto;
+  margin-top: auto !important;
 }
 /* slides without a pinned title (thank-you) centre as a whole */
 .reveal .slides section.present:not(.title-slide):not(.divider):not(.hook):not(:has(> h2.head)) > *:first-child {
@@ -281,6 +293,8 @@ table.mini tr.hl td { background: rgba(42, 120, 214, 0.07); }
   margin-top: 12px;
 }
 .qa-box strong { color: var(--ink); }
+.qa-box p { margin: 0; }
+.qa-box p + p { margin-top: 6px; color: var(--ink); }
 
 /* ---------- fullscreen toggle ---------- */
 #fs-toggle {
@@ -341,6 +355,7 @@ table.mini tr.hl td { background: rgba(42, 120, 214, 0.07); }
 /* ---------- big one-number callout cards ---------- */
 .numgrid { display: grid; gap: 26px; }
 .numcard { border-top: 2px solid var(--c-qd); padding-top: 14px; }
+.numcard p { margin: 0; }
 .numcard.dim-rule { border-top-color: var(--grid); }
 .numcard .n {
   font-family: ui-monospace, "SF Mono", Menlo, monospace;

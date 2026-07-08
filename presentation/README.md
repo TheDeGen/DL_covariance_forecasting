@@ -1,6 +1,6 @@
 # Thesis presentation (reveal.js)
 
-Animated defence deck built from `outline.md` (the benchmark document: running order, scripts, on-screen intents). Five chapters: 01 The Problem, 02 Literature Review, 03 Methodology (build and test), 04 The Results, 05 Conclusion; each opens with a divider (the only chapter-navigation device, since content slides carry no numbered kicker), plus an appendix divider and 28 appendix backup slides. 35 main sections, ~22:30 maximal script, ~18-19 minutes spoken lean.
+Animated defence deck built from `outline.md` (the benchmark document: running order, scripts, on-screen intents). Five chapters: 01 The Problem, 02 Literature Review, 03 Methodology (build and test), 04 The Results, 05 Conclusion; each opens with a divider (the only chapter-navigation device, since content slides carry no numbered kicker), plus an appendix divider and 28 appendix backup slides. 35 main sections, ~20:30 maximal script, ~17-18 minutes spoken lean.
 
 ## Viewing
 
@@ -56,4 +56,6 @@ sh build.sh
 - Series colours are fixed: quasi-diagonal blue `#2a78d6`, asset-class-grouped aqua `#1baf7a`, 1/N yellow `#eda100`, DCC violet `#4a3aa7`. Orange `#eb6834` is reserved for the projection-bottleneck funnel (slide 17), the ordering switch (slide 16) and the "this thesis" gap/prediction markers.
 - Layout devices from the six-chapter redesign live in `deck.css`: `.divider` (chapter dividers), `.numgrid`/`.numcard` (big one-number callout cards), `.hook` (the one-sentence Question slide), `.mono-num` (monospace value labels).
 - Palette validated with the dataviz six-checks script (CVD-safe ordering; aqua/yellow rely on direct labels, which every chart carries).
-- Timing: speaker notes are the maximal scripts; see the pacing note in `outline.md` for the 20-minute delivery cut.
+- Timing: speaker notes are the maximal scripts (~20:30 total); spoken at the core two or three sentences per slide this lands near 17-18 minutes.
+- Slide layout: `deck.css` pins the title block (kicker + head + lens tag) at a fixed height and vertically centres the body in the remaining space; full-bleed slides (title, dividers, hook, thank-you) centre as a whole.
+- Appendix template: figure + reading bullets + a Q/A box carrying both the anticipated question and the one-line answer.

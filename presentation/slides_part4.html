@@ -227,7 +227,7 @@
               <path d="M471,62 L471,56 L529,56 L529,62" fill="none" class="axisline"/>
               <text x="500" y="46" text-anchor="middle" font-size="13" font-weight="600" class="t-ink">&#8722;6.5% in the predicted direction</text>
             </g>
-            <text x="500" y="26" text-anchor="middle" font-size="12" font-weight="600" fill="var(--c-accent)" stroke="var(--surface)" stroke-width="3.5" paint-order="stroke">as predicted in 02</text>
+            <text x="500" y="26" text-anchor="middle" font-size="12" font-weight="600" fill="var(--c-accent)" stroke="var(--surface)" stroke-width="3.5" paint-order="stroke">as predicted in 03</text>
           </g>
         </svg>
       </div>
@@ -427,7 +427,7 @@
   <p style="margin: 0 0 12px 0;"><span class="tag tag-blue">Lens B &middot; the null, made precise</span></p>
   <div class="cols">
     <div class="col-wide">
-      <div class="viz">
+      <div class="viz" style="max-width: 600px; margin: 0 auto;">
         <svg viewBox="0 0 560 410" role="img" aria-label="Ranked GMV Sharpe across ablation cells with the ordering gap shown as a reference band">
           <!-- bars: fragment 1 -->
           <g class="fragment" data-fragment-index="1">
@@ -476,31 +476,31 @@
           <text x="485.7" y="381" text-anchor="middle" font-size="12" class="t-mut t-num">0.90</text>
         </svg>
       </div>
-      <p class="caption" style="text-align:right;">Axis truncated for readability (starts at 0.78). GMV Sharpe across within-quasi-diagonal ablation cells; band spans ACG 0.793 to QD 0.827.</p>
+      <p class="caption" style="text-align:center;">Axis truncated (starts at 0.78); GMV Sharpe across within-QD ablation cells; band ACG 0.793 to QD 0.827.</p>
     </div>
     <div class="col vcenter">
-      <div class="numgrid fragment" data-fragment-index="3" style="grid-template-columns: 1fr; gap: 16px;">
+      <div class="numgrid fragment" data-fragment-index="3" style="grid-template-columns: 1fr; gap: 12px;">
         <div class="numcard" style="border-top-color: var(--c-accent);">
-          <p class="n" style="color: var(--c-accent);">+0.034</p>
+          <p class="n" style="font-size: 1.35em; color: var(--c-accent);">+0.034</p>
           <p class="d">the ordering gap, pooled estimate</p>
         </div>
         <div class="numcard" style="border-top-color: var(--c-accent);">
-          <p class="n" style="color: var(--c-accent);">+0.069</p>
+          <p class="n" style="font-size: 1.35em; color: var(--c-accent);">+0.069</p>
           <p class="d">the same gap at day level; MDE &#8776; 0.25 &#8776; 4&#215; this estimate</p>
         </div>
         <div class="numcard">
-          <p class="n">0.087</p>
+          <p class="n" style="font-size: 1.35em;">0.087</p>
           <p class="d">the architecture spread, ordering held fixed: the envelope</p>
         </div>
       </div>
-      <p class="fragment" data-fragment-index="4" style="font-size: 0.56em; color: var(--ink); font-weight: 600; margin-top: 20px;">The two arms are <strong>99.5%</strong> correlated day to day. The ordering moves Sharpe by less than half the model's own noise, and no configuration clears the bar for a genuine edge.</p>
+      <p class="fragment" data-fragment-index="4" style="font-size: 0.56em; color: var(--ink); font-weight: 600; margin-top: 14px;">The two arms are <strong>99.5%</strong> correlated day to day. The ordering moves Sharpe by less than half the model's own noise, and no configuration clears the bar for a genuine edge.</p>
     </div>
   </div>
   <aside class="notes">
-    <p><strong>~55s &middot; Inside the model's own noise</strong></p>
+    <p><strong>~50s &middot; Inside the model's own noise</strong></p>
     <ul>
       <li>Here's the null, made precise.</li>
-      <li>The light-blue bars: hold the ordering fixed and just tune ordinary knobs, heads, width, kernel, and Sharpe swings by more than twice what the ordering itself moves. The variable I'm actually studying moves performance less than the model's own incidental noise.</li>
+      <li>The light-blue bars: hold the ordering fixed and just tune ordinary knobs, heads, width, kernel, and Sharpe swings by more than <strong>twice</strong> what the ordering itself moves.</li>
       <li>Tested head-on, the gap is statistically indistinguishable from zero: plus <strong>0.034</strong> pooled, plus <strong>0.069</strong> at day level, and no configuration clears the bar for a genuine edge.</li>
       <li>Why is it so hard to call? The two arms are <strong>99.5%</strong> correlated, day to day they're nearly the same strategy. So the smallest gap this design could resolve reliably is about a quarter of a Sharpe point, roughly four times the day-level gap.</li>
       <li><em>If asked: the pooled and day-level estimates reconcile to the same conclusion, the regime split is in the appendix, and the full power arithmetic is appendix A-26.</em></li>
@@ -554,7 +554,7 @@
     </div>
     <div class="numcard">
       <p class="t">On forecasting</p>
-      <p class="d">spend it where the matrix is the whole game: realised returns cluster by strategy and by information set, barely at all by ordering, so minimum-variance converts the forecast and robust heuristics like HRP do not</p>
+      <p class="d">spend it where the matrix is the whole game: minimum-variance converts the forecast; robust heuristics like HRP do not</p>
     </div>
     <div class="numcard">
       <p class="t">On horizons</p>
@@ -562,12 +562,12 @@
     </div>
   </div>
   <aside class="notes">
-    <p><strong>~60s &middot; The answer, and what to do with it</strong></p>
+    <p><strong>~50s &middot; The answer, and what to do with it</strong></p>
     <ul>
-      <li>Back to the opening question. On both lenses, the answer is a null. And I want to say precisely what that means: not "ordering has no effect", but no effect large enough for this design to see. I'll put a number on that in a moment.</li>
-      <li>So three things to carry out of the room.</li>
+      <li>Back to the opening question. On both lenses, the answer is a null. And precisely: not "ordering has no effect", but no effect large enough for this design to see. I'll put a number on that in a moment.</li>
+      <li>Three things to carry out of the room.</li>
       <li>One: order the matrix for clarity, not for edge. The hierarchy is a lens, not a lever.</li>
-      <li>Two: spend the forecasting machinery where the matrix is the whole game. Realised returns cluster by strategy and by information set, barely at all by ordering: minimum-variance converts the forecast, robust heuristics like HRP don't.</li>
+      <li>Two: spend the forecasting machinery where the matrix is the whole game. Minimum-variance converts the forecast; robust heuristics like HRP don't.</li>
       <li>Three: match the forecast horizon to how often you rebalance.</li>
     </ul>
   </aside>
@@ -607,11 +607,11 @@
     </div>
   </div>
   <aside class="notes">
-    <p><strong>~60s &middot; Power binds first</strong></p>
+    <p><strong>~50s &middot; Power binds first</strong></p>
     <ul>
       <li>Let me be candid about what constrains this.</li>
-      <li>First, and above all, power. Three seeds, eleven folds. Anything below about a quarter-point of Sharpe is invisible to this design, and the confidence interval already rules out an ordering edge above about an eighth. My observed gaps are far smaller than either number.</li>
-      <li>Second, that funnel: thirty-seven thousand numbers pressed into <strong>256</strong>, a 144-to-1 squeeze right after the CNN. It plausibly attenuates the very spatial signal the ordering is meant to preserve, and it is one of three compounding confounders, alongside the regularisation stack and the wide receptive field.</li>
+      <li>First, and above all, power. Three seeds, eleven folds: anything below about a <strong>quarter-point</strong> of Sharpe is invisible to this design, and the CI already rules out an edge above about an eighth. My observed gaps are far smaller than either number.</li>
+      <li>Second, that funnel: thirty-seven thousand numbers into <strong>256</strong>, the 144-to-1 squeeze. It plausibly attenuates the very spatial signal the ordering preserves.</li>
       <li>So this null is just as consistent with a suppressed-but-real effect as with a truly absent one. I won't overclaim either way.</li>
       <li><em>Beyond those: one executed benchmark, not four; two ordering arms, not four; a survivor-biased universe; and the DCC Sharpe edge is harness-conditional.</em></li>
       <li><em>If asked (why not remove the funnel?): it was held fixed under the one-at-a-time focused-ablation budget, like every knob that isn't the ordering; sensitivity to the projection width is explicitly left to future work and the sweep is a named extension. The thesis names it as one of three compounding confounders, which is exactly why it refuses to adjudicate between a suppressed and an absent effect.</em></li>
@@ -645,12 +645,10 @@
     <div class="statement fragment custom pulse-once" data-fragment-index="7" style="border-left-color:var(--c-qd); font-weight:600;">A null you can trust is worth more than a fragile positive.</div>
   </div>
   <aside class="notes">
-    <p><strong>~70s &middot; A null you can trust</strong></p>
+    <p><strong>~55s &middot; A null you can trust</strong></p>
     <ul>
-      <li>Let me close on what this does contribute, because a null done right is a real result.</li>
-      <li>I ran a controlled ordering test, on a bigger and longer cross-asset universe than the prior work.</li>
-      <li>I built a block-aware diagnostic that pinpointed the one place ordering leaves a trace.</li>
-      <li>I executed a real DCC benchmark, and mapped an architecture envelope to put the effect in context.</li>
+      <li>What does this contribute? A null done right is a real result.</li>
+      <li>I ran a controlled ordering test on a bigger, longer cross-asset universe than the prior work. I built a block-aware diagnostic that pinpointed the one place ordering leaves a trace. I executed a real DCC benchmark, and mapped an architecture envelope to put the effect in context.</li>
       <li>And I delivered a null that is honest about its own power: bounded, and mapped against the model's own noise, instead of an overclaimed positive.</li>
       <li>Future work's clear: intraday data to lift power, backfill the missing benchmarks, run the full four-arm test.</li>
       <li><em>A null you can trust is worth more than a fragile positive. Thank you, and I'm happy to take questions.</em></li>

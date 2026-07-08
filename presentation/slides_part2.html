@@ -10,7 +10,7 @@
   <aside class="notes">
     <p><strong>~5s &middot; Chapter pivot</strong></p>
     <ul>
-      <li>Chapter three: the machine, and the rig that tests it.</li>
+      <li>Chapter three: the machine, and the rig that tests it <strong style="color:#2a78d6;">&#9654;&#9654;</strong></li>
     </ul>
   </aside>
 </section>
@@ -97,11 +97,11 @@
   <aside class="notes">
     <p><strong>~50s &middot; One moving part: asset ordering</strong></p>
     <ul>
-      <li>The orange box is the only thing in this whole pipeline that changes.</li>
-      <li>Everything else is frozen: data, targets, architecture, training recipe, portfolio rules.</li>
-      <li>What varies is the ordering of the 32 assets on the grid. Treatment sorts them by clustering; control groups them by asset class. Same universe, same seeds, same folds: any gap is down to ordering alone.</li>
-      <li>And the frozen knobs aren't wasted. At the end of the chapter I wiggle <strong>seven</strong> of them, one at a time, ordering fixed. That drift is the yardstick any ordering gap has to beat.</li>
-      <li><em>I'll walk each stage left to right, starting with the data.</em></li>
+      <li>The orange box: the <strong>only moving part</strong>; everything else <strong>frozen</strong> <strong style="color:#eb6834;">&#9654;</strong></li>
+      <li>Switch: <strong>quasi-diagonal</strong> treatment <strong style="color:#eb6834;">&#9654;</strong> flips to <strong>asset-class-grouped</strong> control <strong style="color:#eb6834;">&#9654;</strong></li>
+      <li>Same universe, seeds, folds: any gap = <strong>ordering alone</strong> <strong style="color:#eb6834;">&#9654;</strong></li>
+      <li><strong>7 frozen knobs</strong> return at chapter end: the noise yardstick <strong style="color:#eb6834;">&#9654;</strong></li>
+      <li>Stages left to right, data first <strong style="color:#2a78d6;">&#9654;&#9654;</strong></li>
     </ul>
   </aside>
 </section>
@@ -178,10 +178,10 @@
   <aside class="notes">
     <p><strong>~50s &middot; 32 assets, 18 years, noisy regime</strong></p>
     <ul>
-      <li>The arena: 32 instruments, four asset classes, daily, over eighteen years.</li>
-      <li>I picked the span on purpose. The model trains through the financial crisis, and I test it on stress it never saw, COVID, the tightening cycle, the 2025 tariff shock.</li>
-      <li>And it's a hard estimation problem. A 60-day window on 32 assets means assets rival observations, so in random-matrix terms a large share of the plain estimator is indistinguishable from noise.</li>
-      <li><em>That noise floor is exactly what the ordering has to beat.</em></li>
+      <li> <strong style="color:#eb6834;">&#9654;</strong> <strong>32 instruments</strong>: 8 FX, 10 equity, 6 commodity, 8 rates &amp; credit <strong style="color:#eb6834;">&#9654;</strong></li>
+      <li>Span on purpose: trains through <strong>GFC</strong>, tested on <strong>COVID, tightening, 2025 tariffs</strong> <strong style="color:#eb6834;">&#9654;</strong></li>
+      <li><strong>4,521 days</strong>, ~18 years <strong style="color:#eb6834;">&#9654;</strong></li>
+      <li>Hard: 60-day window, assets rival observations; that <strong>noise floor</strong> is what ordering must beat <strong style="color:#2a78d6;">&#9654;&#9654;</strong></li>
     </ul>
   </aside>
 </section>
@@ -229,10 +229,9 @@
   <aside class="notes">
     <p><strong>~35s &middot; The ordering, operationally</strong></p>
     <ul>
-      <li>You've seen what quasi-diagonalisation does. Here's how it's wired in.</li>
-      <li>The crucial part: the tree is frozen once per fold, on training data only. No look-ahead. One ordering per fold, applied to every matrix in it.</li>
-      <li>Then an eigenvalue floor, a matrix log, and <strong>60 days</strong> stacked into a tensor.</li>
-      <li><em>One tidy detail: window, sequence length and horizon are all 60 days, so the timescales line up by design.</em></li>
+      <li> <strong style="color:#eb6834;">&#9654;</strong> Tree <strong>refit once per fold, training data only</strong>: no look-ahead <strong style="color:#eb6834;">&#9654;</strong></li>
+      <li>Then <strong>eigen-floor &#8594; matrix log &#8594; 60-day tensor</strong> <strong style="color:#eb6834;">&#9654;</strong></li>
+      <li><strong>W = T = F = 60</strong>: timescales aligned by design <strong style="color:#2a78d6;">&#9654;&#9654;</strong></li>
     </ul>
   </aside>
 </section>
@@ -322,12 +321,12 @@
   <aside class="notes">
     <p><strong>~55s &middot; Whole pipeline; watch the funnel</strong></p>
     <ul>
-      <li>The whole machine. Each example is a 60-day stack of matrices, that short film again.</li>
-      <li>Two 3D convolutions scan it: a five-by-five-by-five window sliding across rows, columns and days, so one filter catches a block of co-moving assets and how it shifted over the week.</li>
-      <li>One deliberate choice: no pooling, anywhere. Pooling would blur the positions, and the positions are the whole experiment.</li>
-      <li>One stage to watch, the orange funnel: each day's thirty-seven thousand features pressed into <strong>256</strong> numbers, a <strong>144-to-1</strong> squeeze. Hold that, it comes back in the limitations.</li>
-      <li>Then an LSTM and attention read the sequence, the head emits the <strong>528</strong> entries, and because I work in log-space, the exponential on the way out guarantees a valid, positive-definite forecast.</li>
-      <li><em>That's the space stage. Now the two temporal stages.</em></li>
+      <li> <strong style="color:#eb6834;">&#9654;</strong> Input: the <strong>60-day film</strong> of matrices <strong style="color:#eb6834;">&#9654;</strong></li>
+      <li><strong>3D CNN &times;2</strong>: 5&times;5&times;5 window; <strong>no pooling</strong>, positions are the experiment <strong style="color:#eb6834;">&#9654;</strong></li>
+      <li>The orange funnel: <strong>36,864 &#8594; 256</strong>, a <strong>144:1</strong> squeeze; comes back in the limitations <strong style="color:#eb6834;">&#9654;</strong></li>
+      <li><strong>LSTM &times;7</strong>, then <strong>attention &middot; 16 heads</strong> <strong style="color:#eb6834;">&#9654;</strong></li>
+      <li>Last step &#8594; head: <strong>528</strong> entries <strong style="color:#eb6834;">&#9654;</strong></li>
+      <li>Symmetrise, <strong>matrix exp</strong>, un-permute: <strong>positive definite</strong> by construction <strong style="color:#2a78d6;">&#9654;&#9654;</strong></li>
     </ul>
   </aside>
 </section>
@@ -435,10 +434,10 @@
   <aside class="notes">
     <p><strong>~30s &middot; Memory, then focus</strong></p>
     <ul>
-      <li>The CNN hands over one feature vector per day. Two stages read that sequence.</li>
-      <li>The LSTM is memory: markets cluster in volatility, so weeks-old structure still matters.</li>
-      <li>Attention is focus: it re-weights which past days matter, so a recent shock can outweigh a long calm.</li>
-      <li><em>Space, then memory, then focus. That's the machine built. Now the rig that tests it, and the first rule of the rig: the model never sees the future.</em></li>
+      <li> <strong style="color:#eb6834;">&#9654;</strong> CNN hands over <strong>one vector per day</strong> <strong style="color:#eb6834;">&#9654;</strong></li>
+      <li><strong>LSTM = memory</strong>: volatility clustering persists <strong style="color:#eb6834;">&#9654;</strong></li>
+      <li><strong>Attention = focus</strong>: a recent shock outweighs a long calm</li>
+      <li><em>Machine built; now the rig. First rule: never sees the future</em> <strong style="color:#2a78d6;">&#9654;&#9654;</strong></li>
     </ul>
   </aside>
 </section>

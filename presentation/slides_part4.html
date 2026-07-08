@@ -10,7 +10,7 @@
   <aside class="notes">
     <p><strong>~10s &middot; Chapter pivot with roadmap</strong></p>
     <ul>
-      <li>Chapter four. Accuracy first, then portfolios, then what the null does, and doesn't, say.</li>
+      <li>Chapter four: accuracy, then portfolios, then what the null does and does not say <strong style="color:#2a78d6;">&#9654;&#9654;</strong></li>
     </ul>
   </aside>
 </section>
@@ -91,11 +91,11 @@
   <aside class="notes">
     <p><strong>~35s &middot; The tie</strong></p>
     <ul>
-      <li>First lens, accuracy. Between the two orderings it's a tie.</li>
-      <li>If anything the estimates lean the wrong way for my hypothesis, and neither paired test rejects.</li>
-      <li>And the scale I'm fighting on: the run-to-run QLIKE spread is about <strong>seventeen times</strong> the ordering gap. The noise dwarfs the signal.</li>
-      <li><em>So the reordering changed the picture the model reads, not how accurately it forecast.</em></li>
-      <li><em>And the violet bar landing last is the classical benchmark. That's the next slide.</em></li>
+      <li> <strong style="color:#eb6834;">&#9654;</strong> First lens: a <strong>tie</strong>; estimates even lean the wrong way <strong style="color:#eb6834;">&#9654;</strong></li>
+      <li><strong>Frob p = 0.24</strong> <strong style="color:#eb6834;">&#9654;</strong> <strong>QLIKE p = 0.081</strong>: neither rejects <strong style="color:#eb6834;">&#9654;</strong></li>
+      <li>Run-to-run spread &#8776; <strong>17&times;</strong> the ordering gap: noise dwarfs signal <strong style="color:#eb6834;">&#9654;</strong></li>
+      <li>Changed the <strong>picture</strong>, not the accuracy <strong style="color:#eb6834;">&#9654;</strong></li>
+      <li>Violet bar landing: the classical benchmark, next slide <strong style="color:#2a78d6;">&#9654;&#9654;</strong></li>
       <li><em>If asked (accuracy leans one way, Sharpe the other): both gaps sit an order of magnitude inside their own noise, roughly 17:1 on QLIKE and 8:1 on paired Sharpe, so two sub-noise point estimates disagreeing in sign is expected, not anomalous. Mechanically, the QLIKE lean comes from the stress folds while Sharpe integrates the whole panel; the thesis leaves the transmission channel explicitly open and names a realised-variance decomposition as the instrument to settle it.</em></li>
     </ul>
   </aside>
@@ -154,10 +154,9 @@
   <aside class="notes">
     <p><strong>~35s &middot; A conditional lead, reported not ranked</strong></p>
     <ul>
-      <li>Against the classical benchmark the story is different. On QLIKE, the deep models lead the executed DCC benchmark, that tall violet bar.</li>
-      <li>The edge is concentrated in one regime: the COVID fold, where DCC's QLIKE blows out past <strong>eighty</strong> against a full-panel mean of <strong>thirty-three</strong>.</li>
-      <li>I report this within the executed set rather than as a general ranking: the deep model is scored off its training objective here, which makes the lead more impressive and less rankable at once.</li>
-      <li><em>So the machine is credible. Now, the one place theory said ordering should show up.</em></li>
+      <li> <strong style="color:#eb6834;">&#9654;</strong> Against classical: deep <strong>leads on QLIKE</strong>: 19.35 / 20.31 vs <strong>33.08</strong> <strong style="color:#eb6834;">&#9654;</strong></li>
+      <li>Edge concentrated in one regime: <strong>COVID fold, 82.60</strong> <strong style="color:#eb6834;">&#9654;</strong> <strong style="color:#eb6834;">&#9654;</strong></li>
+      <li>Reported <strong>within the executed set</strong>, deep scored off-objective: impressive, not rankable <strong style="color:#eb6834;">&#9654;</strong> <strong style="color:#2a78d6;">&#9654;&#9654;</strong></li>
       <li><em>If asked (who wins ex-COVID): the deep lead is strongest under stress and weaker in calm regimes; per-fold QLIKE is appendix A-9, the DCC comparison A-15.</em></li>
       <li><em>If asked (where is DCC's Frobenius bar): Frobenius on the log-matrix is a deep-family training diagnostic only; QLIKE is the one loss surface both families share.</em></li>
       <li><em>If asked (what did the benchmark buy): the noise calibration and the leading-PSR cell within the executed set; a harness-reconciled rerun is the named instrument that would resolve the portfolio ranking.</em></li>
@@ -237,11 +236,10 @@
   <aside class="notes">
     <p><strong>~45s &middot; The trace, as predicted, honestly sized</strong></p>
     <ul>
-      <li>Now the between-block prediction comes back.</li>
-      <li>I split the error into the three channels. The gain lands on the off-diagonal channels, largest between groups, about <strong>six and a half percent</strong>, with the diagonal flat.</li>
-      <li>The direction is preserved when I redefine the blocks with data-driven clusters, so it's not an artefact of my labels.</li>
-      <li>But the other half, just as honestly: it's a directional point estimate, not an effect. It doesn't separate statistically, and the aggregate metrics lean the other way. A channel signature, not a recovery of the hypothesis.</li>
-      <li>My best account of why it doesn't pay: I refit the layout every fold, and it moves most exactly between the blocks, the one region the theory leans on. The CNN is chasing an arrangement that shifts under its feet.</li>
+      <li>The prediction comes back: <strong style="color:#eb6834;">&#9654;</strong> <strong>diagonal flat</strong> <strong style="color:#eb6834;">&#9654;</strong> <strong>within &#8722;3%</strong> <strong style="color:#eb6834;">&#9654;</strong> <strong>between &#8722;6.5%</strong>, as predicted, but <strong>p = 0.57</strong> <strong style="color:#eb6834;">&#9654;</strong></li>
+      <li>Direction survives relabelling; honestly sized: a <strong>point estimate</strong>, not an effect <strong style="color:#eb6834;">&#9654;</strong></li>
+      <li>Why no pay-off: layout <strong>refit each fold</strong>, moves most between blocks <strong style="color:#eb6834;">&#9654;</strong></li>
+      <li>A signal that <strong>does not transmit</strong> to portfolios <strong style="color:#2a78d6;">&#9654;&#9654;</strong></li>
       <li><em>If asked, the fold-to-fold layout stability, the Kendall tau, is in the appendix.</em></li>
     </ul>
   </aside>
@@ -320,10 +318,10 @@
   <aside class="notes">
     <p><strong>~40s &middot; The ladder, and the one clear positive</strong></p>
     <ul>
-      <li>Second lens, the portfolios. Every strategy sits on a ladder, from a no-forecast floor up to a perfect-foresight reference. Once for minimum-variance, once for HRP.</li>
-      <li>For my question, the message: the two ordering arms land on the same rung, in both panels. Their gap straddles zero.</li>
-      <li>And the ladder carries the thesis's one clear positive. On minimum-variance the deep forecast clears the no-forecast floor by a wide margin. On HRP it doesn't.</li>
-      <li><em>So the forecast pays exactly where the matrix is the whole game, and not where the allocator is built to survive without it.</em></li>
+      <li> <strong style="color:#eb6834;">&#9654;</strong> The ladder: <strong>no-forecast floor</strong> up to <strong>perfect-foresight oracle</strong>, GMV and HRP <strong style="color:#eb6834;">&#9654;</strong></li>
+      <li>Both arms: <strong>same rung</strong>, gap straddles zero</li>
+      <li>The one clear positive: GMV <strong>0.827 / 0.793 clears 0.666</strong>; HRP does <strong>not</strong> clear <strong>0.963</strong></li>
+      <li>Forecast pays where the <strong>matrix is the whole game</strong> <strong style="color:#2a78d6;">&#9654;&#9654;</strong></li>
       <li><em>If asked (mechanism): HRP's recursive bisection never inverts the matrix and does not convert covariance precision into Sharpe; even the perfect-foresight reference de-risks rather than lifts return on HRP, which is also why that reference is not a Sharpe ceiling.</em></li>
     </ul>
   </aside>
@@ -413,10 +411,9 @@
   <aside class="notes">
     <p><strong>~35s &middot; Context, then back to the verdict</strong></p>
     <ul>
-      <li>Two benchmarks put that in context.</li>
-      <li>Equal weight sits above both ordering arms, so I won't rest the case for forecasting on beating it.</li>
-      <li>The dashed violet is DCC, and it edges the deep cells on Sharpe. But its harness rebalances <strong>four</strong> times a year against <strong>five</strong>, and on the identical equal-weight strategy that one extra rebalance alone moves Sharpe by about <strong>0.07</strong>. So I don't rank across harnesses, in either direction: not their Sharpe edge, not my QLIKE lead.</li>
-      <li><em>The deep pipeline is not a money machine, and I never claimed one. The experiment is the controlled contrast, and for that the verdict is already complete: both arms land in the same place.</em></li>
+      <li> <strong style="color:#eb6834;">&#9654;</strong> <strong>1/N 0.898</strong>, above both arms; not resting the case on beating it <strong style="color:#eb6834;">&#9654;</strong></li>
+      <li>Dashed <strong>DCC</strong>: edges Sharpe, but <strong>4 vs 5 rebalances</strong>, drift alone &#8776; <strong>0.07</strong>: no cross-harness ranking, either direction</li>
+      <li>Not a money machine; the <strong>controlled contrast</strong> is the point, and it is already answered <strong style="color:#2a78d6;">&#9654;&#9654;</strong></li>
     </ul>
   </aside>
 </section>
@@ -499,10 +496,10 @@
   <aside class="notes">
     <p><strong>~50s &middot; Inside the model's own noise</strong></p>
     <ul>
-      <li>Here's the null, made precise.</li>
-      <li>The light-blue bars: hold the ordering fixed and just tune ordinary knobs, heads, width, kernel, and Sharpe swings by more than <strong>twice</strong> what the ordering itself moves.</li>
-      <li>Tested head-on, the gap is statistically indistinguishable from zero: plus <strong>0.034</strong> pooled, plus <strong>0.069</strong> at day level, and no configuration clears the bar for a genuine edge.</li>
-      <li>Why is it so hard to call? The two arms are <strong>99.5%</strong> correlated, day to day they're nearly the same strategy. So the smallest gap this design could resolve reliably is about a quarter of a Sharpe point, roughly four times the day-level gap.</li>
+      <li> <strong style="color:#eb6834;">&#9654;</strong> The null, precise: light-blue bars = ordinary knobs, Sharpe swings &gt; <strong>2&times;</strong> the ordering move <strong style="color:#eb6834;">&#9654;</strong></li>
+      <li>The band: pooled gap sits <strong>inside the envelope</strong> <strong style="color:#eb6834;">&#9654;</strong></li>
+      <li><strong>+0.034</strong> pooled &middot; <strong>+0.069</strong> day-level &middot; envelope <strong>0.087</strong>; MDE &#8776; <strong>0.25</strong> &#8776; 4&times; day-level <strong style="color:#eb6834;">&#9654;</strong></li>
+      <li>Arms <strong>99.5%</strong> correlated: nearly the same strategy; nothing clears the bar <strong style="color:#2a78d6;">&#9654;&#9654;</strong></li>
       <li><em>If asked: the pooled and day-level estimates reconcile to the same conclusion, the regime split is in the appendix, and the full power arithmetic is appendix A-26.</em></li>
       <li><em>If asked (isn't +0.069 just your harness drift?): the numerical coincidence is exactly that, a coincidence between two unrelated quantities: the drift is a harness artefact on the 1/N reference path, the differential an ordering contrast on GMV returns inside one shared harness.</em></li>
       <li><em>If asked (the 15% cap manufactures the 99.5%): partly mechanical, yes: the cap forces boundary-saturated weight vectors and drives the correlation. But the cap-free matrix surface also shows no ordering separation, and it leans mildly the other way, so the cap is not hiding a positive effect the portfolio layer suppressed. Unconstrained GMV is a listed extension.</em></li>
@@ -518,7 +515,7 @@
   <aside class="notes">
     <p><strong>~5s &middot; Chapter pivot</strong></p>
     <ul>
-      <li>Chapter five: what it all means.</li>
+      <li>Chapter five: what it all means <strong style="color:#2a78d6;">&#9654;&#9654;</strong></li>
     </ul>
   </aside>
 </section>
@@ -564,11 +561,9 @@
   <aside class="notes">
     <p><strong>~50s &middot; The answer, and what to do with it</strong></p>
     <ul>
-      <li>Back to the opening question. On both lenses, the answer is a null. And precisely: not "ordering has no effect", but no effect large enough for this design to see. I'll put a number on that in a moment.</li>
-      <li>Three things to carry out of the room.</li>
-      <li>One: order the matrix for clarity, not for edge. The hierarchy is a lens, not a lever.</li>
-      <li>Two: spend the forecasting machinery where the matrix is the whole game. Minimum-variance converts the forecast; robust heuristics like HRP don't.</li>
-      <li>Three: match the forecast horizon to how often you rebalance.</li>
+      <li>Back to the question: a <strong>null</strong>; precisely, nothing <strong>this design could see</strong> <strong style="color:#eb6834;">&#9654;</strong></li>
+      <li>Accuracy: no gain <strong style="color:#eb6834;">&#9654;</strong> portfolios: inside noise <strong style="color:#eb6834;">&#9654;</strong></li>
+      <li>Three takeaways: hierarchy is a <strong>lens, not a lever</strong> &middot; spend forecasting where the <strong>matrix is the whole game</strong> &middot; <strong>match horizon to rebalancing</strong> <strong style="color:#2a78d6;">&#9654;&#9654;</strong></li>
     </ul>
   </aside>
 </section>
@@ -609,11 +604,10 @@
   <aside class="notes">
     <p><strong>~50s &middot; Power binds first</strong></p>
     <ul>
-      <li>Let me be candid about what constrains this.</li>
-      <li>First, and above all, power. Three seeds, eleven folds: anything below about a <strong>quarter-point</strong> of Sharpe is invisible to this design, and the CI already rules out an edge above about an eighth. My observed gaps are far smaller than either number.</li>
-      <li>Second, that funnel: thirty-seven thousand numbers into <strong>256</strong>, the 144-to-1 squeeze. It plausibly attenuates the very spatial signal the ordering preserves.</li>
-      <li>So this null is just as consistent with a suppressed-but-real effect as with a truly absent one. I won't overclaim either way.</li>
-      <li><em>Beyond those: one executed benchmark, not four; two ordering arms, not four; a survivor-biased universe; and the DCC Sharpe edge is harness-conditional.</em></li>
+      <li> <strong style="color:#eb6834;">&#9654;</strong> <strong>Power binds first</strong>: below &#8776; <strong>0.25</strong> Sharpe invisible; CI caps any edge at ~&#8541; <strong style="color:#eb6834;">&#9654;</strong></li>
+      <li>The <strong>144:1 funnel</strong> may crush the very signal ordering preserves</li>
+      <li>So: suppressed-but-real or truly absent, <strong>no overclaim</strong> either way <strong style="color:#eb6834;">&#9654;</strong></li>
+      <li><strong>Scope</strong>: one benchmark, two arms, survivor bias <strong style="color:#eb6834;">&#9654;</strong> DCC edge <strong>harness-conditional</strong> <strong style="color:#2a78d6;">&#9654;&#9654;</strong></li>
       <li><em>If asked (why not remove the funnel?): it was held fixed under the one-at-a-time focused-ablation budget, like every knob that isn't the ordering; sensitivity to the projection width is explicitly left to future work and the sweep is a named extension. The thesis names it as one of three compounding confounders, which is exactly why it refuses to adjudicate between a suppressed and an absent effect.</em></li>
       <li><em>If asked (post-hoc power is circular): the MDE is a design property, it comes from the arm correlation and the sample size alone and was knowable before any result; only the 12%-power figure uses the observed effect, and it is offered as transparency, not inference.</em></li>
     </ul>
@@ -647,11 +641,9 @@
   <aside class="notes">
     <p><strong>~55s &middot; A null you can trust</strong></p>
     <ul>
-      <li>What does this contribute? A null done right is a real result.</li>
-      <li>I ran a controlled ordering test on a bigger, longer cross-asset universe than the prior work. I built a block-aware diagnostic that pinpointed the one place ordering leaves a trace. I executed a real DCC benchmark, and mapped an architecture envelope to put the effect in context.</li>
-      <li>And I delivered a null that is honest about its own power: bounded, and mapped against the model's own noise, instead of an overclaimed positive.</li>
-      <li>Future work's clear: intraday data to lift power, backfill the missing benchmarks, run the full four-arm test.</li>
-      <li><em>A null you can trust is worth more than a fragile positive. Thank you, and I'm happy to take questions.</em></li>
+      <li>A null done right is a result: <strong style="color:#eb6834;">&#9654;</strong> <strong>controlled ordering test</strong>, bigger universe <strong style="color:#eb6834;">&#9654;</strong> <strong>block-aware diagnostic</strong> <strong style="color:#eb6834;">&#9654;</strong> executed <strong>DCC</strong> + <strong>architecture envelope</strong> <strong style="color:#eb6834;">&#9654;</strong> <strong>power-aware null</strong></li>
+      <li>Future: <strong style="color:#eb6834;">&#9654;</strong> <strong>intraday</strong> for power <strong style="color:#eb6834;">&#9654;</strong> full <strong>four-arm test</strong> <strong style="color:#eb6834;">&#9654;</strong></li>
+      <li><strong>&#8220;A null you can trust is worth more than a fragile positive&#8221;</strong>; thank you, questions <strong style="color:#2a78d6;">&#9654;&#9654;</strong></li>
       <li><em>If asked (Reis divergence): see the slide 9 note; the one-breath version: Reis is 14 ETFs, one chronological split, COVID inside training; I have 32 cross-asset instruments, eleven held-out years with COVID as test stress, after costs. I replicate the floor-clearing result on GMV; what doesn't survive the harder setting is the edge over the classical benchmark.</em></li>
     </ul>
   </aside>
@@ -667,7 +659,8 @@
   <aside class="notes">
     <p><strong>~10s &middot; Thanks and questions</strong></p>
     <ul>
-      <li>Thank the room, and open it up for questions.</li>
+      <li>Thank the room; open for questions</li>
+      <li>Appendix A-1 to A-28 behind this slide: jump via overview (ESC) or G + number</li>
     </ul>
   </aside>
 </section>

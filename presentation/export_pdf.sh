@@ -17,13 +17,17 @@ fi
 
 N=$(grep -c '<section id="' index.html)
 tries=0
-while [ "$tries" -lt 3 ]; do
+while [ "$tries" -lt 5 ]; do
+  # note: a fresh --user-data-dir makes headless Brave hang; the default
+  # profile occasionally prints before reveal finishes its print layout,
+  # hence the page-count retry loop
   "$BROWSER" --headless --disable-gpu --hide-scrollbars \
     --virtual-time-budget=20000 --no-pdf-header-footer \
-    --print-to-pdf="thesis_presentation.pdf" \
+    --print-to-pdf="$(pwd)/thesis_presentation.pdf" \
     "file://$(pwd)/index.html?print-pdf&fragments=false&clean" 2>/dev/null
   PAGES=$(pdfinfo thesis_presentation.pdf 2>/dev/null | awk '/^Pages/ {print $2}')
   [ "$PAGES" = "$N" ] && break
   tries=$((tries + 1))
+  sleep 2
 done
 echo "wrote thesis_presentation.pdf (${PAGES:-?} pages, expected $N)"

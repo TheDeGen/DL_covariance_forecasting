@@ -96,10 +96,9 @@
   <aside class="notes">
     <p><strong>~40s &middot; No look-ahead</strong></p>
     <ul>
-      <li>The evaluation is walk-forward: the training window grows year by year, and I judge on a completely unseen year, <strong>eleven folds</strong>, 2015 to 2025.</li>
-      <li>Between train and test sits a <strong>120-day</strong> embargo, so nothing leaks backwards.</li>
-      <li>And nothing anywhere sees the future: clustering, training, selection, all refit inside each fold only.</li>
-      <li><em>That's the protocol. Now, what a forecast has to do inside it to be worth anything: build a portfolio.</em></li>
+      <li> <strong style="color:#eb6834;">&#9654;</strong> <strong>Walk-forward</strong>: expanding train, <strong>11 folds</strong> 2015-2025 <strong style="color:#eb6834;">&#9654;</strong></li>
+      <li><strong>120-day embargo</strong>: nothing leaks backwards <strong style="color:#eb6834;">&#9654;</strong></li>
+      <li><strong>Nothing sees the future</strong>: clustering, training, selection all refit per fold <strong style="color:#2a78d6;">&#9654;&#9654;</strong></li>
     </ul>
   </aside>
 </section>
@@ -129,11 +128,9 @@
   <aside class="notes">
     <p><strong>~40s &middot; Two allocators that matter</strong></p>
     <ul>
-      <li>I judge every forecast two ways.</li>
-      <li>The headline is minimum-variance: long-only, capped at <strong>15%</strong> a name. It leans entirely on the forecast covariance, so it's the cleanest test: a better matrix should just show up as lower variance.</li>
-      <li>The second is Hierarchical Risk Parity: refits its own tree each rebalance, never inverts the matrix, robust exactly where the optimiser is fragile.</li>
-      <li>Both rebalance roughly quarterly at <strong>ten basis points</strong>; every number you'll see is after cost.</li>
-      <li><em>Two scoreboards. Now, the size of the experiment, and the yardstick for any gap.</em></li>
+      <li> <strong style="color:#eb6834;">&#9654;</strong> <strong>GMV</strong>: leans entirely on the forecast &#8594; the <strong>purest test</strong>; long-only, <strong>15%</strong> cap <strong style="color:#eb6834;">&#9654;</strong></li>
+      <li><strong>HRP</strong>: never inverts the matrix, robust where the optimiser is fragile <strong style="color:#eb6834;">&#9654;</strong></li>
+      <li>Both ~quarterly, <strong>10 bps</strong>: every number is <strong>post-cost</strong> <strong style="color:#2a78d6;">&#9654;&#9654;</strong></li>
     </ul>
   </aside>
 </section>
@@ -209,12 +206,10 @@
   <aside class="notes">
     <p><strong>~45s &middot; The budget, and the envelope</strong></p>
     <ul>
-      <li>The whole comparison budget: two orderings, three seeds, eleven folds, <strong>66</strong> trained models.</li>
-      <li>DCC-GARCH runs alongside, same folds. One caveat I'll flag now: its harness rebalances <strong>four</strong> times a year against the deep five, and that drift matters when we read Sharpe later.</li>
-      <li>Plus two reference rungs, a no-forecast floor and a perfect-foresight ceiling: the results ladder is built on them.</li>
-      <li>Now the last card, the knob-wiggling I promised: ordering held fixed, seven ordinary knobs varied one at a time, and I watch how far Sharpe drifts for reasons that have nothing to do with ordering.</li>
-      <li>That drift is the <strong>noise envelope</strong>. For ordering to matter, it has to beat it. Hold onto that.</li>
-      <li><em>That's the rig. Now, the two scores for the forecast itself.</em></li>
+      <li> <strong style="color:#eb6834;">&#9654;</strong> The budget, all arms <strong>executed</strong>; DCC caveat now: <strong>4 vs 5 rebalances/yr</strong> <strong style="color:#eb6834;">&#9654;</strong></li>
+      <li><strong>66 trained models</strong>: 2 orderings &times; 3 seeds &times; 11 folds <strong style="color:#eb6834;">&#9654;</strong></li>
+      <li><strong>7 perturbations</strong>: the promised knob-wiggling, ordering fixed <strong style="color:#eb6834;">&#9654;</strong></li>
+      <li>That drift = the <strong>noise envelope</strong>: ordering must beat it <strong style="color:#2a78d6;">&#9654;&#9654;</strong></li>
       <li><em>If asked (why "quarterly" makes five): the deep grid is built on the checkpoint-aligned date index, which lands five rebalance points in a 252-day window; the DCC harness uses calendar quarter-ends, which lands four.</em></li>
     </ul>
   </aside>
@@ -273,10 +268,10 @@
   <aside class="notes">
     <p><strong>~40s &middot; Two losses, two jobs</strong></p>
     <ul>
-      <li>Training loss is Frobenius: symmetric and smooth, weights every cell the same. A clean surface for the optimiser to slide down.</li>
-      <li>Reported metric is QLIKE, deliberately lopsided: the Frobenius bowl is symmetric, QLIKE climbs steeply on the under-prediction side.</li>
-      <li>That's not academic. Under-predicted risk is exactly the mistake a minimum-variance investor actually fears.</li>
-      <li><em>Those are the scores. One last thing before the results: the one place I expect ordering to actually show up.</em></li>
+      <li> <strong style="color:#eb6834;">&#9654;</strong> <strong>Frobenius = training loss</strong>: symmetric, smooth <strong style="color:#eb6834;">&#9654;</strong></li>
+      <li><strong>QLIKE = reported metric</strong>: lopsided, punishes <strong>under-predicted risk</strong> hardest <strong style="color:#eb6834;">&#9654;</strong></li>
+      <li>Exactly the <strong>min-variance investor's</strong> fear</li>
+      <li><em>One more idea, then results</em> <strong style="color:#2a78d6;">&#9654;&#9654;</strong></li>
     </ul>
   </aside>
 </section>
@@ -370,10 +365,9 @@
   <aside class="notes">
     <p><strong>~45s &middot; A sharp, falsifiable prediction</strong></p>
     <ul>
-      <li>One last idea, the one that makes the locality story testable.</li>
-      <li>The matrix holds three kinds of number: the diagonal, each asset's own risk; the blocks, correlations within a group; and everything off the blocks, the between-group links a small window struggles to see. The orange region.</li>
-      <li>So locality makes a sharp, falsifiable prediction: if reordering helps anywhere, it helps the between-group entries.</li>
-      <li><em>Hold that prediction. Now, the results.</em></li>
+      <li>Three kinds of entry: <strong style="color:#eb6834;">&#9654;</strong> <strong>L<sub>D</sub></strong> diagonal <strong style="color:#eb6834;">&#9654;</strong> <strong>L<sub>W</sub></strong> within a group <strong style="color:#eb6834;">&#9654;</strong> <strong>L<sub>B</sub></strong> between groups: the orange region a small window struggles to see <strong style="color:#eb6834;">&#9654;</strong></li>
+      <li><strong>The falsifiable prediction</strong>: if ordering helps anywhere, it helps <strong>between groups</strong></li>
+      <li><em>Hold that. Now, the results</em> <strong style="color:#2a78d6;">&#9654;&#9654;</strong></li>
     </ul>
   </aside>
 </section>

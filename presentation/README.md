@@ -13,7 +13,7 @@ python3 -m http.server 8421
 ```
 
 - **Arrow keys / space**: advance fragments and slides.
-- **S**: speaker view. Each slide's notes are formatted for mid-talk skimming: a bold cue line with the target timing (e.g. "~65s · Origin story"), then the script split into short beats with the load-bearing numbers bolded.
+- **S**: speaker view. Notes are cue cards for free speaking, not scripts: a bold cue line with the target timing (e.g. "~45s · Covariance 101"), then short keyword bullets with the load-bearing terms and numbers bolded. Advance markers are embedded at the exact press moments: orange **&#9654;** = press to reveal the next build on this slide, blue **&#9654;&#9654;** = press to move to the next slide. Marker counts match each slide's fragment count exactly.
 - **F** or the corner button (top-right): fullscreen.
 - **ESC / O**: slide overview grid.
 - **Appendix**: slides after the "Thank you" slide; jump there during Q&A via the overview (ESC) or by pressing `G` and typing a slide number.
@@ -56,6 +56,6 @@ sh build.sh
 - Series colours are fixed: quasi-diagonal blue `#2a78d6`, asset-class-grouped aqua `#1baf7a`, 1/N yellow `#eda100`, DCC violet `#4a3aa7`. Orange `#eb6834` is reserved for the projection-bottleneck funnel (slide 17), the ordering switch (slide 16) and the "this thesis" gap/prediction markers.
 - Layout devices from the six-chapter redesign live in `deck.css`: `.divider` (chapter dividers), `.numgrid`/`.numcard` (big one-number callout cards), `.hook` (the one-sentence Question slide), `.mono-num` (monospace value labels).
 - Palette validated with the dataviz six-checks script (CVD-safe ordering; aqua/yellow rely on direct labels, which every chart carries).
-- Timing: speaker notes are the maximal scripts (~20:30 total); spoken at the core two or three sentences per slide this lands near 17-18 minutes.
+- Timing: the cue targets sum to ~20:30; spoken freely from the keyword bullets this lands near 17-18 minutes.
 - Slide layout: `deck.css` pins the title block (kicker + head + lens tag) at a fixed height and vertically centres the body in the remaining space; full-bleed slides (title, dividers, hook, thank-you) centre as a whole.
 - Appendix template: figure + reading bullets + a Q/A box carrying both the anticipated question and the one-line answer.

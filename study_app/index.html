@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Thesis Defense Trainer — HQD Deep Covariance Forecasting</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <button class="brand" data-nav="home" type="button">
+          <span class="brand-mark">HQD</span>
+          <span class="brand-text">Defense Trainer</span>
+        </button>
+        <nav class="topnav">
+          <button data-nav="home" type="button">Dashboard</button>
+          <button data-nav="theory" type="button">Theory</button>
+          <button data-nav="flashcards" type="button">Flashcards</button>
+          <button data-nav="quiz" type="button">Quiz</button>
+          <button data-nav="defense" type="button">Defense Sim</button>
+          <button data-nav="progress" type="button">Progress</button>
+        </nav>
+      </div>
+    </header>
+
+    <main id="app" class="app"></main>
+
+    <footer class="footer">
+      <span
+        >Self-study trainer for Nicolas Alioth — ZHAW MSc thesis defense. Content
+        derived from the manuscript; numbers are load-bearing.</span
+      >
+    </footer>
+
+    <!-- Engine -->
+    <script src="data/_registry.js"></script>
+
+    <!-- Content modules (each registers via window.STUDY.add) -->
+    <script src="data/intro.js"></script>
+    <script src="data/concepts.js"></script>
+    <script src="data/method-pipeline.js"></script>
+    <script src="data/method-data.js"></script>
+    <script src="data/results-accuracy.js"></script>
+    <script src="data/results-portfolio.js"></script>
+    <script src="data/statistics.js"></script>
+    <script src="data/limitations.js"></script>
+    <script src="data/defense.js"></script>
+    <script src="data/diagnostics.js"></script>
+
+    <!-- Theory lessons (plain-language explanations per section) -->
+    <script src="data/theory-intro.js"></script>
+    <script src="data/theory-concepts.js"></script>
+    <script src="data/theory-pipeline.js"></script>
+    <script src="data/theory-data.js"></script>
+    <script src="data/theory-accuracy.js"></script>
+    <script src="data/theory-accuracy-math.js"></script>
+    <script src="data/theory-portfolio.js"></script>
+    <script src="data/theory-statistics.js"></script>
+    <script src="data/theory-statistics-math.js"></script>
+    <script src="data/theory-limitations.js"></script>
+    <script src="data/theory-defense.js"></script>
+    <script src="data/theory-diagnostics.js"></script>
+
+    <!-- Extra in-depth quiz items per section -->
+    <script src="data/quiz-extra-intro.js"></script>
+    <script src="data/quiz-extra-concepts.js"></script>
+    <script src="data/quiz-extra-pipeline.js"></script>
+    <script src="data/quiz-extra-data.js"></script>
+    <script src="data/quiz-extra-accuracy.js"></script>
+    <script src="data/quiz-extra-portfolio.js"></script>
+    <script src="data/quiz-extra-statistics.js"></script>
+    <script src="data/quiz-extra-limitations.js"></script>
+    <script src="data/quiz-extra-defense.js"></script>
+    <script src="data/quiz-extra2-pipeline.js"></script>
+
+    <!-- Math rendering: vendored MathJax (SVG output, no external fonts, works offline) -->
+    <script>
+      window.MathJax = {
+        tex: {
+          inlineMath: [["\\(", "\\)"]],
+          displayMath: [["\\[", "\\]"]],
+        },
+        svg: { fontCache: "global", scale: 1.0 },
+        startup: { typeset: false },
+      };
+    </script>
+    <script src="vendor/tex-svg.js" id="MathJax-script" async></script>
+
+    <!-- App boot (after all data is registered) -->
+    <script src="app.js"></script>
+  </body>
+</html>

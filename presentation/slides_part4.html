@@ -1,0 +1,675 @@
+<!-- ============================================================
+     Part 4: Chapter 04 The Results + Chapter 05 Conclusion
+     ============================================================ -->
+
+<!-- ===================== DIVIDER 04: THE RESULTS ===================== -->
+<section id="slide-div05" class="divider vcenter">
+  <p class="ch-num">04</p>
+  <hr>
+  <h2 class="head" style="font-size: 1.5em;">The results</h2>
+  <aside class="notes">
+    <p><strong>~10s &middot; Chapter pivot with roadmap</strong></p>
+    <ul>
+      <li>Chapter four. Accuracy first, then portfolios, then what the null does, and doesn't, say.</li>
+    </ul>
+  </aside>
+</section>
+
+<!-- ===================== SLIDE 25: ACCURACY, A TIE ===================== -->
+<section id="slide-23">
+  <h2 class="head">The two orderings tie on accuracy</h2>
+  <p style="margin:-10px 0 14px 0;"><span class="tag tag-blue">Lens A &middot; forecast accuracy</span></p>
+  <div class="cols">
+    <div class="col-wide">
+      <div class="viz">
+        <svg viewBox="0 0 640 350" role="img" aria-label="Grouped bar chart of forecast accuracy: Frobenius squared and QLIKE for asset-class-grouped and quasi-diagonal orderings">
+          <!-- gridlines + axes -->
+          <line x1="48" y1="230" x2="620" y2="230" class="gridline"/>
+          <line x1="48" y1="160" x2="620" y2="160" class="gridline"/>
+          <line x1="48" y1="90"  x2="620" y2="90"  class="gridline"/>
+          <line x1="48" y1="50"  x2="48"  y2="300" class="axisline"/>
+          <line x1="48" y1="300" x2="620" y2="300" class="axisline"/>
+          <text x="40" y="304" text-anchor="end" font-size="12" class="t-mut t-num">0</text>
+          <text x="40" y="234" text-anchor="end" font-size="12" class="t-mut t-num">10</text>
+          <text x="40" y="164" text-anchor="end" font-size="12" class="t-mut t-num">20</text>
+          <text x="40" y="94"  text-anchor="end" font-size="12" class="t-mut t-num">30</text>
+          <text x="56" y="44" font-size="11" class="t-mut">&#8595; lower is better</text>
+          <!-- group labels -->
+          <text x="209" y="348" text-anchor="middle" font-size="14" class="t-ink">Frob&#178;<tspan dy="4" font-size="11">L</tspan></text>
+          <text x="449" y="348" text-anchor="middle" font-size="14" class="t-ink">QLIKE</text>
+          <!-- deep arms: fragment 1 -->
+          <g class="fragment" data-fragment-index="1">
+            <!-- ACG Frob 25.66 -->
+            <path d="M180,300 L180,124.4 Q180,120.4 184,120.4 L200,120.4 Q204,120.4 204,124.4 L204,300 Z" fill="var(--c-acg)"/>
+            <line x1="192" y1="102.9" x2="192" y2="137.9" stroke="var(--ink-2)" stroke-width="1.2"/>
+            <line x1="186" y1="102.9" x2="198" y2="102.9" stroke="var(--ink-2)" stroke-width="1.2"/>
+            <line x1="186" y1="137.9" x2="198" y2="137.9" stroke="var(--ink-2)" stroke-width="1.2"/>
+            <text x="192" y="95" text-anchor="middle" font-size="13" class="t-ink t-num">25.66</text>
+            <text x="192" y="328" text-anchor="middle" font-size="11" class="t-mut">ACG</text>
+            <!-- QD Frob 26.54 -->
+            <path d="M214,300 L214,118.2 Q214,114.2 218,114.2 L234,114.2 Q238,114.2 238,118.2 L238,300 Z" fill="var(--c-qd)"/>
+            <line x1="226" y1="96.7" x2="226" y2="131.7" stroke="var(--ink-2)" stroke-width="1.2"/>
+            <line x1="220" y1="96.7" x2="232" y2="96.7" stroke="var(--ink-2)" stroke-width="1.2"/>
+            <line x1="220" y1="131.7" x2="232" y2="131.7" stroke="var(--ink-2)" stroke-width="1.2"/>
+            <text x="226" y="89" text-anchor="middle" font-size="13" class="t-ink t-num">26.54</text>
+            <text x="226" y="328" text-anchor="middle" font-size="11" class="t-mut">QD</text>
+            <!-- ACG QLIKE 19.35 -->
+            <path d="M420,300 L420,168.6 Q420,164.6 424,164.6 L440,164.6 Q444,164.6 444,168.6 L444,300 Z" fill="var(--c-acg)"/>
+            <line x1="432" y1="147.1" x2="432" y2="182.1" stroke="var(--ink-2)" stroke-width="1.2"/>
+            <line x1="426" y1="147.1" x2="438" y2="147.1" stroke="var(--ink-2)" stroke-width="1.2"/>
+            <line x1="426" y1="182.1" x2="438" y2="182.1" stroke="var(--ink-2)" stroke-width="1.2"/>
+            <text x="432" y="140" text-anchor="middle" font-size="13" class="t-ink t-num">19.35</text>
+            <text x="432" y="328" text-anchor="middle" font-size="11" class="t-mut">ACG</text>
+            <!-- QD QLIKE 20.31 -->
+            <path d="M454,300 L454,161.8 Q454,157.8 458,157.8 L474,157.8 Q478,157.8 478,161.8 L478,300 Z" fill="var(--c-qd)"/>
+            <line x1="466" y1="140.3" x2="466" y2="175.3" stroke="var(--ink-2)" stroke-width="1.2"/>
+            <line x1="460" y1="140.3" x2="472" y2="140.3" stroke="var(--ink-2)" stroke-width="1.2"/>
+            <line x1="460" y1="175.3" x2="472" y2="175.3" stroke="var(--ink-2)" stroke-width="1.2"/>
+            <text x="466" y="133" text-anchor="middle" font-size="13" class="t-ink t-num">20.31</text>
+            <text x="466" y="328" text-anchor="middle" font-size="11" class="t-mut">QD</text>
+          </g>
+          <!-- DCC-GARCH QLIKE 33.08: context bar, lands last as the bridge to the next slide -->
+          <g class="fragment" data-fragment-index="6">
+            <path d="M488,300 L488,72.4 Q488,68.4 492,68.4 L508,68.4 Q512,68.4 512,72.4 L512,300 Z" fill="var(--c-dcc)"/>
+            <text x="500" y="61" text-anchor="middle" font-size="13" class="t-ink t-num">33.08</text>
+            <text x="500" y="328" text-anchor="middle" font-size="11" class="t-mut">DCC</text>
+          </g>
+        </svg>
+      </div>
+      <p class="caption fragment" data-fragment-index="1" style="margin-top:8px; text-align:right;">Primary cell, n = 33 fold-seed reps; whiskers indicate dispersion across reps.</p>
+    </div>
+    <div class="col-narrow vcenter">
+      <p style="font-size: 0.6em; font-weight: 650; margin: 0 0 12px 0;">QD vs ACG: a paired-test tie</p>
+      <ul class="bullets">
+        <li class="fragment" data-fragment-index="2">Frob&#178;<sub>L</sub>: <strong>p = 0.24</strong></li>
+        <li class="fragment" data-fragment-index="3">QLIKE: <strong>p = 0.081</strong></li>
+        <li class="fragment" data-fragment-index="4">run-to-run QLIKE spread &#8776; <strong>17&#215;</strong> the ordering gap</li>
+      </ul>
+      <p class="fragment" data-fragment-index="5" style="font-size: 0.58em; color: var(--ink); font-weight: 600; margin-top: 20px;">The reordering changed the picture the model reads, but not how accurately it forecast.</p>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><strong>~35s &middot; The tie</strong></p>
+    <ul>
+      <li>First lens, accuracy. Between the two orderings it's a tie.</li>
+      <li>If anything the estimates lean the wrong way for my hypothesis, and neither paired test rejects.</li>
+      <li>And the scale I'm fighting on: the run-to-run QLIKE spread is about <strong>seventeen times</strong> the ordering gap. The noise dwarfs the signal.</li>
+      <li><em>So the reordering changed the picture the model reads, not how accurately it forecast.</em></li>
+      <li><em>And the violet bar landing last is the classical benchmark. That's the next slide.</em></li>
+      <li><em>If asked (accuracy leans one way, Sharpe the other): both gaps sit an order of magnitude inside their own noise, roughly 17:1 on QLIKE and 8:1 on paired Sharpe, so two sub-noise point estimates disagreeing in sign is expected, not anomalous. Mechanically, the QLIKE lean comes from the stress folds while Sharpe integrates the whole panel; the thesis leaves the transmission channel explicitly open and names a realised-variance decomposition as the instrument to settle it.</em></li>
+    </ul>
+  </aside>
+</section>
+
+<!-- ===================== SLIDE 26: THE EXECUTED DCC BENCHMARK, ON QLIKE ===================== -->
+<section id="slide-dccacc">
+  <h2 class="head">On QLIKE, the deep models lead the executed DCC benchmark</h2>
+  <p style="margin:-10px 0 14px 0;"><span class="tag tag-blue">Lens A &middot; the executed benchmark</span></p>
+  <div class="cols">
+    <div class="col-wide">
+      <div class="viz">
+        <svg viewBox="0 0 640 350" role="img" aria-label="Bar chart of QLIKE means: ACG 19.35, QD 20.31, DCC-GARCH 33.08, with the COVID fold at 82.60 marked as off scale">
+          <!-- gridlines + axes -->
+          <line x1="48" y1="230" x2="620" y2="230" class="gridline"/>
+          <line x1="48" y1="160" x2="620" y2="160" class="gridline"/>
+          <line x1="48" y1="90"  x2="620" y2="90"  class="gridline"/>
+          <line x1="48" y1="50"  x2="48"  y2="300" class="axisline"/>
+          <line x1="48" y1="300" x2="620" y2="300" class="axisline"/>
+          <text x="40" y="304" text-anchor="end" font-size="12" class="t-mut t-num">0</text>
+          <text x="40" y="234" text-anchor="end" font-size="12" class="t-mut t-num">10</text>
+          <text x="40" y="164" text-anchor="end" font-size="12" class="t-mut t-num">20</text>
+          <text x="40" y="94"  text-anchor="end" font-size="12" class="t-mut t-num">30</text>
+          <!-- deep arms: context, carried over from the previous slide -->
+          <path d="M180,300 L180,168.6 Q180,164.6 184,164.6 L224,164.6 Q228,164.6 228,168.6 L228,300 Z" fill="var(--c-acg)"/>
+          <text x="204" y="157" text-anchor="middle" font-size="13" class="t-ink t-num">19.35</text>
+          <text x="204" y="328" text-anchor="middle" font-size="13" class="t-mut">ACG</text>
+          <path d="M300,300 L300,161.8 Q300,157.8 304,157.8 L344,157.8 Q348,157.8 348,161.8 L348,300 Z" fill="var(--c-qd)"/>
+          <text x="324" y="150" text-anchor="middle" font-size="13" class="t-ink t-num">20.31</text>
+          <text x="324" y="328" text-anchor="middle" font-size="13" class="t-mut">QD</text>
+          <!-- DCC bar: the subject of this slide -->
+          <g class="fragment" data-fragment-index="1">
+            <path d="M420,300 L420,72.4 Q420,68.4 424,68.4 L464,68.4 Q468,68.4 468,72.4 L468,300 Z" fill="var(--c-dcc)"/>
+            <text x="444" y="60" text-anchor="middle" font-size="13" font-weight="650" class="t-ink t-num">33.08</text>
+            <text x="444" y="328" text-anchor="middle" font-size="13" class="t-mut">DCC-GARCH</text>
+          </g>
+          <!-- COVID fold: off this scale -->
+          <g class="fragment" data-fragment-index="2">
+            <line x1="444" y1="44" x2="444" y2="26" stroke="var(--c-dcc)" stroke-width="1.5" stroke-dasharray="4 3"/>
+            <path d="M439,32 L444,23 L449,32" fill="none" stroke="var(--c-dcc)" stroke-width="1.5"/>
+            <text x="432" y="32" text-anchor="end" font-size="12.5" font-weight="600" fill="var(--c-dcc)">COVID fold: 82.60, off this scale</text>
+          </g>
+        </svg>
+      </div>
+      <p class="caption" style="margin-top:8px; text-align:right;">QLIKE means, lower is better; deep arms n = 33 fold-seed reps, DCC on the same folds.</p>
+    </div>
+    <div class="col-narrow vcenter">
+      <p style="font-size: 0.6em; font-weight: 650; margin: 0 0 12px 0;">A conditional lead</p>
+      <ul class="bullets">
+        <li class="fragment" data-fragment-index="3">Both deep arms lead the executed DCC benchmark</li>
+        <li class="fragment" data-fragment-index="4">The edge concentrates in one regime: the COVID fold</li>
+      </ul>
+      <p class="fragment" data-fragment-index="5" style="font-size: 0.58em; color: var(--ink); font-weight: 600; margin-top: 20px;">Reported within the executed set, not as a cross-family ranking: the deep models are scored off their training objective here.</p>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><strong>~35s &middot; A conditional lead, reported not ranked</strong></p>
+    <ul>
+      <li>Against the classical benchmark the story is different. On QLIKE, the deep models lead the executed DCC benchmark, that tall violet bar.</li>
+      <li>The edge is concentrated in one regime: the COVID fold, where DCC's QLIKE blows out past <strong>eighty</strong> against a full-panel mean of <strong>thirty-three</strong>.</li>
+      <li>I report this within the executed set rather than as a general ranking: the deep model is scored off its training objective here, which makes the lead more impressive and less rankable at once.</li>
+      <li><em>So the machine is credible. Now, the one place theory said ordering should show up.</em></li>
+      <li><em>If asked (who wins ex-COVID): the deep lead is strongest under stress and weaker in calm regimes; per-fold QLIKE is appendix A-9, the DCC comparison A-15.</em></li>
+      <li><em>If asked (where is DCC's Frobenius bar): Frobenius on the log-matrix is a deep-family training diagnostic only; QLIKE is the one loss surface both families share.</em></li>
+      <li><em>If asked (what did the benchmark buy): the noise calibration and the leading-PSR cell within the executed set; a harness-reconciled rerun is the named instrument that would resolve the portfolio ranking.</em></li>
+    </ul>
+  </aside>
+</section>
+
+<!-- ===================== SLIDE 27: THE BETWEEN-BLOCK TRACE ===================== -->
+<section id="slide-25">
+  <h2 class="head">A directional trace where the theory said to look, but it does not separate</h2>
+  <p style="margin:-10px 0 14px 0;"><span class="tag tag-blue">Lens A &middot; the block decomposition</span></p>
+  <div class="cols">
+    <div class="col vcenter">
+      <div class="statement fragment" data-fragment-index="3" style="border-left-color: var(--c-accent); font-size: 0.6em; padding: 14px 22px;">
+        <strong>The prediction:</strong> if ordering helps anywhere, it helps between groups. Direction: yes, by 6.5%. Significance: no (p = 0.57).
+      </div>
+      <ul class="bullets" style="margin-top: 18px;">
+        <li class="fragment" data-fragment-index="4">Within-group error improves &#8776; 3%; the diagonal is flat</li>
+        <li class="fragment" data-fragment-index="5">But the layout is <strong>refit each fold</strong> and moves most between blocks, exactly where the signal lives, so the CNN cannot lock onto it</li>
+        <li class="fragment" data-fragment-index="6">A locality signal that <strong>does not transmit</strong> to portfolio metrics</li>
+      </ul>
+    </div>
+    <div class="col-wide">
+      <div class="viz">
+        <svg viewBox="0 0 640 390" role="img" aria-label="Block-decomposed forecast error, per-component index with ACG at 100">
+          <!-- gridlines + axes -->
+          <line x1="48" y1="268.6" x2="620" y2="268.6" class="gridline"/>
+          <line x1="48" y1="207.3" x2="620" y2="207.3" class="gridline"/>
+          <line x1="48" y1="145.9" x2="620" y2="145.9" class="gridline"/>
+          <line x1="48" y1="84.5"  x2="620" y2="84.5"  class="gridline"/>
+          <line x1="48" y1="60" x2="48" y2="330" class="axisline"/>
+          <line x1="48" y1="330" x2="620" y2="330" class="axisline"/>
+          <text x="40" y="334"   text-anchor="end" font-size="12" class="t-mut t-num">0</text>
+          <text x="40" y="272.6" text-anchor="end" font-size="12" class="t-mut t-num">25</text>
+          <text x="40" y="211.3" text-anchor="end" font-size="12" class="t-mut t-num">50</text>
+          <text x="40" y="149.9" text-anchor="end" font-size="12" class="t-mut t-num">75</text>
+          <text x="40" y="88.5"  text-anchor="end" font-size="12" class="t-mut t-num">100</text>
+          <!-- group labels -->
+          <text x="160" y="355" text-anchor="middle" font-size="14" class="t-ink">Diagonal L<tspan dy="4" font-size="11">D</tspan></text>
+          <text x="330" y="355" text-anchor="middle" font-size="14" class="t-ink">Within-block L<tspan dy="4" font-size="11">W</tspan></text>
+          <text x="500" y="355" text-anchor="middle" font-size="14" class="t-ink">Between-block L<tspan dy="4" font-size="11">B</tspan></text>
+          <!-- Diagonal group: builds first, carries the direct series labels -->
+          <g class="fragment" data-fragment-index="1">
+            <path d="M131,330 L131,88.5 Q131,84.5 135,84.5 L151,84.5 Q155,84.5 155,88.5 L155,330 Z" fill="var(--c-acg)"/>
+            <path d="M165,330 L165,87.1 Q165,83.1 169,83.1 L185,83.1 Q189,83.1 189,87.1 L189,330 Z" fill="var(--c-qd)"/>
+            <text x="143" y="61" text-anchor="middle" font-size="11.5" class="t-mut">ACG</text>
+            <text x="177" y="61" text-anchor="middle" font-size="11.5" class="t-mut">QD</text>
+            <text x="143" y="76.5" text-anchor="middle" font-size="13" class="t-ink t-num">100</text>
+            <text x="177" y="75.1" text-anchor="middle" font-size="13" class="t-ink t-num">100.6</text>
+          </g>
+          <!-- Within-block group: builds second -->
+          <g class="fragment" data-fragment-index="2">
+            <path d="M301,330 L301,88.5 Q301,84.5 305,84.5 L321,84.5 Q325,84.5 325,88.5 L325,330 Z" fill="var(--c-acg)"/>
+            <path d="M335,330 L335,95.7 Q335,91.7 339,91.7 L355,91.7 Q359,91.7 359,95.7 L359,330 Z" fill="var(--c-qd)"/>
+            <text x="313" y="76.5" text-anchor="middle" font-size="13" class="t-ink t-num">100</text>
+            <text x="347" y="83.7" text-anchor="middle" font-size="13" class="t-ink t-num">97.1</text>
+          </g>
+          <!-- Between-block group: the punchline, lands with the bracket and callback -->
+          <g class="fragment" data-fragment-index="3">
+            <path d="M471,330 L471,88.5 Q471,84.5 475,84.5 L491,84.5 Q495,84.5 495,88.5 L495,330 Z" fill="var(--c-acg)"/>
+            <path d="M505,330 L505,104.5 Q505,100.5 509,100.5 L525,100.5 Q529,100.5 529,104.5 L529,330 Z" fill="var(--c-qd)"/>
+            <text x="483" y="76.5" text-anchor="middle" font-size="13" class="t-ink t-num">100</text>
+            <text x="517" y="92.5" text-anchor="middle" font-size="13" class="t-ink t-num">93.5</text>
+          </g>
+          <g class="fragment" data-fragment-index="3">
+            <g class="fragment custom pulse-once" data-fragment-index="3" style="transform-box:fill-box; transform-origin:center;">
+              <path d="M471,62 L471,56 L529,56 L529,62" fill="none" class="axisline"/>
+              <text x="500" y="46" text-anchor="middle" font-size="13" font-weight="600" class="t-ink">&#8722;6.5% in the predicted direction</text>
+            </g>
+            <text x="500" y="26" text-anchor="middle" font-size="12" font-weight="600" fill="var(--c-accent)" stroke="var(--surface)" stroke-width="3.5" paint-order="stroke">as predicted in 02</text>
+          </g>
+        </svg>
+      </div>
+      <p class="caption" style="margin-top:8px; text-align:right;">Per-component index, ACG = 100; component scales differ (&#215;10<sup>&#8722;8</sup> / &#215;10<sup>&#8722;9</sup> / &#215;10<sup>&#8722;10</sup>).<br>Raw between-block loss: 8.66 (QD) vs 9.26 (ACG), &#215;10<sup>&#8722;10</sup>.</p>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><strong>~45s &middot; The trace, as predicted, honestly sized</strong></p>
+    <ul>
+      <li>Now the between-block prediction comes back.</li>
+      <li>I split the error into the three channels. The gain lands on the off-diagonal channels, largest between groups, about <strong>six and a half percent</strong>, with the diagonal flat.</li>
+      <li>The direction is preserved when I redefine the blocks with data-driven clusters, so it's not an artefact of my labels.</li>
+      <li>But the other half, just as honestly: it's a directional point estimate, not an effect. It doesn't separate statistically, and the aggregate metrics lean the other way. A channel signature, not a recovery of the hypothesis.</li>
+      <li>My best account of why it doesn't pay: I refit the layout every fold, and it moves most exactly between the blocks, the one region the theory leans on. The CNN is chasing an arrangement that shifts under its feet.</li>
+      <li><em>If asked, the fold-to-fold layout stability, the Kendall tau, is in the appendix.</em></li>
+    </ul>
+  </aside>
+</section>
+
+<!-- ===================== SLIDE 28: VALUE LADDER ===================== -->
+<section id="slide-24">
+  <h2 class="head">Both orderings land on the same rung, and the forecast pays only where the matrix is the whole game</h2>
+  <p style="margin:-10px 0 12px 0;"><span class="tag tag-blue">Lens B &middot; portfolio performance</span></p>
+  <div class="viz">
+    <svg viewBox="0 0 1140 400" role="img" aria-label="Value ladder: post-cost annualised Sharpe from a no-forecast floor to a perfect-foresight oracle, GMV and HRP panels">
+      <!-- ===== base: axes, gridlines, titles ===== -->
+      <text x="100" y="22" font-size="17" font-weight="650" class="t-ink">GMV</text>
+      <text x="142" y="22" font-size="13" class="t-mut">post-cost annualised Sharpe</text>
+      <text x="680" y="22" font-size="17" font-weight="650" class="t-ink">HRP</text>
+      <!-- GMV panel chrome -->
+      <line x1="100" y1="38" x2="100" y2="368" class="axisline"/>
+      <line x1="100" y1="368" x2="540" y2="368" class="gridline"/>
+      <line x1="100" y1="258" x2="540" y2="258" class="gridline"/>
+      <line x1="100" y1="148" x2="540" y2="148" class="gridline"/>
+      <line x1="100" y1="38"  x2="540" y2="38"  class="gridline"/>
+      <text x="92" y="372" text-anchor="end" font-size="12" class="t-mut t-num">0.6</text>
+      <text x="92" y="262" text-anchor="end" font-size="12" class="t-mut t-num">0.8</text>
+      <text x="92" y="152" text-anchor="end" font-size="12" class="t-mut t-num">1.0</text>
+      <text x="92" y="42"  text-anchor="end" font-size="12" class="t-mut t-num">1.2</text>
+      <!-- HRP panel chrome -->
+      <line x1="680" y1="38" x2="680" y2="368" class="axisline"/>
+      <line x1="680" y1="368" x2="1120" y2="368" class="gridline"/>
+      <line x1="680" y1="258" x2="1120" y2="258" class="gridline"/>
+      <line x1="680" y1="148" x2="1120" y2="148" class="gridline"/>
+      <line x1="680" y1="38"  x2="1120" y2="38"  class="gridline"/>
+      <text x="672" y="372" text-anchor="end" font-size="12" class="t-mut t-num">0.6</text>
+      <text x="672" y="262" text-anchor="end" font-size="12" class="t-mut t-num">0.8</text>
+      <text x="672" y="152" text-anchor="end" font-size="12" class="t-mut t-num">1.0</text>
+      <text x="672" y="42"  text-anchor="end" font-size="12" class="t-mut t-num">1.2</text>
+
+      <!-- ===== fragment 1: floors + oracles ===== -->
+      <g class="fragment" data-fragment-index="1">
+        <!-- GMV floor 0.666 -->
+        <line x1="100" y1="331.7" x2="540" y2="331.7" class="refline"/>
+        <text x="110" y="325" font-size="13" class="t-mut">floor: no forecast&#160;&#160;<tspan class="t-num" fill="var(--ink-2)">0.666</tspan></text>
+        <!-- GMV oracle 1.138 -->
+        <line x1="100" y1="72.1" x2="540" y2="72.1" class="refline"/>
+        <text x="110" y="66" font-size="13" class="t-mut">oracle: perfect foresight&#160;&#160;<tspan class="t-num" fill="var(--ink-2)">1.138</tspan></text>
+        <!-- HRP floor 0.963 -->
+        <line x1="680" y1="168.4" x2="1120" y2="168.4" class="refline"/>
+        <text x="690" y="162" font-size="13" class="t-mut">floor: no forecast&#160;&#160;<tspan class="t-num" fill="var(--ink-2)">0.963</tspan></text>
+        <!-- HRP oracle 1.004 -->
+        <line x1="680" y1="145.8" x2="1120" y2="145.8" class="refline"/>
+        <text x="690" y="140" font-size="13" class="t-mut">oracle: perfect foresight&#160;&#160;<tspan class="t-num" fill="var(--ink-2)">1.004</tspan></text>
+      </g>
+
+      <!-- ===== fragment 2: deep arms ===== -->
+      <g class="fragment" data-fragment-index="2">
+        <!-- GMV ACG 0.793 -->
+        <line x1="100" y1="261.9" x2="260" y2="261.9" stroke="var(--c-acg)" stroke-width="2.5"/>
+        <circle cx="260" cy="261.9" r="5.5" fill="var(--c-acg)" stroke="var(--surface)" stroke-width="2"/>
+        <text x="272" y="266.5" font-size="14" class="t-ink">ACG <tspan class="t-num">0.793</tspan></text>
+        <!-- GMV QD 0.827 -->
+        <line x1="100" y1="243.2" x2="330" y2="243.2" stroke="var(--c-qd)" stroke-width="2.5"/>
+        <circle cx="330" cy="243.2" r="5.5" fill="var(--c-qd)" stroke="var(--surface)" stroke-width="2"/>
+        <text x="342" y="247.8" font-size="14" class="t-ink">QD <tspan class="t-num">0.827</tspan></text>
+        <!-- HRP ACG 0.790 (label below-left of dot to avoid QD label) -->
+        <line x1="680" y1="263.5" x2="800" y2="263.5" stroke="var(--c-acg)" stroke-width="2.5"/>
+        <circle cx="800" cy="263.5" r="5.5" fill="var(--c-acg)" stroke="var(--surface)" stroke-width="2"/>
+        <text x="788" y="283" text-anchor="end" font-size="14" class="t-ink">ACG <tspan class="t-num">0.790</tspan></text>
+        <!-- HRP QD 0.813 -->
+        <line x1="680" y1="250.9" x2="860" y2="250.9" stroke="var(--c-qd)" stroke-width="2.5"/>
+        <circle cx="860" cy="250.9" r="5.5" fill="var(--c-qd)" stroke="var(--surface)" stroke-width="2"/>
+        <text x="872" y="255.5" font-size="14" class="t-ink">QD <tspan class="t-num">0.813</tspan></text>
+      </g>
+
+    </svg>
+  </div>
+  <p class="caption fragment" data-fragment-index="2" style="margin-top:8px; text-align:right;">QD vs ACG GMV gap +0.034, CI [&#8722;0.054, +0.123]; post-cost Sharpe, 11 folds.</p>
+  <aside class="notes">
+    <p><strong>~40s &middot; The ladder, and the one clear positive</strong></p>
+    <ul>
+      <li>Second lens, the portfolios. Every strategy sits on a ladder, from a no-forecast floor up to a perfect-foresight reference. Once for minimum-variance, once for HRP.</li>
+      <li>For my question, the message: the two ordering arms land on the same rung, in both panels. Their gap straddles zero.</li>
+      <li>And the ladder carries the thesis's one clear positive. On minimum-variance the deep forecast clears the no-forecast floor by a wide margin. On HRP it doesn't.</li>
+      <li><em>So the forecast pays exactly where the matrix is the whole game, and not where the allocator is built to survive without it.</em></li>
+      <li><em>If asked (mechanism): HRP's recursive bisection never inverts the matrix and does not convert covariance precision into Sharpe; even the perfect-foresight reference de-risks rather than lifts return on HRP, which is also why that reference is not a Sharpe ceiling.</em></li>
+    </ul>
+  </aside>
+</section>
+
+<!-- ===================== SLIDE 29: BENCHMARKS IN CONTEXT ===================== -->
+<section id="slide-bench">
+  <h2 class="head">Benchmarks in context: equal weight, and DCC on a different harness</h2>
+  <p style="margin:-10px 0 12px 0;"><span class="tag tag-blue">Lens B &middot; benchmarks</span></p>
+  <div class="viz">
+    <svg viewBox="0 0 1140 400" role="img" aria-label="Value ladder with benchmarks: equal weight and the DCC-GARCH benchmark added to the GMV and HRP panels">
+      <!-- ===== base: axes, gridlines, titles ===== -->
+      <text x="100" y="22" font-size="17" font-weight="650" class="t-ink">GMV</text>
+      <text x="142" y="22" font-size="13" class="t-mut">post-cost annualised Sharpe</text>
+      <text x="680" y="22" font-size="17" font-weight="650" class="t-ink">HRP</text>
+      <!-- GMV panel chrome -->
+      <line x1="100" y1="38" x2="100" y2="368" class="axisline"/>
+      <line x1="100" y1="368" x2="540" y2="368" class="gridline"/>
+      <line x1="100" y1="258" x2="540" y2="258" class="gridline"/>
+      <line x1="100" y1="148" x2="540" y2="148" class="gridline"/>
+      <line x1="100" y1="38"  x2="540" y2="38"  class="gridline"/>
+      <text x="92" y="372" text-anchor="end" font-size="12" class="t-mut t-num">0.6</text>
+      <text x="92" y="262" text-anchor="end" font-size="12" class="t-mut t-num">0.8</text>
+      <text x="92" y="152" text-anchor="end" font-size="12" class="t-mut t-num">1.0</text>
+      <text x="92" y="42"  text-anchor="end" font-size="12" class="t-mut t-num">1.2</text>
+      <!-- HRP panel chrome -->
+      <line x1="680" y1="38" x2="680" y2="368" class="axisline"/>
+      <line x1="680" y1="368" x2="1120" y2="368" class="gridline"/>
+      <line x1="680" y1="258" x2="1120" y2="258" class="gridline"/>
+      <line x1="680" y1="148" x2="1120" y2="148" class="gridline"/>
+      <line x1="680" y1="38"  x2="1120" y2="38"  class="gridline"/>
+      <text x="672" y="372" text-anchor="end" font-size="12" class="t-mut t-num">0.6</text>
+      <text x="672" y="262" text-anchor="end" font-size="12" class="t-mut t-num">0.8</text>
+      <text x="672" y="152" text-anchor="end" font-size="12" class="t-mut t-num">1.0</text>
+      <text x="672" y="42"  text-anchor="end" font-size="12" class="t-mut t-num">1.2</text>
+
+      <!-- ===== context: floors + oracles, carried over ===== -->
+      <line x1="100" y1="331.7" x2="540" y2="331.7" class="refline"/>
+      <text x="110" y="325" font-size="13" class="t-mut">floor: no forecast&#160;&#160;<tspan class="t-num" fill="var(--ink-2)">0.666</tspan></text>
+      <line x1="100" y1="72.1" x2="540" y2="72.1" class="refline"/>
+      <text x="110" y="66" font-size="13" class="t-mut">oracle: perfect foresight&#160;&#160;<tspan class="t-num" fill="var(--ink-2)">1.138</tspan></text>
+      <line x1="680" y1="168.4" x2="1120" y2="168.4" class="refline"/>
+      <text x="690" y="162" font-size="13" class="t-mut">floor: no forecast&#160;&#160;<tspan class="t-num" fill="var(--ink-2)">0.963</tspan></text>
+      <line x1="680" y1="145.8" x2="1120" y2="145.8" class="refline"/>
+      <text x="690" y="140" font-size="13" class="t-mut">oracle: perfect foresight&#160;&#160;<tspan class="t-num" fill="var(--ink-2)">1.004</tspan></text>
+
+      <!-- ===== context: deep arms, carried over ===== -->
+      <line x1="100" y1="261.9" x2="260" y2="261.9" stroke="var(--c-acg)" stroke-width="2.5"/>
+      <circle cx="260" cy="261.9" r="5.5" fill="var(--c-acg)" stroke="var(--surface)" stroke-width="2"/>
+      <text x="272" y="266.5" font-size="14" class="t-ink">ACG <tspan class="t-num">0.793</tspan></text>
+      <line x1="100" y1="243.2" x2="330" y2="243.2" stroke="var(--c-qd)" stroke-width="2.5"/>
+      <circle cx="330" cy="243.2" r="5.5" fill="var(--c-qd)" stroke="var(--surface)" stroke-width="2"/>
+      <text x="342" y="247.8" font-size="14" class="t-ink">QD <tspan class="t-num">0.827</tspan></text>
+      <line x1="680" y1="263.5" x2="800" y2="263.5" stroke="var(--c-acg)" stroke-width="2.5"/>
+      <circle cx="800" cy="263.5" r="5.5" fill="var(--c-acg)" stroke="var(--surface)" stroke-width="2"/>
+      <text x="788" y="283" text-anchor="end" font-size="14" class="t-ink">ACG <tspan class="t-num">0.790</tspan></text>
+      <line x1="680" y1="250.9" x2="860" y2="250.9" stroke="var(--c-qd)" stroke-width="2.5"/>
+      <circle cx="860" cy="250.9" r="5.5" fill="var(--c-qd)" stroke="var(--surface)" stroke-width="2"/>
+      <text x="872" y="255.5" font-size="14" class="t-ink">QD <tspan class="t-num">0.813</tspan></text>
+
+      <!-- ===== fragment 1: 1/N ===== -->
+      <g class="fragment" data-fragment-index="1">
+        <!-- GMV 1/N 0.898 -->
+        <line x1="100" y1="204.1" x2="470" y2="204.1" stroke="var(--c-1n)" stroke-width="2.5"/>
+        <circle cx="470" cy="204.1" r="5.5" fill="var(--c-1n)" stroke="var(--surface)" stroke-width="2"/>
+        <text x="482" y="208.7" font-size="14" class="t-ink">1/N <tspan class="t-num">0.898</tspan></text>
+        <!-- HRP 1/N 0.898 -->
+        <line x1="680" y1="204.1" x2="930" y2="204.1" stroke="var(--c-1n)" stroke-width="2.5"/>
+        <circle cx="930" cy="204.1" r="5.5" fill="var(--c-1n)" stroke="var(--surface)" stroke-width="2"/>
+        <text x="942" y="208.7" font-size="14" class="t-ink">1/N <tspan class="t-num">0.898</tspan></text>
+      </g>
+
+      <!-- ===== fragment 2: DCC-GARCH benchmark, harness-conditional (dashed, hollow) ===== -->
+      <g class="fragment" data-fragment-index="2">
+        <!-- GMV DCC 0.861 -->
+        <line x1="100" y1="224.5" x2="400" y2="224.5" stroke="var(--c-dcc)" stroke-width="2.5" stroke-dasharray="6 4"/>
+        <circle cx="400" cy="224.5" r="5.5" fill="var(--surface)" stroke="var(--c-dcc)" stroke-width="2.5"/>
+        <text x="412" y="229" font-size="14" class="t-ink">DCC <tspan class="t-num">0.861*</tspan></text>
+        <!-- HRP DCC 1.062 -->
+        <line x1="680" y1="113.9" x2="1000" y2="113.9" stroke="var(--c-dcc)" stroke-width="2.5" stroke-dasharray="6 4"/>
+        <circle cx="1000" cy="113.9" r="5.5" fill="var(--surface)" stroke="var(--c-dcc)" stroke-width="2.5"/>
+        <text x="1012" y="118.5" font-size="14" class="t-ink">DCC <tspan class="t-num">1.062*</tspan></text>
+      </g>
+    </svg>
+  </div>
+  <p class="caption fragment" data-fragment-index="2" style="margin-top:8px; text-align:right;"><strong>*DCC harness: 4 rebalances/yr vs deep 5</strong>; the drift alone &#8776; 0.07 Sharpe on the identical 1/N path, so DCC is not ranked against the deep cells, in either direction.</p>
+  <aside class="notes">
+    <p><strong>~35s &middot; Context, then back to the verdict</strong></p>
+    <ul>
+      <li>Two benchmarks put that in context.</li>
+      <li>Equal weight sits above both ordering arms, so I won't rest the case for forecasting on beating it.</li>
+      <li>The dashed violet is DCC, and it edges the deep cells on Sharpe. But its harness rebalances <strong>four</strong> times a year against <strong>five</strong>, and on the identical equal-weight strategy that one extra rebalance alone moves Sharpe by about <strong>0.07</strong>. So I don't rank across harnesses, in either direction: not their Sharpe edge, not my QLIKE lead.</li>
+      <li><em>The deep pipeline is not a money machine, and I never claimed one. The experiment is the controlled contrast, and for that the verdict is already complete: both arms land in the same place.</em></li>
+    </ul>
+  </aside>
+</section>
+
+<!-- ===================== SLIDE 30: NOISE ENVELOPE ===================== -->
+<section id="slide-27">
+  <h2 class="head">The ordering gap sits inside the model's own noise</h2>
+  <p style="margin: 0 0 12px 0;"><span class="tag tag-blue">Lens B &middot; the null, made precise</span></p>
+  <div class="cols">
+    <div class="col-wide">
+      <div class="viz">
+        <svg viewBox="0 0 560 410" role="img" aria-label="Ranked GMV Sharpe across ablation cells with the ordering gap shown as a reference band">
+          <!-- bars: fragment 1 -->
+          <g class="fragment" data-fragment-index="1">
+            <text x="150" y="50.5" text-anchor="end" font-size="12.5" class="t-mut">attn heads 8</text>
+            <path d="M160,34 L476.3,34 Q480.3,34 480.3,38 L480.3,54 Q480.3,58 476.3,58 L160,58 Z" fill="var(--c-qd-light)"/>
+            <text x="488.3" y="50.5" font-size="12.5" class="t-num" fill="var(--ink-2)">0.898</text>
+            <text x="150" y="92.5" text-anchor="end" font-size="12.5" class="t-mut">LSTM 256</text>
+            <path d="M160,76 L435.6,76 Q439.6,76 439.6,80 L439.6,96 Q439.6,100 435.6,100 L160,100 Z" fill="var(--c-qd-light)"/>
+            <text x="447.6" y="92.5" font-size="12.5" class="t-num" fill="var(--ink-2)">0.883</text>
+            <text x="150" y="134.5" text-anchor="end" font-size="12.5" class="t-mut">linkage: average</text>
+            <path d="M160,118 L386.7,118 Q390.7,118 390.7,122 L390.7,138 Q390.7,142 386.7,142 L160,142 Z" fill="var(--c-qd-light)"/>
+            <text x="398.7" y="134.5" font-size="12.5" class="t-num" fill="var(--ink-2)">0.865</text>
+            <text x="150" y="176.5" text-anchor="end" font-size="12.5" class="t-mut">bidirectional</text>
+            <path d="M160,160 L340.6,160 Q344.6,160 344.6,164 L344.6,180 Q344.6,184 340.6,184 L160,184 Z" fill="var(--c-qd-light)"/>
+            <text x="352.6" y="176.5" font-size="12.5" class="t-num" fill="var(--ink-2)">0.848</text>
+            <text x="150" y="218.5" text-anchor="end" font-size="12.5" class="t-mut">F = 20</text>
+            <path d="M160,202 L310.7,202 Q314.7,202 314.7,206 L314.7,222 Q314.7,226 310.7,226 L160,226 Z" fill="var(--c-qd-light)"/>
+            <text x="322.7" y="218.5" font-size="12.5" class="t-num" fill="var(--ink-2)">0.837</text>
+            <text x="150" y="260.5" text-anchor="end" font-size="12.5" font-weight="650" class="t-ink">QD primary</text>
+            <path d="M160,244 L283.6,244 Q287.6,244 287.6,248 L287.6,264 Q287.6,268 283.6,268 L160,268 Z" fill="var(--c-qd)"/>
+            <text x="295.6" y="260.5" font-size="12.5" font-weight="650" class="t-ink t-num">0.827</text>
+            <text x="150" y="302.5" text-anchor="end" font-size="12.5" class="t-mut">QLIKE loss</text>
+            <path d="M160,286 L248.3,286 Q252.3,286 252.3,290 L252.3,306 Q252.3,310 248.3,310 L160,310 Z" fill="var(--c-qd-light)"/>
+            <text x="260.3" y="302.5" font-size="12.5" class="t-num" fill="var(--ink-2)" paint-order="stroke" stroke="var(--surface)" stroke-width="3">0.814</text>
+            <text x="150" y="344.5" text-anchor="end" font-size="12.5" class="t-mut">kernel [3,5,5]</text>
+            <path d="M160,328 L240.1,328 Q244.1,328 244.1,332 L244.1,348 Q244.1,352 240.1,352 L160,352 Z" fill="var(--c-qd-light)"/>
+            <text x="252.1" y="344.5" font-size="12.5" class="t-num" fill="var(--ink-2)" paint-order="stroke" stroke="var(--surface)" stroke-width="3">0.811</text>
+          </g>
+          <!-- ordering-gap band: fragment 2, overlaid on the bars (ACG 0.793 to QD 0.827) -->
+          <g class="fragment" data-fragment-index="2">
+            <rect x="195.3" y="24" width="92.3" height="338" fill="var(--c-qd)" fill-opacity="0.10"/>
+            <line x1="195.3" y1="24" x2="195.3" y2="362" stroke="var(--c-qd)" stroke-width="1.5" stroke-dasharray="5 4" opacity="0.65"/>
+            <line x1="287.6" y1="24" x2="287.6" y2="362" stroke="var(--c-qd)" stroke-width="1.5" stroke-dasharray="5 4" opacity="0.65"/>
+            <text x="241.5" y="16" text-anchor="middle" font-size="12" font-weight="600" class="t-ink">pooled ordering gap 0.034</text>
+          </g>
+          <!-- axis with break glyph -->
+          <line x1="160" y1="362" x2="540" y2="362" class="axisline"/>
+          <path d="M149,367 l7,-10 M156,367 l7,-10" class="axisline" fill="none"/>
+          <line x1="160" y1="362" x2="160" y2="367" class="axisline"/>
+          <line x1="268.6" y1="362" x2="268.6" y2="367" class="axisline"/>
+          <line x1="377.1" y1="362" x2="377.1" y2="367" class="axisline"/>
+          <line x1="485.7" y1="362" x2="485.7" y2="367" class="axisline"/>
+          <text x="160" y="381" text-anchor="middle" font-size="12" class="t-mut t-num">0.78</text>
+          <text x="268.6" y="381" text-anchor="middle" font-size="12" class="t-mut t-num">0.82</text>
+          <text x="377.1" y="381" text-anchor="middle" font-size="12" class="t-mut t-num">0.86</text>
+          <text x="485.7" y="381" text-anchor="middle" font-size="12" class="t-mut t-num">0.90</text>
+        </svg>
+      </div>
+      <p class="caption" style="text-align:right;">Axis truncated for readability (starts at 0.78). GMV Sharpe across within-quasi-diagonal ablation cells; band spans ACG 0.793 to QD 0.827.</p>
+    </div>
+    <div class="col vcenter">
+      <div class="numgrid fragment" data-fragment-index="3" style="grid-template-columns: 1fr; gap: 16px;">
+        <div class="numcard" style="border-top-color: var(--c-accent);">
+          <p class="n" style="color: var(--c-accent);">+0.034</p>
+          <p class="d">the ordering gap, pooled estimate</p>
+        </div>
+        <div class="numcard" style="border-top-color: var(--c-accent);">
+          <p class="n" style="color: var(--c-accent);">+0.069</p>
+          <p class="d">the same gap at day level; MDE &#8776; 0.25 &#8776; 4&#215; this estimate</p>
+        </div>
+        <div class="numcard">
+          <p class="n">0.087</p>
+          <p class="d">the architecture spread, ordering held fixed: the envelope</p>
+        </div>
+      </div>
+      <p class="fragment" data-fragment-index="4" style="font-size: 0.56em; color: var(--ink); font-weight: 600; margin-top: 20px;">The two arms are <strong>99.5%</strong> correlated day to day. The ordering moves Sharpe by less than half the model's own noise, and no configuration clears the bar for a genuine edge.</p>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><strong>~55s &middot; Inside the model's own noise</strong></p>
+    <ul>
+      <li>Here's the null, made precise.</li>
+      <li>The light-blue bars: hold the ordering fixed and just tune ordinary knobs, heads, width, kernel, and Sharpe swings by more than twice what the ordering itself moves. The variable I'm actually studying moves performance less than the model's own incidental noise.</li>
+      <li>Tested head-on, the gap is statistically indistinguishable from zero: plus <strong>0.034</strong> pooled, plus <strong>0.069</strong> at day level, and no configuration clears the bar for a genuine edge.</li>
+      <li>Why is it so hard to call? The two arms are <strong>99.5%</strong> correlated, day to day they're nearly the same strategy. So the smallest gap this design could resolve reliably is about a quarter of a Sharpe point, roughly four times the day-level gap.</li>
+      <li><em>If asked: the pooled and day-level estimates reconcile to the same conclusion, the regime split is in the appendix, and the full power arithmetic is appendix A-26.</em></li>
+      <li><em>If asked (isn't +0.069 just your harness drift?): the numerical coincidence is exactly that, a coincidence between two unrelated quantities: the drift is a harness artefact on the 1/N reference path, the differential an ordering contrast on GMV returns inside one shared harness.</em></li>
+      <li><em>If asked (the 15% cap manufactures the 99.5%): partly mechanical, yes: the cap forces boundary-saturated weight vectors and drives the correlation. But the cap-free matrix surface also shows no ordering separation, and it leans mildly the other way, so the cap is not hiding a positive effect the portfolio layer suppressed. Unconstrained GMV is a listed extension.</em></li>
+    </ul>
+  </aside>
+</section>
+
+<!-- ===================== DIVIDER 05: CONCLUSION ===================== -->
+<section id="slide-div06" class="divider vcenter">
+  <p class="ch-num">05</p>
+  <hr>
+  <h2 class="head" style="font-size: 1.5em;">Conclusion</h2>
+  <aside class="notes">
+    <p><strong>~5s &middot; Chapter pivot</strong></p>
+    <ul>
+      <li>Chapter five: what it all means.</li>
+    </ul>
+  </aside>
+</section>
+
+<!-- ===================== ANSWER + TAKEAWAYS ===================== -->
+<section id="slide-29">
+  <style>
+    #slide-29 .p4-verdict { display:flex; align-items:center; gap:18px; margin-top:16px; }
+    #slide-29 .p4-lens { flex:0 0 240px; font-weight:650; font-size:0.62em; color:var(--ink); }
+    #slide-29 .p4-say { font-size:0.62em; color:var(--ink-2); display:flex; align-items:center; gap:12px; }
+    #slide-29 .p4-glyph { flex:0 0 auto; width:26px; height:26px; }
+  </style>
+  <h2 class="head">Order the matrix for clarity, not for an edge</h2>
+  <div class="statement" style="font-size:0.62em;">Back to the question: does quasi-diagonal ordering change the pipeline's behaviour, on accuracy or on portfolios?</div>
+  <div class="p4-verdict fragment" data-fragment-index="1">
+    <span class="p4-lens">Accuracy lens</span>
+    <span class="p4-say">
+      <svg class="p4-glyph" viewBox="0 0 24 24" role="img" aria-label="Neutral verdict"><circle cx="12" cy="12" r="10" fill="none" stroke="var(--ink-3)" stroke-width="2"/><line x1="7" y1="12" x2="17" y2="12" stroke="var(--ink-3)" stroke-width="2"/></svg>
+      No gain over the asset-class baseline
+    </span>
+  </div>
+  <div class="p4-verdict fragment" data-fragment-index="2">
+    <span class="p4-lens">Portfolio lens</span>
+    <span class="p4-say">
+      <svg class="p4-glyph" viewBox="0 0 24 24" role="img" aria-label="Neutral verdict"><circle cx="12" cy="12" r="10" fill="none" stroke="var(--ink-3)" stroke-width="2"/><line x1="7" y1="12" x2="17" y2="12" stroke="var(--ink-3)" stroke-width="2"/></svg>
+      Indistinguishable from noise at this design's resolution
+    </span>
+  </div>
+  <div class="numgrid fragment" data-fragment-index="3" style="grid-template-columns: repeat(3, 1fr); gap: 22px 30px; margin-top: 24px;">
+    <div class="numcard">
+      <p class="t">On ordering</p>
+      <p class="d">choose it for interpretability and robustness; the hierarchy is a lens, not a performance lever</p>
+    </div>
+    <div class="numcard">
+      <p class="t">On forecasting</p>
+      <p class="d">spend it where the matrix is the whole game: realised returns cluster by strategy and by information set, barely at all by ordering, so minimum-variance converts the forecast and robust heuristics like HRP do not</p>
+    </div>
+    <div class="numcard">
+      <p class="t">On horizons</p>
+      <p class="d">match the forecast horizon to the rebalancing frequency: shortening it degraded HRP, not GMV</p>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><strong>~60s &middot; The answer, and what to do with it</strong></p>
+    <ul>
+      <li>Back to the opening question. On both lenses, the answer is a null. And I want to say precisely what that means: not "ordering has no effect", but no effect large enough for this design to see. I'll put a number on that in a moment.</li>
+      <li>So three things to carry out of the room.</li>
+      <li>One: order the matrix for clarity, not for edge. The hierarchy is a lens, not a lever.</li>
+      <li>Two: spend the forecasting machinery where the matrix is the whole game. Realised returns cluster by strategy and by information set, barely at all by ordering: minimum-variance converts the forecast, robust heuristics like HRP don't.</li>
+      <li>Three: match the forecast horizon to how often you rebalance.</li>
+    </ul>
+  </aside>
+</section>
+
+<!-- ===================== SLIDE 33: LIMITATIONS ===================== -->
+<section id="slide-28">
+  <style>
+    #slide-28 .p4-grouphdr { font-size:0.56em; font-weight:700; color:var(--ink); margin:0 0 14px 0; }
+    #slide-28 .p4-limit { display:flex; align-items:flex-start; gap:14px; margin-bottom:18px; font-size:0.58em; line-height:1.38; color:var(--ink-2); }
+    #slide-28 .p4-chip { flex:0 0 auto; width:30px; height:30px; border-radius:50%; background:var(--surface); border:1px solid var(--border); color:var(--ink); font-weight:650; font-size:0.9em; display:flex; align-items:center; justify-content:center; margin-top:1px; }
+    #slide-28 .p4-limit strong { color:var(--ink); }
+  </style>
+  <h2 class="head">Limitations and Critical Appraisal</h2>
+  <div class="cols" style="margin-top:8px;">
+    <div class="col">
+      <p class="p4-grouphdr" style="color:var(--c-qd-dark);">Could the null hide a real effect?</p>
+      <div class="p4-limit fragment" data-fragment-index="1">
+        <span class="p4-chip">1</span>
+        <span><strong>Power binds first.</strong> 3 seeds &#215; 11 folds; effects below &#8776; 0.25 annualised Sharpe are invisible to this design, and the CI [&#8722;0.054, +0.123] already rules out an ordering edge above about an eighth.</span>
+      </div>
+      <div class="p4-limit fragment" data-fragment-index="2">
+        <span class="p4-chip">2</span>
+        <span><strong>The 144:1 funnel</strong> (36,864 &#8594; 256) plausibly discards the very spatial signal the ordering preserves; it compounds with the regularisation stack and the wide receptive field.</span>
+      </div>
+    </div>
+    <div class="col">
+      <p class="p4-grouphdr" style="color:var(--ink-3);">Bounds on the claim</p>
+      <div class="p4-limit fragment" data-fragment-index="3">
+        <span class="p4-chip">3</span>
+        <span><strong>Scope.</strong> One executed benchmark, not four (DCC-GARCH); two ordering arms, not four; and a survivor-biased ETF universe.</span>
+      </div>
+      <div class="p4-limit fragment" data-fragment-index="4">
+        <span class="p4-chip">4</span>
+        <span><strong>DCC-HRP's edge is harness-conditional,</strong> not asserted as genuine outperformance.</span>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">
+    <p><strong>~60s &middot; Power binds first</strong></p>
+    <ul>
+      <li>Let me be candid about what constrains this.</li>
+      <li>First, and above all, power. Three seeds, eleven folds. Anything below about a quarter-point of Sharpe is invisible to this design, and the confidence interval already rules out an ordering edge above about an eighth. My observed gaps are far smaller than either number.</li>
+      <li>Second, that funnel: thirty-seven thousand numbers pressed into <strong>256</strong>, a 144-to-1 squeeze right after the CNN. It plausibly attenuates the very spatial signal the ordering is meant to preserve, and it is one of three compounding confounders, alongside the regularisation stack and the wide receptive field.</li>
+      <li>So this null is just as consistent with a suppressed-but-real effect as with a truly absent one. I won't overclaim either way.</li>
+      <li><em>Beyond those: one executed benchmark, not four; two ordering arms, not four; a survivor-biased universe; and the DCC Sharpe edge is harness-conditional.</em></li>
+      <li><em>If asked (why not remove the funnel?): it was held fixed under the one-at-a-time focused-ablation budget, like every knob that isn't the ordering; sensitivity to the projection width is explicitly left to future work and the sweep is a named extension. The thesis names it as one of three compounding confounders, which is exactly why it refuses to adjudicate between a suppressed and an absent effect.</em></li>
+      <li><em>If asked (post-hoc power is circular): the MDE is a design property, it comes from the arm correlation and the sample size alone and was knowable before any result; only the 12%-power figure uses the observed effect, and it is offered as transparency, not inference.</em></li>
+    </ul>
+  </aside>
+</section>
+
+<!-- ===================== SLIDE 34: CONCLUSION ===================== -->
+<section id="slide-30">
+  <h2 class="head">Conclusion and Contributions</h2>
+  <div class="cols">
+    <div class="col">
+      <p class="kicker" style="color:var(--c-qd-dark);">Contributions</p>
+      <ul class="bullets">
+        <li class="fragment" data-fragment-index="1">A controlled ordering test on a <strong>larger, longer cross-asset universe</strong>, extending Reis et al.</li>
+        <li class="fragment" data-fragment-index="2">A <strong>block-aware diagnostic</strong> that localises the one directional signal</li>
+        <li class="fragment" data-fragment-index="3">An executed <strong>DCC-GARCH(1,1) benchmark</strong> and an <strong>architecture-sensitivity envelope</strong></li>
+        <li class="fragment" data-fragment-index="4">An honest, <strong>power-aware null</strong> rather than an overclaimed positive</li>
+      </ul>
+    </div>
+    <div class="col">
+      <p class="kicker" style="color:var(--c-qd-dark);">Future work</p>
+      <ul class="bullets">
+        <li class="fragment" data-fragment-index="5"><strong>Intraday data</strong> to lift statistical power</li>
+        <li class="fragment" data-fragment-index="6">Backfill the missing benchmarks and run the full <strong>four-arm test</strong></li>
+      </ul>
+    </div>
+  </div>
+  <div class="fragment" data-fragment-index="7" style="margin-top:30px;">
+    <div class="statement fragment custom pulse-once" data-fragment-index="7" style="border-left-color:var(--c-qd); font-weight:600;">A null you can trust is worth more than a fragile positive.</div>
+  </div>
+  <aside class="notes">
+    <p><strong>~70s &middot; A null you can trust</strong></p>
+    <ul>
+      <li>Let me close on what this does contribute, because a null done right is a real result.</li>
+      <li>I ran a controlled ordering test, on a bigger and longer cross-asset universe than the prior work.</li>
+      <li>I built a block-aware diagnostic that pinpointed the one place ordering leaves a trace.</li>
+      <li>I executed a real DCC benchmark, and mapped an architecture envelope to put the effect in context.</li>
+      <li>And I delivered a null that is honest about its own power: bounded, and mapped against the model's own noise, instead of an overclaimed positive.</li>
+      <li>Future work's clear: intraday data to lift power, backfill the missing benchmarks, run the full four-arm test.</li>
+      <li><em>A null you can trust is worth more than a fragile positive. Thank you, and I'm happy to take questions.</em></li>
+      <li><em>If asked (Reis divergence): see the slide 9 note; the one-breath version: Reis is 14 ETFs, one chronological split, COVID inside training; I have 32 cross-asset instruments, eleven held-out years with COVID as test stress, after costs. I replicate the floor-clearing result on GMV; what doesn't survive the harder setting is the edge over the classical benchmark.</em></li>
+    </ul>
+  </aside>
+</section>
+
+<!-- ===================== SLIDE 35: THANK YOU ===================== -->
+<section id="slide-31">
+  <div class="vcenter" style="text-align:center; height:600px;">
+    <h1 style="font-size:2.1em; font-weight:750; letter-spacing:-0.015em; margin:0 0 20px 0; color:var(--ink);">Thank you</h1>
+    <p style="font-size:0.95em; color:var(--ink-2); margin:0 0 46px 0;">Questions?</p>
+    <p class="muted" style="font-size:0.55em; margin:0;">Nicolas Alioth &#183; alioth.nicolas@gmail.com</p>
+  </div>
+  <aside class="notes">
+    <p><strong>~10s &middot; Thanks and questions</strong></p>
+    <ul>
+      <li>Thank the room, and open it up for questions.</li>
+    </ul>
+  </aside>
+</section>

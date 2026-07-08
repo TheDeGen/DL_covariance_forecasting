@@ -1,0 +1,672 @@
+<!-- ============================================================ -->
+<!-- PART 5: APPENDIX (divider + A-1 to A-28)                     -->
+<!-- Back-pocket thesis figures for Q&A; not presented in order.  -->
+<!-- ============================================================ -->
+
+<section id="slide-appendix" class="divider vcenter">
+  <p class="ch-num">A</p>
+  <hr>
+  <h2 class="head" style="font-size: 1.5em;">Back-pocket figures for Q&amp;A</h2>
+  <p class="caption" style="margin-top:14px;">A-1 to A-28 &middot; thesis figures, not presented in sequence</p>
+  <aside class="notes"><p><strong>Backup &middot; Appendix divider</strong></p><p>Appendix divider.</p></aside>
+</section>
+
+<section id="slide-a01">
+  <p class="kicker">APPENDIX A-1</p>
+  <h2 class="head">The instrument universe</h2>
+  <div class="cols">
+    <div class="col-wide">
+      <div class="appendix-fig"><img src="figures/universe_stats.png" alt="Summary statistics of the 32-instrument cross-asset universe, January 2008 to December 2025"></div>
+    </div>
+    <div class="col-narrow vcenter">
+      <ul class="bullets">
+        <li>The 32-instrument cross-asset universe and its return characteristics.</li>
+        <li>Daily data, January 2008 to December 2025.</li>
+      </ul>
+      <div class="qa-box"><strong>Q&amp;A:</strong> "What exactly is in the portfolio, and over what period?"</div>
+    </div>
+  </div>
+  <aside class="notes"><p><strong>Backup &middot; Instrument universe</strong></p><p>This is the full universe: four asset-class blocks, with per-instrument return characteristics over the eighteen-year sample.</p></aside>
+</section>
+
+<section id="slide-a02">
+  <p class="kicker">APPENDIX A-2</p>
+  <h2 class="head">Hierarchical clustering of a representative fold</h2>
+  <div class="cols">
+    <div class="col-wide">
+      <div class="appendix-fig"><img src="figures/dendrogram_fold11.png" alt="Correlation-distance dendrogram for fold 11, grouping the 32 instruments into nested clusters"></div>
+    </div>
+    <div class="col-narrow vcenter">
+      <ul class="bullets">
+        <li>The correlation-distance dendrogram that produces the quasi-diagonal ordering for one fold.</li>
+        <li>Mantegna distance, Ward linkage, fitted on training data only.</li>
+      </ul>
+      <div class="qa-box"><strong>Q&amp;A:</strong> "How is the quasi-diagonal ordering actually derived?"</div>
+    </div>
+  </div>
+  <aside class="notes"><p><strong>Backup &middot; Fold dendrogram</strong></p><p>The leaf order of this tree, read left to right, is the permutation applied to every covariance matrix in the fold.</p></aside>
+</section>
+
+<section id="slide-a03">
+  <p class="kicker">APPENDIX A-3</p>
+  <h2 class="head">Quasi-diagonalisation, visualised</h2>
+  <div class="cols">
+    <div class="col-wide">
+      <div class="appendix-fig"><img src="figures/quasidiag_heatmap_grid.png" alt="Before-and-after correlation heatmaps showing quasi-diagonal reordering concentrating mass towards the diagonal"></div>
+    </div>
+    <div class="col-narrow vcenter">
+      <ul class="bullets">
+        <li>Before-and-after heatmaps: the reordering concentrates covariance mass towards the diagonal.</li>
+        <li>Same numbers, rearranged; the permutation changes layout, not content.</li>
+      </ul>
+      <div class="qa-box"><strong>Q&amp;A:</strong> "What does quasi-diagonalisation do to the covariance matrix visually?"</div>
+    </div>
+  </div>
+  <aside class="notes"><p><strong>Backup &middot; Quasi-diagonalisation heatmaps</strong></p><p>The clearest visual of the treatment: strong correlations migrate into blocks hugging the diagonal, with no value changed.</p></aside>
+</section>
+
+<section id="slide-a04">
+  <p class="kicker">APPENDIX A-4</p>
+  <h2 class="head">Training convergence</h2>
+  <div class="appendix-fig"><img src="figures/loss_curves_aggregate.png" alt="Aggregate training and validation loss curves across folds and seeds"></div>
+  <div class="cols">
+    <div class="col-wide">
+      <ul class="bullets">
+        <li>Aggregate training and validation loss curves: stable convergence across folds and seeds.</li>
+      </ul>
+    </div>
+    <div class="col-narrow">
+      <div class="qa-box"><strong>Q&amp;A:</strong> "Did the models train properly, or is the null a training failure?"</div>
+    </div>
+  </div>
+  <aside class="notes"><p><strong>Backup &middot; Training convergence</strong></p><p>The null is not a training failure: both arms converge cleanly and comparably across all folds and seeds.</p></aside>
+</section>
+
+<section id="slide-a05">
+  <p class="kicker">APPENDIX A-5</p>
+  <h2 class="head">The ordering contrast straddles zero</h2>
+  <div class="cols">
+    <div class="col-wide">
+      <div class="appendix-fig"><img src="figures/ordering_delta.png" alt="Paired forecast-accuracy delta between the two orderings with confidence interval straddling zero"></div>
+    </div>
+    <div class="col-narrow vcenter">
+      <ul class="bullets">
+        <li>Paired forecast-accuracy delta between the two orderings, with its confidence interval straddling zero.</li>
+        <li>Paired tests do not reject the null: QLIKE p=0.081, Frobenius p=0.24.</li>
+      </ul>
+      <div class="qa-box"><strong>Q&amp;A:</strong> "How confident are you that the accuracy difference is not real?"</div>
+    </div>
+  </div>
+  <aside class="notes"><p><strong>Backup &middot; Ordering delta CI</strong></p><p>The point estimates lean towards the asset-class baseline, but the interval straddles zero, so the honest reading is indistinguishable.</p></aside>
+</section>
+
+<section id="slide-a06">
+  <p class="kicker">APPENDIX A-6</p>
+  <h2 class="head">Block decomposition detail</h2>
+  <div class="cols">
+    <div class="col-wide">
+      <div class="appendix-fig"><img src="figures/block_decomp_bar.png" alt="Diagonal, within-block and between-block error decomposition for the two orderings"></div>
+    </div>
+    <div class="col-narrow vcenter">
+      <ul class="bullets">
+        <li>The diagonal / within-block / between-block error decomposition behind the one directional signal.</li>
+        <li>Headline (table, raw covariance space): between-block QD 8.66 vs ACG 9.26 &times;10&#8315;&sup1;&#8304;, a 6.5% improvement in the predicted direction; not significant (p=0.57).</li>
+        <li>The figure plots the log-space view, where the between-block bars are near-identical and the &plusmn;1&sigma; whiskers dwarf every gap; the 6.5% figure is the raw-space table number.</li>
+      </ul>
+      <div class="qa-box"><strong>Q&amp;A:</strong> "Where, structurally, does the ordering leave any trace?"</div>
+    </div>
+  </div>
+  <aside class="notes"><p><strong>Backup &middot; Block decomposition</strong></p><p>The only directional trace of the ordering: it sits off-diagonal, in the between-block component, exactly where the locality hypothesis predicts.</p></aside>
+</section>
+
+<section id="slide-a07">
+  <p class="kicker">APPENDIX A-7</p>
+  <h2 class="head">The value ladder</h2>
+  <div class="appendix-fig"><img src="figures/central_ladder.png" alt="Floor-to-oracle Sharpe ladder for GMV and HRP with all strategies placed between the two references"></div>
+  <div class="cols">
+    <div class="col-wide">
+      <ul class="bullets">
+        <li>Floor-to-oracle ladder for GMV and HRP, the centrepiece results figure.</li>
+        <li>DCC-HRP (1.062) plots above the perfect-foresight HRP reference (1.004): an artefact of the +0.069 rebalance-grid harness drift, not genuine outperformance of perfect foresight.</li>
+      </ul>
+    </div>
+    <div class="col-narrow">
+      <div class="qa-box"><strong>Q&amp;A:</strong> "Does forecasting add value at all, and for which allocator?" and "How can DCC beat perfect foresight?"</div>
+    </div>
+  </div>
+  <aside class="notes"><p><strong>Backup &middot; Value ladder</strong></p><p>GMV clears the floor by a wide margin, HRP does not; and the DCC rung runs on a separate harness, which is why it can appear above the oracle.</p></aside>
+</section>
+
+<section id="slide-a08">
+  <p class="kicker">APPENDIX A-8</p>
+  <h2 class="head">Sharpe contrasts forest</h2>
+  <div class="cols">
+    <div class="col-wide">
+      <div class="appendix-fig"><img src="figures/sharpe_forest.png" alt="Forest plot of Jobson-Korkie-Memmel Sharpe contrasts with confidence intervals crossing zero"></div>
+    </div>
+    <div class="col-narrow vcenter">
+      <ul class="bullets">
+        <li>JKM Sharpe contrasts across cells, with confidence intervals crossing zero.</li>
+      </ul>
+      <div class="qa-box"><strong>Q&amp;A:</strong> "Does any pairwise Sharpe comparison reach significance?"</div>
+    </div>
+  </div>
+  <aside class="notes"><p><strong>Backup &middot; Sharpe forest</strong></p><p>Every ordering-relevant pairwise contrast crosses zero; no comparison of interest reaches significance.</p></aside>
+</section>
+
+<section id="slide-a09">
+  <p class="kicker">APPENDIX A-9</p>
+  <h2 class="head">Per-fold QLIKE spread</h2>
+  <div class="cols">
+    <div class="col-wide">
+      <div class="appendix-fig"><img src="figures/per_fold_qlike_strip.png" alt="Strip plot of fold-level QLIKE values showing large dispersion across folds"></div>
+    </div>
+    <div class="col-narrow vcenter">
+      <ul class="bullets">
+        <li>Fold-level QLIKE dispersion: the noise that swamps the ordering effect.</li>
+        <li>Noise-to-signal on the matrix loss is roughly 17:1.</li>
+      </ul>
+      <div class="qa-box"><strong>Q&amp;A:</strong> "Is the null driven by one bad fold, or is it consistent?"</div>
+    </div>
+  </div>
+  <aside class="notes"><p><strong>Backup &middot; Per-fold QLIKE spread</strong></p><p>The null is consistent across folds, not an artefact of one bad year; the fold-to-fold spread dwarfs the ordering gap.</p></aside>
+</section>
+
+<section id="slide-a10">
+  <p class="kicker">APPENDIX A-10</p>
+  <h2 class="head">Equity curves by ordering</h2>
+  <div class="cols">
+    <div class="col-wide">
+      <div class="appendix-fig"><img src="figures/equity_curves_by_ordering.png" alt="Near-overlapping cumulative equity curves for the two ordering arms"></div>
+    </div>
+    <div class="col-narrow vcenter">
+      <ul class="bullets">
+        <li>Realised cumulative equity for the two ordering arms, near-overlapping.</li>
+        <li>Day-level return correlation between the arms is 0.995.</li>
+      </ul>
+      <div class="qa-box"><strong>Q&amp;A:</strong> "Do the two orderings behave differently out of sample?"</div>
+    </div>
+  </div>
+  <aside class="notes"><p><strong>Backup &middot; Equity by ordering</strong></p><p>Out of sample the two arms are almost the same strategy day to day; the curves barely separate.</p></aside>
+</section>
+
+<section id="slide-a11">
+  <p class="kicker">APPENDIX A-11</p>
+  <h2 class="head">GMV equity, three-way</h2>
+  <div class="cols">
+    <div class="col-wide">
+      <div class="appendix-fig"><img src="figures/gmv_equity_3way.png" alt="GMV cumulative equity comparison across floor, learned and reference strategies"></div>
+    </div>
+    <div class="col-narrow vcenter">
+      <ul class="bullets">
+        <li>GMV equity across floor, learned, and reference strategies.</li>
+        <li>The learned forecast clears the no-forecast floor (0.666) by a wide margin.</li>
+      </ul>
+      <div class="qa-box"><strong>Q&amp;A:</strong> "How does the GMV forecast benefit show up in cumulative terms?"</div>
+    </div>
+  </div>
+  <aside class="notes"><p><strong>Backup &middot; GMV equity three-way</strong></p><p>In cumulative terms the GMV forecast benefit is visible: the learned curves sit clearly above the trailing-covariance floor.</p></aside>
+</section>
+
+<section id="slide-a12">
+  <p class="kicker">APPENDIX A-12</p>
+  <h2 class="head">HRP equity, three-way</h2>
+  <div class="cols">
+    <div class="col-wide">
+      <div class="appendix-fig"><img src="figures/hrp_equity_3way.png" alt="HRP cumulative equity comparison showing the no-forecast floor holding its own against learned forecasts"></div>
+    </div>
+    <div class="col-narrow vcenter">
+      <ul class="bullets">
+        <li>HRP equity comparison: the no-forecast floor holds its own.</li>
+        <li>The floor (0.963 Sharpe) sits above both deep cells (0.813 / 0.790).</li>
+      </ul>
+      <div class="qa-box"><strong>Q&amp;A:</strong> "Why do you claim forecasting does not help HRP?"</div>
+    </div>
+  </div>
+  <aside class="notes"><p><strong>Backup &middot; HRP equity three-way</strong></p><p>This is the evidence for the HRP half of the claim: trailing sample covariance is enough for HRP, and the learned forecast does not beat it.</p></aside>
+</section>
+
+<section id="slide-a13">
+  <p class="kicker">APPENDIX A-13</p>
+  <h2 class="head">Strategy geometry dendrogram</h2>
+  <div class="cols">
+    <div class="col-wide">
+      <div class="appendix-fig"><img src="figures/portfolio_dendrogram.png" alt="Dendrogram of realised strategy return series with the two ordering arms merging at near-zero distance"></div>
+    </div>
+    <div class="col-narrow vcenter">
+      <ul class="bullets">
+        <li>Dendrogram of realised return series: the two ordering arms merge at near-zero distance.</li>
+        <li>The oracle references branch off high; 1/N sits furthest out.</li>
+      </ul>
+      <div class="qa-box"><strong>Q&amp;A:</strong> "What is the single clearest picture of the null?"</div>
+    </div>
+  </div>
+  <aside class="notes"><p><strong>Backup &middot; Strategy dendrogram</strong></p><p>The cleanest picture of the null: each strategy's two ordering arms are effectively the same object, while the information set drives the real separation.</p></aside>
+</section>
+
+<section id="slide-a14">
+  <p class="kicker">APPENDIX A-14</p>
+  <h2 class="head">Risk-return scatter</h2>
+  <div class="cols">
+    <div class="col-wide">
+      <div class="appendix-fig"><img src="figures/portfolio_scatter.png" alt="Annualised return versus risk scatter across all strategies and benchmarks"></div>
+    </div>
+    <div class="col-narrow vcenter">
+      <ul class="bullets">
+        <li>Return versus risk scatter across all strategies and benchmarks.</li>
+      </ul>
+      <div class="qa-box"><strong>Q&amp;A:</strong> "Where does each strategy sit in risk-return space?"</div>
+    </div>
+  </div>
+  <aside class="notes"><p><strong>Backup &middot; Risk-return scatter</strong></p><p>A single map of every strategy and benchmark in risk-return space; the deep cells cluster tightly, 1/N sits at higher risk.</p></aside>
+</section>
+
+<section id="slide-a15">
+  <p class="kicker">APPENDIX A-15</p>
+  <h2 class="head">DCC-GARCH comparison</h2>
+  <div class="cols">
+    <div class="col-wide">
+      <div class="appendix-fig"><img src="figures/dcc_comparison.png" alt="Deep-model cells against the executed DCC-GARCH(1,1) benchmark on forecast accuracy"></div>
+    </div>
+    <div class="col-narrow vcenter">
+      <ul class="bullets">
+        <li>Deep QLIKE 19.35 (ACG) / 20.31 (QD) versus DCC 33.08; much of the gap comes from fold 6 (COVID 2020), where DCC posts 82.60.</li>
+        <li>The deep edge is conditional on the COVID stress fold, not general superiority.</li>
+        <li>Caveat: deep QLIKE is read off-objective (trained on Frobenius), while DCC's quasi-maximum-likelihood fit is in-sample dual to QLIKE.</li>
+        <li>Harness drift on the identical 1/N strategy: Sharpe 0.898 (deep grid, &asymp;5 rebalances/yr) vs 0.829 (DCC grid, &asymp;4/yr).</li>
+      </ul>
+      <div class="qa-box"><strong>Q&amp;A:</strong> "How does the model compare to a standard parametric benchmark, and is that edge robust?"</div>
+    </div>
+  </div>
+  <aside class="notes"><p><strong>Backup &middot; DCC comparison</strong></p><p>Both deep arms beat DCC on QLIKE, but I report the edge as conditional: it is concentrated in the COVID fold, and the loss comparison is off-objective for the deep side.</p><p>Harness drift, measured on the identical 1/N strategy: 0.898 on the deep grid versus 0.829 on the DCC grid, roughly five versus four rebalances a year. The +0.069 harness drift on the 1/N path and the +0.069 day-level ordering differential are two unrelated quantities; the thesis flags the numerical coincidence as exactly that.</p></aside>
+</section>
+
+<section id="slide-a16">
+  <p class="kicker">APPENDIX A-16</p>
+  <h2 class="head">Eigenvalue structure per rank</h2>
+  <div class="cols">
+    <div class="col-wide">
+      <div class="appendix-fig"><img src="figures/eig_per_rank.png" alt="Eigenvalue spectrum of the forecast covariance matrices by rank"></div>
+    </div>
+    <div class="col-narrow vcenter">
+      <ul class="bullets">
+        <li>Eigenvalue spectrum of the forecast matrices, evidencing conditioning.</li>
+      </ul>
+      <div class="qa-box"><strong>Q&amp;A:</strong> "Are the forecast covariance matrices well conditioned?"</div>
+    </div>
+  </div>
+  <aside class="notes"><p><strong>Backup &middot; Eigenvalue spectra</strong></p><p>The forecast spectra are well behaved rank by rank; the matrix-exponential map keeps the output cone-valid by construction.</p></aside>
+</section>
+
+<section id="slide-a17">
+  <p class="kicker">APPENDIX A-17</p>
+  <h2 class="head">Drawdown by ordering</h2>
+  <div class="appendix-fig"><img src="figures/drawdown_by_ordering.png" alt="Drawdown paths for the two ordering arms over the test period"></div>
+  <div class="cols">
+    <div class="col-wide">
+      <ul class="bullets">
+        <li>Drawdown paths for the two orderings, near-identical through every stress episode.</li>
+      </ul>
+    </div>
+    <div class="col-narrow">
+      <div class="qa-box"><strong>Q&amp;A:</strong> "Is there a tail-risk difference between the orderings?"</div>
+    </div>
+  </div>
+  <aside class="notes"><p><strong>Backup &middot; Drawdown paths</strong></p><p>No tail-risk story either: the drawdown paths of the two arms track each other through every stress episode.</p></aside>
+</section>
+
+<section id="slide-a18">
+  <p class="kicker">APPENDIX A-18</p>
+  <h2 class="head">Rolling 252-day Sharpe and the regime-stratified null</h2>
+  <div class="appendix-fig"><img src="figures/rolling_sharpe_252d_by_ordering.png" alt="Rolling one-year Sharpe ratio for the two ordering arms over the test period"></div>
+  <div class="cols">
+    <div class="col-wide">
+      <ul class="bullets">
+        <li>Regime-stratified JKM differentials: calm +0.009 (p=0.88), stress +0.040 (p=0.58), recent +0.025 (p=0.47).</li>
+        <li>The day-level Sharpe null is regime-stable, not regime-conditional.</li>
+      </ul>
+    </div>
+    <div class="col-narrow">
+      <div class="qa-box"><strong>Q&amp;A:</strong> "Is the ordering effect stable through time, or does it pay off in crises?"</div>
+    </div>
+  </div>
+  <aside class="notes"><p><strong>Backup &middot; Rolling Sharpe regimes</strong></p><p>If ordering paid off in crises, it would show here; the differential hugs zero in calm, stress and recent buckets alike.</p></aside>
+</section>
+
+<section id="slide-a19">
+  <p class="kicker">APPENDIX A-19</p>
+  <h2 class="head">Turnover by ordering</h2>
+  <div class="appendix-fig"><img src="figures/turnover_box_by_ordering.png" alt="Turnover distributions for the two ordering arms"></div>
+  <div class="cols">
+    <div class="col-wide">
+      <ul class="bullets">
+        <li>Turnover distributions, relevant to the post-cost comparison and the DCC harness caveat.</li>
+      </ul>
+    </div>
+    <div class="col-narrow">
+      <div class="qa-box"><strong>Q&amp;A:</strong> "Do differences in trading cost explain any of the gap?"</div>
+    </div>
+  </div>
+  <aside class="notes"><p><strong>Backup &middot; Turnover distributions</strong></p><p>Turnover is near-identical across the two arms, so trading cost does not explain the gap; the DCC harness rebalances less often, which is the drift caveat.</p></aside>
+</section>
+
+<section id="slide-a20">
+  <p class="kicker">APPENDIX A-20</p>
+  <h2 class="head">Minimum eigenvalue histogram</h2>
+  <div class="cols">
+    <div class="col-wide">
+      <div class="appendix-fig"><img src="figures/lambda_min_hist_by_ordering.png" alt="Histogram of the minimum eigenvalue of forecast matrices by ordering"></div>
+    </div>
+    <div class="col-narrow vcenter">
+      <ul class="bullets">
+        <li>Distribution of the minimum eigenvalue: a positive-definiteness and conditioning check.</li>
+      </ul>
+      <div class="qa-box"><strong>Q&amp;A:</strong> "Are the forecast matrices always positive definite?"</div>
+    </div>
+  </div>
+  <aside class="notes"><p><strong>Backup &middot; Minimum eigenvalue</strong></p><p>Yes, always: the matrix-exponential decoder guarantees positive definiteness, and the minimum eigenvalues stay comfortably away from zero.</p></aside>
+</section>
+
+<section id="slide-a21">
+  <p class="kicker">APPENDIX A-21</p>
+  <h2 class="head">Portfolio master table</h2>
+  <table class="mini">
+    <thead>
+      <tr><th>Allocator</th><th>Cell</th><th>Sharpe</th><th>Sortino</th><th>Max DD</th><th>Turnover</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>GMV</td><td>No-forecast floor</td><td>0.666</td><td>n/a</td><td>n/a</td><td>n/a</td></tr>
+      <tr><td>GMV</td><td>Asset-class-grouped</td><td>0.793</td><td>1.280</td><td>&minus;4.53</td><td>0.31</td></tr>
+      <tr><td>GMV</td><td>Quasi-diagonal (primary)</td><td>0.827</td><td>1.354</td><td>&minus;4.55</td><td>0.30</td></tr>
+      <tr><td>GMV</td><td>DCC-GARCH(1,1)*</td><td>0.861</td><td>1.444</td><td>&minus;3.83</td><td>0.25</td></tr>
+      <tr><td>GMV</td><td>Perfect-foresight oracle</td><td>1.138</td><td>n/a</td><td>n/a</td><td>n/a</td></tr>
+      <tr><td>HRP</td><td>Asset-class-grouped</td><td>0.790</td><td>1.282</td><td>&minus;4.40</td><td>0.32</td></tr>
+      <tr><td>HRP</td><td>Quasi-diagonal (primary)</td><td>0.813</td><td>1.317</td><td>&minus;4.46</td><td>0.32</td></tr>
+      <tr><td>HRP</td><td>No-forecast floor</td><td>0.963</td><td>n/a</td><td>n/a</td><td>n/a</td></tr>
+      <tr><td>HRP</td><td>Perfect-foresight oracle</td><td>1.004</td><td>n/a</td><td>n/a</td><td>n/a</td></tr>
+      <tr><td>HRP</td><td>DCC-GARCH(1,1)*</td><td>1.062</td><td>1.710</td><td>&minus;1.42</td><td>0.25</td></tr>
+      <tr><td>1/N</td><td>Equal weight (deep harness)</td><td>0.898</td><td>1.351</td><td>&minus;7.52</td><td>0.20</td></tr>
+    </tbody>
+  </table>
+  <p class="caption">Abridged: post-cost annualised metrics, pooled over 33 (seed, fold) replications per deep cell. *DCC runs on a separate rebalancing harness and is not ranked against the deep cells. Floor and oracle are reference Sharpes from the value ladder.</p>
+  <div class="cols">
+    <div class="col-wide">
+      <ul class="bullets">
+        <li>1/N posts 0.898 on the deep harness, above every primary deep cell, consistent with DeMiguel et al. (2009).</li>
+        <li>The case for deep forecasting rests on matrix accuracy and the floor-clearing GMV result, not on beating equal weight.</li>
+      </ul>
+    </div>
+    <div class="col-narrow">
+      <div class="qa-box"><strong>Q&amp;A:</strong> "Can I see the complete set of portfolio metrics, and why should anyone use this if it does not beat 1/N?"</div>
+    </div>
+  </div>
+  <aside class="notes"><p><strong>Backup &middot; Portfolio master table</strong></p><p>The full table is in the thesis; this abridged view shows the ladder rows plus 1/N, and the DeMiguel framing for why not beating equal weight is expected.</p></aside>
+</section>
+
+<section id="slide-a22">
+  <p class="kicker">APPENDIX A-22</p>
+  <h2 class="head">Architecture ablation table</h2>
+  <div class="cols">
+    <div class="col-wide">
+      <table class="mini">
+        <thead>
+          <tr><th>Cell (perturbation from primary)</th><th>GMV Sharpe</th><th>HRP Sharpe</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Quasi-diagonal, primary (baseline config)</td><td>0.827</td><td>0.813</td></tr>
+          <tr><td>Asset-class-grouped (ordering control)</td><td>0.793</td><td>0.790</td></tr>
+          <tr><td>Attention heads 16 &rarr; 8</td><td><strong>0.898</strong></td><td>0.838</td></tr>
+          <tr><td>LSTM hidden 128 &rarr; 256</td><td>0.883</td><td>0.801</td></tr>
+          <tr><td>Linkage Ward &rarr; average</td><td>0.865</td><td><strong>0.885</strong></td></tr>
+          <tr><td>LSTM uni &rarr; bidirectional</td><td>0.848</td><td>0.803</td></tr>
+          <tr><td>Loss Frobenius &rarr; QLIKE</td><td>0.814</td><td>0.863</td></tr>
+          <tr><td>CNN kernel [5,5,5] &rarr; [3,5,5]</td><td>0.811</td><td>0.833</td></tr>
+          <tr><td>Horizon F=60 &rarr; F=20</td><td>0.837</td><td>0.734</td></tr>
+        </tbody>
+      </table>
+      <p class="caption">Within-quasi-diagonal one-at-a-time perturbations at W=60; pooled means over 33 (seed, fold) replications per row. The eighth axis (clustering regime) proved inert and duplicates the primary cell.</p>
+    </div>
+    <div class="col-narrow vcenter">
+      <ul class="bullets">
+        <li>GMV Sharpe spans 0.811 to 0.898 across the ablation, a 0.087 spread, more than twice the 0.034 ordering gap.</li>
+        <li>Attention heads, LSTM width and linkage carry the largest sensitivity; no cell is DSR-significant.</li>
+      </ul>
+      <div class="qa-box"><strong>Q&amp;A:</strong> "Which architectural choices drive the 0.087 spread?"</div>
+    </div>
+  </div>
+  <aside class="notes"><p><strong>Backup &middot; Ablation table</strong></p><p>Halving the attention heads is the single biggest mover on GMV; average linkage lifts HRP the most; all of it stays inside the DSR noise envelope.</p></aside>
+</section>
+
+<section id="slide-a23">
+  <p class="kicker">APPENDIX A-23</p>
+  <h2 class="head">Horizon robustness (F=60 versus F=20)</h2>
+  <div class="cols">
+    <div class="col-wide">
+      <table class="mini">
+        <thead>
+          <tr><th>Metric</th><th>F=60</th><th>F=20</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>GMV Sharpe</td><td>0.827</td><td>0.837</td></tr>
+          <tr><td>HRP Sharpe</td><td>0.813</td><td>0.734</td></tr>
+          <tr><td>Frobenius loss (log-cov)</td><td>26.08*</td><td>46.90</td></tr>
+          <tr><td>QLIKE</td><td>20.09*</td><td>39.67</td></tr>
+        </tbody>
+      </table>
+      <p class="caption">Quasi-diagonal ordering, W=60. *F=60 matrix losses pooled across quasi-diagonal cells (n=165); F=20 is a single cell (n=33). Sharpes are the primary and F=20 perturbation cells.</p>
+    </div>
+    <div class="col-narrow vcenter">
+      <ul class="bullets">
+        <li>Shortening the horizon leaves GMV roughly unchanged (0.837 vs 0.827) but degrades HRP (0.813 to 0.734) and roughly doubles both matrix losses.</li>
+        <li>Grounds the recommendation to match the forecast horizon to the rebalancing frequency.</li>
+        <li>Caveat: a single unbalanced perturbation cell, quasi-diagonal only, no matching ACG arm; suggestive rather than a balanced inferential result.</li>
+      </ul>
+      <div class="qa-box"><strong>Q&amp;A:</strong> "Does the horizon choice matter, and why F=60?"</div>
+    </div>
+  </div>
+  <aside class="notes"><p><strong>Backup &middot; Horizon robustness</strong></p><p>F=60 matches the quarterly rebalancing cadence; shortening to F=20 hurts HRP and doubles the matrix losses, so the horizon choice does matter.</p></aside>
+</section>
+
+<section id="slide-a24">
+  <p class="kicker">APPENDIX A-24</p>
+  <h2 class="head">Permutation stability across folds (Kendall tau)</h2>
+  <div class="cols">
+    <div class="col-wide">
+      <table class="mini">
+        <thead>
+          <tr><th>Fold pair</th><th>Kendall &tau;</th><th>Fold pair</th><th>Kendall &tau;</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>1 &harr; 2</td><td>0.680</td><td>6 &harr; 7</td><td>0.526</td></tr>
+          <tr><td>2 &harr; 3</td><td>0.686</td><td>7 &harr; 8</td><td>0.889</td></tr>
+          <tr><td>3 &harr; 4</td><td>0.409</td><td>8 &harr; 9</td><td>0.809</td></tr>
+          <tr><td>4 &harr; 5</td><td>1.000</td><td>9 &harr; 10</td><td>0.778</td></tr>
+          <tr><td>5 &harr; 6</td><td>1.000</td><td>10 &harr; 11</td><td>1.000</td></tr>
+        </tbody>
+      </table>
+      <p class="caption">Kendall-&tau; rank correlation between Ward-linkage leaf orders of consecutive walk-forward folds. Median &tau; = 0.794, range [0.409, 1.000].</p>
+    </div>
+    <div class="col-narrow vcenter">
+      <ul class="bullets">
+        <li>Within-class adjacency is stable; cross-block placement is the least stable component, precisely the channel through which quasi-diagonalisation is supposed to confer its locality advantage.</li>
+        <li>The CNN must absorb a regime-dependent cross-block arrangement rather than exploit a statically valid one: the thesis's best mechanistic account of the null.</li>
+      </ul>
+      <div class="qa-box"><strong>Q&amp;A:</strong> "Is the quasi-diagonal permutation even stable across folds? If it changes every year, what is the CNN supposed to learn?"</div>
+    </div>
+  </div>
+  <aside class="notes"><p><strong>Backup &middot; Permutation stability</strong></p><p>Median tau is 0.794 with a 0.409 minimum; the instability sits exactly at the cross-block boundaries the locality argument relies on, which is my best mechanistic account of why the ordering effect fails to materialise.</p></aside>
+</section>
+
+<section id="slide-a25">
+  <p class="kicker">APPENDIX A-25</p>
+  <h2 class="head">The 3D CNN extracts local block structure across space and time</h2>
+
+  <div class="cols">
+    <div class="col">
+      <ul class="bullets">
+        <li><strong>Why a CNN:</strong> convolution reads local neighbourhoods, so a grouped block of co-moving assets falls inside one window</li>
+        <li><strong>3D convolution</strong> (Ji et al., 2013): one filter spans rows, columns and days at once, turning a space-time patch into a block feature</li>
+        <li><strong>No pooling</strong>: downsampling would discard the positions the ordering arranges</li>
+        <li>Primary run: 5&times;5&times;5 kernel, 32 then 64 filters</li>
+      </ul>
+      <div class="qa-box"><strong>Q&amp;A:</strong> "Walk me through the CNN. What kernel?"</div>
+    </div>
+    <div class="col-wide">
+      <div class="viz">
+        <svg viewBox="0 0 640 400" role="img" aria-label="A 3D convolutional filter sliding over a stack of covariance matrices">
+          <defs>
+            <marker id="p2-m12" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+              <path d="M0,0 L10,5 L0,10 z" fill="var(--axis)"/>
+            </marker>
+          </defs>
+
+          <!-- matrix stack, back to front -->
+          <rect x="110" y="90" width="220" height="220" fill="var(--surface)" stroke="var(--axis)" />
+          <rect x="96" y="102" width="220" height="220" fill="var(--surface)" stroke="var(--axis)" />
+          <rect x="82" y="114" width="220" height="220" fill="var(--surface)" stroke="var(--axis)" />
+          <rect x="68" y="126" width="220" height="220" fill="var(--surface)" stroke="var(--axis)" />
+          <rect x="54" y="138" width="220" height="220" fill="var(--surface)" stroke="var(--axis)" />
+          <rect x="40" y="150" width="220" height="220" fill="var(--surface)" stroke="var(--axis)" />
+          <!-- faint near-diagonal block structure on the front matrix -->
+          <rect x="48" y="158" width="52" height="52" fill="var(--c-qd)" opacity="0.10" />
+          <rect x="106" y="216" width="62" height="62" fill="var(--c-qd)" opacity="0.10" />
+          <rect x="176" y="286" width="60" height="60" fill="var(--c-qd)" opacity="0.10" />
+          <rect x="196" y="176" width="26" height="26" fill="var(--c-qd)" opacity="0.05" />
+          <!-- time arrow along the stack -->
+          <line class="axisline" x1="50" y1="144" x2="112" y2="90" marker-end="url(#p2-m12)" />
+          <text x="96" y="122" font-size="12" class="t-mut">time</text>
+          <text x="150" y="392" text-anchor="middle" font-size="13" class="t-mut">60 days of covariance matrices</text>
+
+          <!-- sliding 3D cube kernel (blue, never orange) -->
+          <g>
+            <polygon points="120,230 134,218 188,218 174,230" fill="var(--c-qd)" fill-opacity="0.12" stroke="var(--c-qd)" stroke-width="2" />
+            <polygon points="174,230 188,218 188,272 174,284" fill="var(--c-qd)" fill-opacity="0.12" stroke="var(--c-qd)" stroke-width="2" />
+            <rect x="120" y="230" width="54" height="54" fill="var(--c-qd)" fill-opacity="0.12" stroke="var(--c-qd)" stroke-width="2" />
+            <text x="120" y="304" font-size="12" class="t-mut">local 3D filter</text>
+          </g>
+
+          <!-- output panel -->
+          <text x="495" y="130" text-anchor="middle" font-size="13" class="t-mut">output feature maps</text>
+          <rect x="395" y="140" width="200" height="200" rx="6" fill="var(--surface)" stroke="var(--axis)" />
+
+          <!-- block feature appears -->
+          <g>
+            <line class="axisline" x1="200" y1="252" x2="386" y2="228" marker-end="url(#p2-m12)" />
+            <rect x="450" y="196" width="36" height="36" rx="4" fill="var(--c-qd)" opacity="0.85" />
+            <text x="468" y="256" text-anchor="middle" font-size="12.5">block feature</text>
+            <text x="495" y="326" text-anchor="middle" font-size="12.5" class="t-mut">local patch &#8594; local feature</text>
+          </g>
+
+          <!-- pooling: crossed out -->
+          <g>
+            <rect x="320" y="360" width="100" height="32" rx="16" fill="var(--grid)" stroke="var(--axis)" />
+            <text x="370" y="381" text-anchor="middle" font-size="13" class="t-mut">pooling</text>
+            <line x1="322" y1="390" x2="418" y2="362" stroke="var(--c-neg)" stroke-width="3" />
+            <text x="432" y="381" font-size="12.5">no pooling: positions preserved</text>
+          </g>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <aside class="notes"><p><strong>Backup &middot; 3D CNN mechanics</strong></p><p>Demoted from the main deck; parks the 5&times;5&times;5 kernel baseline the ablation bars reference. One filter spans rows, columns and days at once; no pooling anywhere, because downsampling would blur the positions the ordering arranges.</p></aside>
+</section>
+
+<section id="slide-a26">
+  <p class="kicker">APPENDIX A-26</p>
+  <h2 class="head">Power and minimum detectable effect</h2>
+  <p class="caption" style="margin-top:10px;">&rho; = 0.995 arm correlation &rarr; daily SE 0.0056 &rarr; annualised SE 0.089 (0.0056 &times; &radic;252) &rarr; MDE &asymp; 0.25 annualised Sharpe at 80% power, &alpha; = 0.05 two-sided</p>
+  <div class="numgrid" style="grid-template-columns: repeat(4, 1fr); gap: 22px 30px; margin-top: 22px;">
+    <div class="numcard">
+      <p class="n">0.089</p>
+      <p class="t">annualised SE</p>
+      <p class="d">the daily SE 0.0056 scaled by &radic;252; the same SE, annualised</p>
+    </div>
+    <div class="numcard">
+      <p class="n">&asymp; 0.25</p>
+      <p class="t">minimum detectable effect</p>
+      <p class="d">annualised Sharpe at 80% power; block bootstrap (5,000 resamples) inflates the SE 2&ndash;5%, MDE 0.25&ndash;0.27</p>
+    </div>
+    <div class="numcard">
+      <p class="n">+0.034 / +0.069</p>
+      <p class="t">observed effects</p>
+      <p class="d">pooled +0.034 (95% CI &minus;0.054 to +0.123); day-level +0.069 (p = 0.441, n = 300)</p>
+    </div>
+    <div class="numcard">
+      <p class="n">~12%</p>
+      <p class="t">power at the observed effect</p>
+      <p class="d">a true effect of this size would be missed roughly seven times in eight</p>
+    </div>
+  </div>
+  <div class="cols" style="margin-top: 18px;">
+    <div class="col-wide">
+      <ul class="bullets">
+        <li>The MDE is a design property, computed from &rho; and n alone; the observed estimates sit an order of magnitude inside it.</li>
+        <li>More seeds would not help: ~44 independent forecast-horizon realisations bind; intraday data is follow-up #1 (n = 300 &rarr; thousands).</li>
+      </ul>
+    </div>
+    <div class="col-narrow">
+      <div class="qa-box"><strong>Q&amp;A:</strong> "Why not more seeds?"</div>
+    </div>
+  </div>
+  <aside class="notes"><p><strong>Backup &middot; Power arithmetic</strong></p><p>Post-hoc pre-emption: the MDE is a design property, from rho and n alone, knowable before any result; only the 12% figure uses the observed effect: transparency, not inference.</p><p>Ex-ante framing: the design was sized to catch a material effect, a quarter Sharpe point; it would have caught one.</p></aside>
+</section>
+
+<section id="slide-a27">
+  <p class="kicker">APPENDIX A-27</p>
+  <h2 class="head">Executed and unexecuted cells</h2>
+  <p class="caption" style="margin-top:10px;">341 fold-level evaluations, 11 registry cells, one-at-a-time ablation budget.</p>
+  <div class="cols">
+    <div class="col-wide">
+      <table class="mini">
+        <thead>
+          <tr><th>Cell</th><th>Status</th><th>Expected impact</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Ledoit&ndash;Wolf benchmark</td><td>not executed</td><td>the most informative addition</td></tr>
+          <tr><td>EWMA benchmark</td><td>not executed</td><td>leading-PSR ranking preserved</td></tr>
+          <tr><td>DCC-NL</td><td>not executed</td><td>bounded 0.05&ndash;0.18 Sharpe lift on DCC-HRP</td></tr>
+          <tr><td>Lexicographic ordering arm</td><td>not executed</td><td>the falsification risk: a lex arm outside the two-arm envelope would expose a gap</td></tr>
+          <tr><td>Seeded-random ordering arm</td><td>not executed</td><td>random separating from quasi-diagonal would be the surprising outcome</td></tr>
+          <tr><td>F=20 asset-class-grouped cell</td><td>not executed</td><td>horizon table covers F=60 vs F=20 for quasi-diagonal only</td></tr>
+          <tr class="hl"><td>Risk Parity strategy</td><td>executed (Appendix C)</td><td>below 1/N on every executed cell, best 0.782</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="col-narrow vcenter">
+      <ul class="bullets">
+        <li>The budget bought a clean two-arm contrast plus one executed classical benchmark, at the price of the cells listed here.</li>
+        <li>None of the absent cells changes the leading-PSR ranking within the executed set.</li>
+      </ul>
+      <div class="qa-box"><strong>Q&amp;A:</strong> "What would the unexecuted cells have changed?"</div>
+    </div>
+  </div>
+  <aside class="notes"><p><strong>Backup &middot; Executed and unexecuted cells</strong></p><p>The honest map of what ran and what did not. Ledoit-Wolf is the most informative addition; the lexicographic arm is the falsification risk; the leading-PSR ranking within the executed set is preserved either way.</p></aside>
+</section>
+
+<section id="slide-a28">
+  <p class="kicker">APPENDIX A-28</p>
+  <h2 class="head">Forecast-accuracy tests</h2>
+  <div class="cols">
+    <div class="col-wide">
+      <table class="mini">
+        <thead>
+          <tr><th>Metric</th><th>ACG</th><th>QD</th><th>Paired t</th><th>p</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>QLIKE (deep arms)</td><td>19.35</td><td>20.31</td><td>1.80</td><td>0.081</td></tr>
+          <tr><td>Frobenius, log-space (deep arms)</td><td>25.66</td><td>26.54</td><td>1.20</td><td>0.24</td></tr>
+          <tr><td>DCC-GARCH QLIKE*</td><td colspan="4">11-fold mean 33.08; COVID fold 82.60</td></tr>
+        </tbody>
+      </table>
+      <p class="caption">*DCC is scored on QLIKE only: Frobenius on the log-matrix is a deep-family training diagnostic, so QLIKE is the only cross-family loss surface. Lower is better on both metrics.</p>
+    </div>
+    <div class="col-narrow vcenter">
+      <ul class="bullets">
+        <li>ACG leads both deep metrics (lower is better); neither paired test rejects.</li>
+      </ul>
+      <div class="qa-box"><strong>Q&amp;A:</strong> "Is the accuracy gap between the two orderings significant?"</div>
+    </div>
+  </div>
+  <aside class="notes"><p><strong>Backup &middot; Forecast-accuracy tests</strong></p><p>The two paired ordering tests in one place: QLIKE p=0.081, Frobenius p=0.24, both leaning towards the asset-class baseline; the DCC row is QLIKE only, because the log-matrix Frobenius has no meaning outside the deep family.</p></aside>
+</section>

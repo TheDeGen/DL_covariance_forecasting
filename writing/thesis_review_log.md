@@ -1122,3 +1122,261 @@ External reviewer erratum-and-redline sheet (`improvements.md`, Parts A–D). Re
 - Static ref integrity: 114 labels, 100 ref keys, 0 unresolved. Static cite integrity: 93 bib entries, 93 cited keys, 0 missing. Brace balance 0.
 - Numeric-diff audit: net number changes limited to the three intentional edits above.
 - NOT runnable on host: PDF compile (no TeX toolchain) and `latex-layout-auditor`. Author to compile `pdflatex → biber → pdflatex → pdflatex` and confirm the Fang arXiv id renders.
+
+## 2026-06-10 — Strip un-executed Ledoit–Wolf + EWMA benchmark cells from §3 and §4 (author directive)
+
+**Reverses Stage-E entry R3**, which kept the full LW/EWMA statements at §3.6.2. Author directive: the un-executed static benchmarks (Ledoit–Wolf linear-shrinkage, EWMA / RiskMetrics) were never run; remove their *specification* from the methodology (§3.5, §3.6.2) and their "rows absent" mentions from results (§4.2, §4.3), keeping them only as a §5 limitation / future-work item and the §2 literature-review background. This selects the "remove the §3 specification" branch of the CLAUDE.md unused-concept rule, in place of the prior "flag as future-work" branch.
+
+- **Location.** §3.5 `tex:802`; §3.6.2 `tex:1080`, `tex:1082`; §4.2 `tex:1330`; §4.3 `tex:1469`; §5 back-refs `tex:1653`, `tex:1667`; App. `tex:1717` (pre-edit line numbers).
+- **Critic (major).** §3.6.2 specifies LW + EWMA benchmark cells ("described for design completeness only") and §4 reports their rows as "absent"; §4/§5 deliver no result for either, so the methodology half-promises a comparison the results never make. The author wants the half-promise removed, not merely flagged.
+- **Judge — ACCEPT.** Compliant with the unused-concept rule (remove §3 spec, retain §5 future-work + §5.3 limitation). Verified Ledoit–Wolf survives as a genuine *method* (target shrinkage `tex:585`, window cite `tex:425`) and as §2 lit-review (175, 244) — those are not the benchmark cell and stay. DCC-GARCH(1,1) remains the sole executed benchmark, so `sec:benchmark-strategies` stays a valid ref target.
+- **Implementer.** §3.6.2 intro → "The executed forecast-accuracy benchmark is the DCC-GARCH(1,1) covariance forecast." (LW/EWMA "anticipated … flagged" clause dropped). §3.6.2 DCC paragraph: deleted the LW/EWMA "would shrink … design completeness only" sentence. §3.5: dropped the benchmark-cell clause, kept the ordering-arms future-work note. §4.2 and §4.3: deleted the "LW and EWMA rows … absent" sentences. §5.4 (`1653`), §5.5 (`1667`), App. (`1717`): reworded to drop the now-false "that Section~\ref{sec:benchmark-strategies} anticipates" claim while keeping the EWMA/LW names. §2 (240) and §5 (1599, 1633, 1649) left untouched — already free of a §3.6.2-anticipation claim.
+- **Reviewer — PASS.** `grep -iE "ewma|riskmetrics"` → §2 (240) + §5/App only; zero in §3.5/§3.6.2/§4. `grep "Ledoit--Wolf"` → benchmark-cell mentions gone from §3.6.2/§4; method + lit-review + §5 retained. Deleted-sentence paragraphs end cleanly (§4.2 at "harness-conditional (…)."; §4.3 PSR para at "does not emit an RP track."). No `\ref` orphaned; `sec:benchmark-strategies` still defined. British English, no body em-dashes introduced. PDF compile NOT run on host (no TeX toolchain); author to recompile and confirm §3.6.2/§4 prose flow.
+
+### 2026-06-10 — follow-on full-document orphan/cross-ref audit
+
+Two parallel consistency passes after the LW/EWMA removal, scanning the whole manuscript for the same defect class (methodology specifies a concept the results never deliver) plus cross-reference / phantom-artefact integrity.
+
+- **Location.** §3.6.3 `tex:1105` (Performance Evaluation).
+- **Critic (major).** The Calmar ratio is defined in §3.6.3 ("relates annualised return to the worst peak-to-trough drawdown") but appears exactly once in the manuscript — never reported in any §4/§5 table or prose. `tab:portfolio-master` reports Sharpe, Sortino, CVaR$_{95}$, MaxDD, turnover, but no Calmar. Same EWMA-class orphan (§3 specifies, §4 never delivers).
+- **Judge — ACCEPT, fix (b).** Of the two options (delete the Calmar clause, or swap it for MaxDD), the author chose swap-to-MaxDD: MaxDD is an actually-reported `tab:portfolio-master` column that §3.6.3 left undescribed, so replacing the orphan with the delivered measure resolves the orphan and closes a description gap in one edit. The "five fronts" enumeration is preserved (return-per-risk / downside severity / trading / tail / forecast accuracy), now with the downside-severity front carried by Sortino + MaxDD, both reported.
+- **Implementer.** `tex:1105`: "The Calmar ratio relates annualised return to the worst peak-to-trough drawdown" → "The maximum drawdown records the worst peak-to-trough decline over the backtest, capturing the severity of the deepest sustained loss". Turnover clause unchanged.
+- **Reviewer — PASS.** `grep "Calmar"` → zero occurrences remain. "maximum drawdown" / MaxDD now described in §3.6.3 and reported in `tab:portfolio-master`. British English, no body em-dash, no new `\ref`. PDF compile NOT run on host.
+- **Audit — clean elsewhere.** All `\ref`/`\eqref`/cite keys resolve (113 labels, 95 bib entries, 0 dangling); no phantom LW/EWMA rows survive in prose; "Section~X anticipates/specifies" back-references all still valid; anchor numbers (K=11 / 341 / 330+11, n_trials 11/10, value-ladder Sharpes, p-values) internally consistent.
+- **Reported, NOT actioned (author judgement).** `tab:inference-objects` `tex:1130` / §4 `tex:1569`: regime-JKM "recent" bucket (folds 9–11) carries $n = 840$, not the $900$ a uniform 300-days/fold would give. Most likely correct (final fold 11 truncated by the $F=60$ horizon and the Dec-2025 data end: $300+300+240=840$; the non-round value is evidence it was computed, not assumed), so left as-is. Registry has no per-fold OOS-day column to confirm mechanically. Author to confirm the short final fold, or add a one-line footnote so the arithmetic reconciles.
+
+### 2026-06-10 — third sweep (subagent), Calmar-class re-scan + acronym hygiene
+
+Two further parallel passes (mechanical singleton + semantic promise-vs-delivery) confirm **no remaining Calmar-class orphan**: every §3 deliverable lands in a §4/§5 table or carries an explicit not-executed + future-work flag. Mechanical pass surfaced abbreviation-list cruft.
+
+- **Location.** Abbreviations list `tex:141` (`QC`), `tex:148` (`FMP`).
+- **Critic (minor).** Both acronyms are defined in the list but used **0** times in the body (`grep -oE '\bQC\b'` / `\bFMP\b` return only the definition line); FMP's expansion "Financial Modeling Prep" is spelled out in full at the data-source paragraph. A list entry the reader never cashes in is noise.
+- **Judge — ACCEPT delete for QC/FMP only. REJECT delete for QD/ACG.** The mechanical agent also flagged `QD` (`tex:124`) and `ACG` (`tex:125`) as 0-body-use, but a PDF-text scan of `writing/figures/` shows **both appear as labels in `central_ladder.pdf` (fig:central-ladder), and `QD` in `portfolio_dendrogram.pdf`** — the acronym list defines abbreviations the reader meets in the figures even though the body prose spells them out. Deleting QD/ACG would orphan figure labels, so they are kept. QC/FMP confirmed absent from all 28 figure PDFs.
+- **Implementer.** Deleted `\item[QC] Quality Control` and `\item[FMP] Financial Modeling Prep` from the abbreviations list. No body text touched.
+- **Reviewer — PASS.** `grep '\bQC\b'`/`'\bFMP\b'` → 0 occurrences anywhere. QD/ACG list entries retained (figure-justified). British English, no structural change. PDF compile NOT run on host.
+- **Reported, NOT actioned (cosmetic).** 9 equation labels are defined but never `\eqref`'d (`eq:attention-dims`, `eq:output-symmetrisation`, `eq:output-matrix-exp`, `eq:hrp-ivp`, `eq:hrp-cluster`, `eq:hrp-weight`, `eq:rp-erc`, `eq:equal-weight`, `eq:transaction-cost`). Harmless (labelling every equation is normal LaTeX; no warning, no missing deliverable). Left as-is per author — pure churn to remove.
+
+## 2026-06-10 — Pre-submission four-agent passthrough (consistency / prose-conventions / structure-flow / technical-hygiene)
+
+Four parallel review agents swept the full manuscript; consolidated findings were reported to the author, who directed implementation of items 1–7, 10, 11, 12. All registry/CSV numbers below were re-verified independently before editing (pandas over `registry.parquet` and `figures/*.csv`). Items left un-actioned by author choice are listed at the end.
+
+### 1. Stale cross-architecture pool Frobenius (data integrity)
+- **Location.** `thesis_export_v1.tex:1278` (`tab:forecast-accuracy`).
+- **Critic (major).** Pool row read Frob$^2_L$ 26.08 at $n=264$; 26.08 is the old $n=165$ pool value. Registry-true pooled `test_frob2_logcov` over all 264 quasi-diagonal $F=60$ runs is 26.77 (pooled QLIKE 19.666 on the same slice confirms the row's 19.67). Previously logged 2026-06-09 as "reported, not actioned".
+- **Judge — ACCEPT.** Recomputed from `registry.parquet`: 8 cells × 33 runs, mean 26.7708. QLIKE and $n$ correct; only Frob stale.
+- **Implementer.** `26.08` → `26.77` in the pool row. Checked the line-1293 "pool sits between the two primary cells" claim: it is QLIKE-only, so unaffected.
+- **Reviewer — PASS.** Grep confirms single occurrence; no other prose quotes the pool Frob value.
+
+### 2. DCC-HRP PSR rounding (prose vs table/CSV)
+- **Location.** `tex:1419`, `tex:1510`, `tex:1597`.
+- **Critic (major).** Prose said $\mathrm{PSR}_{\mathrm{DSR}} = 0.0037$; `portfolio_master_table.csv` `dsr_pvalue` = 0.0036199 → 0.0036, and the table itself prints $3.6\times10^{-3}$.
+- **Judge — ACCEPT.** CSV re-read directly; 0.0036199 rounds to 0.0036.
+- **Implementer.** All three prose instances `0.0037` → `0.0036`.
+- **Reviewer — PASS.** `grep "0.0037"` → zero; prose now matches table and CSV.
+
+### 3. JKM cross-architecture contrast count + appendix promise
+- **Location.** `tex:1306` (§4.2.2).
+- **Critic (major).** (a) "four further architecture-vs-architecture contrasts separate at $p<0.05$" counts the inert static-clustering duplicate cell (rows `2053bb…` and `3428d3…` vs heads-8 are byte-identical, $p=0.0237$), which the manuscript declares inert and excludes elsewhere; distinct count is three. (b) The clause claimed these contrasts "are reported … in Appendix app:ordering-controls", but the appendix only points back to the five-row `tab:jkm-sharpe`; the sub-threshold pairs are tabulated nowhere.
+- **Judge — ACCEPT.** Verified in `jkm_sharpe_pairs.csv`: GMV QD-vs-QD $F=60$ pairs at $p<0.05$ beyond the named heads-8-vs-kernel pair are exactly {819e vs bcfb 0.0159; primary vs bcfb 0.0237 (duplicated by the static cell); 397dd vs f04b 0.0286} → three distinct.
+- **Implementer.** Recount to "three further distinct" with an explicit non-counting clause for the duplicate cell; appendix-reporting claim replaced by "the leading contrasts are tabulated in Table~\ref{tab:jkm-sharpe}, the remaining sub-threshold pairs are not tabulated individually".
+- **Reviewer — PASS.** New sentence consistent with the duplicate-cell treatment at `tex:798/1260/1390`; no false artefact promise remains.
+
+### 4. Dangling "(b)-contribution" + `§\ref` style deviations
+- **Location.** `tex:1380` (§4.2.3); style cousins `tex:900`, `tex:1565`.
+- **Critic (major).** "The (b)-contribution of Section~\ref{sec:summary-conclusion}" referenced an (a)/(b) enumeration that no longer exists anywhere (§1.4 styles contributions "first/second/third/fourth"); unresolvable for the reader. Same sentence used literal `§\ref`; `\S\ref` also at 900, `§\ref` at 1565, against the manuscript's `Section~\ref` standard.
+- **Judge — ACCEPT.** Grep confirms no lettered contribution list survives in §1.4 or §5.1.
+- **Implementer.** Sentence → "The block-aware decomposition therefore reads as a mechanism description for the day-level null of Section~\ref{sec:dcc-comparison} rather than as a standalone positive claim." Both stray `§\ref`/`\S\ref` converted to `Section~\ref`.
+- **Reviewer — PASS.** `grep "§\\\\ref\|\\\\S\\\\ref"` → zero; meaning preserved (block decomposition = the second contribution's diagnostic).
+
+### 5. Seed-dispersion claims: phantom table columns + wrong GMV Sharpe std
+- **Location.** `tex:1541`, `tex:1550` (§4.5.2 loss-curves); harmonisation at `tex:1388` (§4.2.4 opener).
+- **Critic (major).** (a) Both sentences cited "standard deviations in Tables forecast-accuracy–portfolio-master"; neither table has a σ column. (b) "approximately $0.2$ per-replication std … ratio approximately $6{:}1$" matches no registry quantity: per-replication (fold,seed) GMV Sharpe std is 1.39 (QD) / 1.33 (ACG), paired-difference std 0.26, within-fold seed std ≈0.10. (c) `tex:1388` called the same comparison "an order of magnitude" while 1550 said "6:1".
+- **Judge — ACCEPT.** Recomputed from registry: stds 1.391/1.333; paired diff mean 0.0347, std 0.260 over 33 pairs (0.26/0.034 ≈ 7.6 → "approximately 8:1"); 0.034 vs 1.39 ≈ 41× → "more than an order of magnitude". The paired-difference std is the power-relevant dispersion (SE 0.26/√33 = 0.045 reproduces the CI ±0.089).
+- **Implementer.** 1541: table pointer → "elevated contribution of those folds to the cell-level dispersion summarised below". 1550: first sentence drops the table claim; GMV sentence now states per-replication stds 1.39/1.33 and paired-difference std 0.26 against the 0.034 gap, "approximately $8{:}1$ on the paired surface". 1388: "an order of magnitude smaller" → "more than an order of magnitude smaller".
+- **Reviewer — PASS.** Each dispersion measure now named explicitly; 1388 (per-replication, ~40:1) and 1550 (paired, ~8:1) no longer conflict; QLIKE 17:1 passage untouched.
+
+### 6. Deep-vs-DCC Sharpe ranking contradiction
+- **Location.** `tex:1344` (§4.2.2).
+- **Critic (major).** "a deep model that beats it on QLIKE yet loses on realised Sharpe" asserted the cross-harness ranking that `tex:1346/1518/1599` explicitly refuse (harness-conditional).
+- **Judge — ACCEPT.** Internal contradiction; the hedged form is the manuscript-wide convention.
+- **Implementer.** → "while showing no corresponding edge on the harness-conditional Sharpe panel".
+- **Reviewer — PASS.** Mechanism reading (QLIKE edge concentrated in fold 6) intact; no ranking asserted.
+
+### 7. Orphan floats
+- **Location.** `tex:1188` (`fig:universe-stats`), `tex:1348` (`fig:dcc-comparison`), appendix promise `tex:1839`.
+- **Critic (minor/major).** Both figures were never `\ref`-ed; the appendix intro promises every supplementary figure a body back-reference, which `fig:dcc-comparison` broke.
+- **Judge — ACCEPT.** Add references rather than soften the promise (figures are genuinely load-bearing companions).
+- **Implementer.** 1188: "visible without the table" → "visible in Figure~\ref{fig:universe-stats}". 1348: appended "; its regime-bucketed companion, Figure~\ref{fig:dcc-comparison} in the same appendix, condenses the strip into five representative post-2015 folds."
+- **Reviewer — PASS.** Every float now referenced at least once; appendix promise true; description matches the `fig:dcc-comparison` caption (five post-2015 folds).
+
+### 8. §1.5 roadmap misdescribes §5 ordering (item 10)
+- **Location.** `tex:217`.
+- **Critic (minor).** Roadmap said §5 "closes with a synthesis of the strategy space"; §5 actually runs 5.1 findings → 5.2 strategy-space synthesis → 5.3 critical appraisal → 5.4 practice → 5.5 research implications.
+- **Judge — ACCEPT.** Verified against the §5 sectioning.
+- **Implementer.** → "discusses the findings in detail, synthesises the strategy space, offers a critical appraisal of the design, and closes with implications for practice and further research."
+- **Reviewer — PASS.** Clause order now mirrors 5.1–5.5.
+
+### 9. Loose attribution of the operator-norm perturbation bound (item 11)
+- **Location.** `tex:1380`, `tex:1595`.
+- **Critic (minor).** Best & Grauer (1991) concerns MV-weight sensitivity to errors in means, Jagannathan & Ma (2003) constraints; neither is the source of the $\kappa(\Sigma)$ operator-norm bound, so a bare `\citep` over-attributes.
+- **Judge — ACCEPT (soften, not swap).** Both works are the standard input-error-sensitivity references; "cf." signals related context rather than source.
+- **Implementer.** Both `\citep{best1991ssensitivity, jagannathan2003risk}` → `\citep[cf.][]{best1991ssensitivity, jagannathan2003risk}`.
+- **Reviewer — PASS.** Keys unchanged and resolve in `references.bib`; no claim text altered.
+
+### 10. Model-name casing (item 12)
+- **Location.** `tex:709` (caption), `tex:800`.
+- **Critic (minor).** "CNN-LSTM-attention" vs the title-standard "CNN-LSTM-Attention" (8 other sites).
+- **Judge — ACCEPT.** Mechanical.
+- **Implementer.** `replace_all` "CNN-LSTM-attention" → "CNN-LSTM-Attention".
+- **Reviewer — PASS.** `grep -c "CNN-LSTM-Attention"` uniform; zero lowercase variants remain.
+
+### Gates (post-edit)
+- Em-dash guard: body clean (only TikZ comment separators + sanctioned table n/a cells).
+- `grep "0.0037\|26\.08\|(b)-contribution\|§\\\\ref\|\\\\S\\\\ref\|CNN-LSTM-attention"` → zero hits.
+- All edited `\ref` targets (`fig:universe-stats`, `fig:dcc-comparison`, `sec:dcc-comparison`, `sec:block-decomp`, `sec:sample-period`, `tab:jkm-sharpe`) defined exactly once.
+- PDF compile NOT run on host (no TeX toolchain); author to run the 4-pass `pdflatex`/`biber` build and eyeball §4.2.2, §4.5.2, and the two newly referenced figures.
+
+### Reported, NOT actioned (author judgement, from the same passthrough)
+- Tiered-cost sweep pointer `tex:1097` → §5.5 catalogue has no cost-sensitivity item (add there or drop the pointer).
+- §5.1 `tex:1593` cites an "earlier paired-$t$ contrast … at conventional significance" never reported in §4.
+- Long prose-aside parens at `tex:798`, `tex:1390`, twin sentence `tex:205/296`; equation punctuation on `eq:rolling-cov`/`eq:shrinkage`; headline-number repetition clusters (1289/1291, 1514/1516); Management Summary remains qualitative; "toward/towards", "directionally-consistent" hyphen, preface comma, "JKM--Memmel" redundancy, "twelve portfolio-return series" count at 1621.
+
+### 2026-06-10 — lex/random overpromise audit (author-requested follow-up)
+
+Author asked whether the un-executed lexicographic / seeded-random ordering arms are toned down enough ("mention them and how we'd do it, fine; overpromise and underdeliver, not"). Audit first re-confirmed non-execution against the evidence: `registry.parquet` (341 rows = 297 quasi_diag + 33 asset_class_grouped + 11 dcc_garch; zero lex/random strings anywhere), on-disk run directories (exactly the 11 registry cells, no orphans), and `final_code` source (`config.py:40`, `harness.py:60-65` implement both arms as unexecuted options). All 13 manuscript touchpoints were then read in context.
+
+- **Location.** `thesis_export_v1.tex:337` (§3.1 universe).
+- **Critic (minor).** "The lexicographic and seeded-random orderings … *serve as the structure-free controls against which any apparent locality must be benchmarked* (not executed; …)": present tense asserts an active role the thesis does not deliver, rescued only by the trailing paren; and "structure-free" contradicts §3.4's own taxonomy (`tex:526` + `tab:ordering-summary` classify lexicographic as *partially* structured; only the random arm is structure-free).
+- **Judge — ACCEPT for 337; all other 12 sites CLEAN.** Ten explicit "(not executed; Section 5.3)" flags across §1.4/§2/§3/§4/§5/appendix, a Status column in `tab:ordering-summary`, a dedicated §5.3 limitation, and §5.5 follow-up 4; the research question (`tex:196`) is two-arm by construction, so the headline never promises four arms. Present-tense design descriptions at `tex:526/528` ("It tests…", "supplies the null distribution") judged defensible as design prose given the execution-status sentence at 530 and the adjacent Status column — left unchanged (author offered the conditional-mood tweak; directive was the 337 fix only).
+- **Implementer.** 337 → "are specified as the partially structured and structure-free controls for the full four-arm design but are not executed in the present run (Section~\ref{sec:critical-appraisal})."
+- **Reviewer — PASS.** Tense no longer asserts delivery; control taxonomy now matches §3.4 in order (lexicographic = partially structured, seeded-random = structure-free); same `\ref` targets, no em-dash, British English; disclosure remains inline rather than paren-only.
+
+## 2026-06-10 — Wording audit: overpromise / overselling sweep (three-agent, author-directed implementation)
+
+Author asked whether other "overpromise and underdeliver" wording exists beyond the lex/random fix. Three parallel agents audited (1) grammar-asserts-delivery for unexecuted/absent content, (2) pointer claims vs targets, (3) claim strength vs the null ground truth. Author directed: land all Group A (delivery wording) and Group B (overselling) findings. The figure-vs-text mismatch class (Group C: pooled-cell figures vs primary-cell prose, residuals figure showing RMSE not signed residuals, scatter x-axis, eigenvalue bias direction, caption slips) is REPORTED but NOT actioned — requires author decision between figure regeneration (outside this repo) and text-side rewrites.
+
+### Group A — grammar asserts delivery that never happens (all ACCEPT, landed)
+
+- **A1 `tex:1149` (major).** "RMSE companions are reported alongside MSE forms" — no RMSE value anywhere in §4/§5/appendices. **Implemented:** sentence deleted (unused-concept rule, remove-the-spec branch). **Reviewer — PASS:** surrounding two sentences join cleanly; no other RMSE promise remains in prose.
+- **A2 `tex:294` (major).** "their sensitivity is evaluated empirically in ... Sections 4.2 and 4.4" — true for linkage, false for clustering regime (inert duplicate; §5.3 says necessity of re-clustering "remains unproven"). **Implemented:** clause → "the executed clustering-regime perturbation proved inert and yields no contrasting evidence (Section~\ref{sec:critical-appraisal})"; linkage delivery already carried by the next sentence's checks list (Section~\ref{sec:arch-sensitivity}), avoiding a duplicate ref. **Reviewer — PASS.**
+- **A3 `tex:637`, `tex:653` (moderate).** Square-rooted Frobenius "retained for reporting" (never reported; tables are Frob$^2_L$) and raw-space Frobenius "reported alongside as a more interpretable scalar" (appears only as a histogram). **Implemented:** 637 → squared form "is the form reported downstream"; 653 → "Two Frobenius surfaces appear downstream", log-space loss identified with the Frob$^2_L$ table column, raw-space distance "appears as a per-sample distribution in Section~\ref{sec:residual-diagnostics}". **Reviewer — PASS:** `sec:residual-diagnostics` defined once; DCC-not-computed remainder of 653 untouched.
+- **A4 `tex:1229`, `tex:1637` (moderate).** Within-class block stability asserted as measured ("Within-class blocks are stable", "evidence ... shows within-class adjacency preserved") while §4.1.4 only anticipates it and the within/cross-block τ split is explicitly future work. **Implemented:** 1229 → "To the extent that the within-class blocks are stable, as anticipated above though not separately quantified, the residual variation $\tau$ measures falls on cross-block placement..."; same sentence "evidence shows is least stable" → "suggests"; 1637 → "is consistent with within-class adjacency being preserved". **Reviewer — PASS:** §5.3 confounding argument still runs, now on hedged premises.
+- **A5 `tex:199` (minor).** "the strongest deep-learning configuration is also compared against DCC" — delivered comparison is the primary cells; the strongest cell is never directly compared and that ranking is refused elsewhere. **Implemented:** → "the primary deep-learning configurations are also compared". **Reviewer — PASS.**
+- **A6 `tex:211` (minor, merged with claim-strength finding 3).** Contribution four: "along eight axes" (one inert, seven measured) and "shows which architecture choices carry economically meaningful Sharpe sensitivity" (vs §4.2.4's "exploratory ... none survives the multiple-testing correction"). **Implemented:** "...along eight axes: ...; the clustering-regime axis proved inert, leaving seven distinct perturbations (Section~\ref{sec:critical-appraisal})" + "...it indicates, as exploratory evidence, which architecture choices appear to carry the largest Sharpe sensitivity...". **Reviewer — PASS:** consistent with §3.5.6/§4.2.4 inert-cell treatment.
+
+### Group B — overselling vs the null ground truth (all ACCEPT, landed)
+
+- **B7 `tex:1655` (major).** §5.4 dismissed the same-harness 1/N advantage over the primary GMV cell as "itself harness-conditional", using exactly the cross-harness move (deep-harness GMV vs DCC-harness 1/N) the manuscript forbids, and silently assuming zero drift on the GMV panel; §4.3.2 (`tex:1508`) and the within-panel-rankings rule (`tex:1631`) state the honest version. **Implemented:** → "The size of the equal-weight advantage over the primary GMV cell is sensitive to the rebalance grid: the same 1/$N$ path sits $0.069$ lower on the DCC-side grid, a harness drift on the equal-weight path itself (Section~\ref{sec:rebalancing-costs}); because the drift's transmission to the GMV panel is unknown, the within-deep-harness equal-weight edge stands as reported." **Reviewer — PASS:** no longer explains away an unfavourable benchmark; consistent with 1099/1508/1631; no table-number restatement (drift expressed as 0.069 difference).
+- **B8 `tex:1214` (moderate).** "finds the surviving off-diagonal effect" for a p=0.57/0.74 directional point estimate. **Implemented:** → "reports a directional but statistically insignificant off-diagonal signal". **Reviewer — PASS.**
+- **B9 `tex:1653` (minor).** "dominates DCC on raw-covariance QLIKE" + "This dominance" vs §4.2.2's deliberate fold-6-conditional framing. **Implemented:** → "leads" / "This lead". **Reviewer — PASS.**
+- **B10 `tex:1531` (minor).** "the trajectory evidence rules out a regime-stable ordering advantage" — nothing below the 0.25 MDE is ruled out. **Implemented:** → "shows no sign of". **Reviewer — PASS.**
+- **B11 `tex:1601`, `tex:1693` (minor).** "remains the right operating point" / "confirming $F=60$" from one unpaired quasi-diagonal-only cell that §5.4 itself calls suggestive. **Implemented:** 1601 → "The evidence is consistent with $F = 60$ as the preferred operating point..."; 1693 → "consistent with $F=60$ as the operating point". **Reviewer — PASS.**
+
+### Adjudicated NOT flagged (for the record)
+§3.4 present-tense design prose at 526/528 (adjacent status disclosure); "do separate" at 1306 (p-values printed in-clause); "the cleanest off-diagonal signal" at 1382 (hedged paragraph); "confirm" at 1425 (confirms the null itself); code-release "will be released" at 1639 (genuine future commitment).
+
+### Gates (post-edit)
+- `grep` for removed phrasings ("dominates DCC", "rules out a regime-stable", "confirming \$F=60\$", "surviving off-diagonal effect", "retained for reporting", "RMSE companions", "strongest deep-learning configuration", "economically meaningful Sharpe sensitivity", "shows within-class adjacency preserved") → zero hits.
+- All refs introduced/touched (`sec:residual-diagnostics`, `sec:rebalancing-costs`, `sec:critical-appraisal`, `sec:perm-stability`, `sec:arch-sensitivity`) resolve to single labels. Em-dash guard clean. British English maintained.
+- PDF compile NOT run on host (no TeX toolchain).
+
+### Group C — REPORTED to author, NOT actioned (figure-vs-text mismatches; need regeneration-vs-rewrite decision)
+1. (major) `fig:diag-residuals-ordering` is an unsigned per-asset RMSE bar chart; prose 1554/1563 + caption 1896 describe signed mean-zero residuals with fold-6/8 −0.1 offsets, none readable from the figure; orderings not "visually indistinguishable" there.
+2. (major) `fig:portfolio-scatter` caption 1931: x-axis is |mean max drawdown|, not annualised volatility; only 8 points, not "every cell in Table portfolio-master"; GMV(qd) point is the pooled 0.847.
+3. (major) `fig:eig-per-rank` prose 1904 claims downward tail bias; figure shows predicted spectrum ABOVE realised at k=1 and through the tail.
+4. (major, systematic) pooled-vs-primary: `loss_curves_aggregate` (legend n=297), `per_fold_qlike_strip` (~24 qd dots/fold), `sharpe_bars_by_ordering` (pool mean ≈0.847 vs caption's primary-cell 33-replication claim), `dcc_comparison.pdf` (fold-6/8 = 70.74/30.86 vs body's primary-cell 69.4/29.8 and strip-table +2.75/+6.35), `qlike_per_sample_box` (qd tail denser/longer vs "visually indistinguishable" at 1571), appendix intro 1839 asserts "all panels at the primary cell".
+5. (moderate) `ordering_delta.pdf`: QLIKE box sits entirely below zero; body 1293 says "boxes straddle the null on every metric".
+6. (moderate) trajectory figures are fold-aligned 0–250-day overlays; captions 1527/1864/1871 describe chronological 2015–2025 panels; drawdown figure shows all four strategies, not GMV-only; body 1531's fold-6/8 transient reading not readable from these figures.
+7. (moderate) `fig:block-decomp` clause at 1380 claims perturbation cells "shown alongside" — figure has two bars per channel; figure is log-space where the between-block ranking REVERSES vs the raw-space table.
+8. (minor) caption slips: lambda-min "dashed line" absent (annotation instead, 1916); universe-stats "(top)/(bottom)" vs left/right layout (1184); central-ladder caption omits plotted 1/N + annotation says +0.035 vs body +0.034 (1440); "supplies the confidence intervals accompanying Table portfolio-master" but table has no CI columns (1107); equity vol "15–25%" vs EWZ ≈35% (1188); fourth oracle leaf (oneN_Oracle) in dendrogram unmentioned (1609); fold-resolved trajectory claim cited to the fold-aggregated loss-curves figure (1541).
+
+## 2026-06-10 — Tone pass: conclusion opener + §5.3 benchmark framing (author directive)
+
+Author flagged two wordings as off-tone for submission: the Conclusion's "single, narrow question" opener and the §5.3 benchmark paragraph reading "too harsh". Author decisions via question round: drop the conclusion framing sentence; restructure the benchmark paragraph keeping all facts; sweep §5.3/§6 for remaining apologetic phrasings in the same pass.
+
+- **Location.** `thesis_export_v1.tex:1678` (§6 opener), `:1682` (§6 bound clause), `:1627` (§5.3 intro), `:1631` (§5.3 benchmark paragraph + heading), `:1633` (§5.3 resolution opener), `:1639` (§5.3 reproducibility opener).
+- **Critic (minor, tone).** Conclusion opens self-deprecatingly ("a single, narrow question") and closes its bounds on "the incomplete benchmark suite"; §5.3 leads its benchmark paragraph with deficit framing ("incomplete … therefore provisional", "the most consequential gap", "merely a raw sample estimator") with the mitigation buried mid-paragraph; two "hidden threats/weakness" defensive echoes at 1627/1639; "the binding constraint" at 1633. Facts all correct; framing leads with weakness.
+- **Judge — ACCEPT (author-directed).** Reframe-not-trim: every factual claim, citation, and cross-reference retained. Survivorship facts (1629), hedges at 1635/1637, and the plain null statements in §6 (1680) judged honest rather than apologetic and left unchanged.
+- **Implementer.**
+  - E1 `:1678`: deleted "This thesis asked a single, narrow question." — §6 now opens directly with the question.
+  - E2 `:1682`: "the incomplete benchmark suite" → "a benchmark panel confined to DCC-GARCH(1,1)".
+  - E3 `:1627`: → "The limitations below do not undermine the result; they define the scope within which it should be read."
+  - E4 `:1631`: heading "Benchmark incompleteness" → "Benchmark scope"; paragraph reordered to lead with the executed DCC-GARCH(1,1) on identical walk-forward folds, absences stated as scope (verbatim facts), mitigation sentence moved up, Ledoit–Wolf reframed forward-looking ("would be the most informative addition … would supply the most direct test of whether the deep model improves on a principled conditioning correction as well as on the raw sample estimator"); rebalance-grid and QLIKE-surface sentences unchanged except "are off-objective" → "are read off-objective".
+  - E5 `:1633`: "The inferential resolution is the binding constraint." → "Statistical resolution is the principal constraint on interpretation."
+  - E6 `:1639`: "treated as a disclosure rather than a hidden weakness" → "treated as a matter of full disclosure".
+- **Reviewer — PASS.** Grep gates below all zero; all refs/cites in the rewritten paragraph unchanged and resolving; no numbers touched; British English; no em-dashes introduced; no body text elsewhere referenced the old "Benchmark incompleteness" paragraph name. PDF compile NOT run on host; author to rebuild and eyeball §5.3 and §6.
+
+### 2026-06-10 — Tone sweep extension: remaining sections (three-agent sweep, author-directed implementation)
+
+Follow-up to the §5.3/§6 tone pass: three agents swept front matter/§1/§2, §3, and §4/§5(excl. 5.3)/appendices for the same harsh / self-deprecating / deficit-led wording class. Twelve findings, all directed landed. No facts, numbers, refs, or citations touched; honest null-result hedging ("does not reject", "transparency artefact", "harness-conditional", power statements) deliberately left intact everywhere.
+
+- **Critic / Implementer (one line each; Judge ACCEPT on all, Reviewer PASS via gates below):**
+  - `tex:98` (Management Summary closer): "narrower than a general endorsement of deep covariance forecasting" → "The practical conclusion is specific to this setting:".
+  - `tex:391` (§3.1): "impressionistic rather than quantified" → "qualitative rather than quantified"; defensive "This does not invalidate the block decomposition, since ... remains economically distinct" → positive "The block decomposition remains informative because the within-block covariance structure is economically distinct".
+  - `tex:802` (§3.5): "is a pragmatic compromise driven by total wall-clock budget" → "is set by the total wall-clock budget" (the honest "with three seeds these estimates are noisy" hedge retained).
+  - `tex:1025` (§3.6.1): "The ideal design would report both ... and the constrained baseline used here" → "An unconstrained academic baseline alongside the constrained one used here would separate the pure covariance-forecast signal from the implementation-realistic result; this companion baseline was not executed..." (drops the executed-design-beneath-ideal framing, keeps the disclosure and §5.5 pointer).
+  - `tex:1097` (§3.6.4): "a deliberately coarse choice" → "a deliberate simplification".
+  - `tex:1156` (§4 intro): "shows only an insignificant off-diagonal signal" → "shows a statistically insignificant off-diagonal signal".
+  - `tex:1258` (§4.2 intro): "shows only a small, statistically insignificant" → "shows a small, statistically insignificant".
+  - `tex:1306` (§4.2.2): "but merely repeats the primary cell's contrast" → "but repeats the primary cell's contrast".
+  - `tex:1419` (§4.2.4): "reaches only $2.5\times10^{-7}$" → "reaches $2.5\times10^{-7}$"; "still falls short of the PSR > 0.95 requirement" → "remains below the PSR > 0.95 requirement".
+  - `tex:1425` (§4.3 intro): "economically weak" → "economically second-order" (matches the §5.4 "second-order axis" terminology at 1645).
+  - `tex:1510` (§4.3.2): "well short of the DCC-HRP point estimate" → "well below" (also removes the implied cross-harness deficit reading).
+  - `tex:1647` (§5.4): "within an incomplete benchmark panel" → "within the executed benchmark panel" (exact survivor of the §6 phrase fixed earlier today; sentence opener already states the scope).
+- **Adjudicated NOT changed:** "simpler layout grouped by asset class" (load-bearing contrast, 96/213); "the most controlled empirical test the available compute budget would allow" (104); "modest training samples" (894), "coarse validation sweep" (786), "aggressive regularisation stack" (786, standard ML usage); "It nonetheless masks part of the signal" (1025, factual cap property); "sharpen ... along an inconvenient axis" (1229, candid not apologetic); "This is not genuine outperformance of perfect foresight" (1599, necessary over-reading warning); all "(not executed; ...)" disclosures and statistical-power statements.
+- **Reviewer — PASS (gates below).**
+- **Addendum:** gate sweep caught a 13th instance, `tex:1665` (§5.5): hypothetical DCC-NL cell "would remain well short of the $0.95$ DSR threshold" → "well below"; landed for consistency with the 1419/1510 fixes.
+
+### 2026-06-10 — Final-pass residuals 1–3 (author-directed)
+
+From the final two-agent passthrough, author directed fixes for residual items 1–3 (items 4 left as-is by author choice: "too weak" at 98, "confirm" at 1425, the 802 redundancy, the 1156/1258 signposting echo).
+
+- **R1 `tex:1680` (§6).** Critic: "the answer to both faces is no" contradicted the Management Summary's "statistically open below that resolution rather than answered in the negative" (`tex:98`); quotable inconsistency. Implementer: → "the answer to both faces is that no advantage can be resolved, at least on...". Reviewer — PASS: §6 now states non-resolution, consistent with MS and the §5.1 framing; following sentences ("does not forecast ... more accurately", "cannot be separated from noise") already match.
+- **R2 `tex:1627` (§5.3 intro).** Critic: "do not undermine the result" is a defensive negation planting the criticism it denies, and "limitations ... Several limitations" doubled across the two sentences. Implementer: merged into one sentence — "The limitations below define the scope within which the result should be read; they span the instrument universe, ..." (enumeration unchanged). Reviewer — PASS: supersedes the wording of the earlier approved plan with author's explicit direction; no facts dropped.
+- **R3 `tex:1647` (§5.4).** Critic: tail near-duplicated §5.3's closer at 1633 ("leading-PSR cell within the executed benchmark set rather than as a significant one") 14 lines later. Implementer: 1647 tail → "It nonetheless sits far below the $0.95$ threshold for DSR-significance at $\alpha = 0.05$ (Section~\ref{sec:critical-appraisal})." — once-plus-crossref restored; the practice message (largest panel-conditional PSR cell, lowest tail risk) remains in the sentence before. Reviewer — PASS: `sec:critical-appraisal` resolves; no duplicate formulation remains.
+
+### 2026-06-10 — Specialisation name correction (author directive)
+
+- **Location.** `tex:75` (title page), `tex:104` (preface).
+- **Critic (minor, factual).** Specialisation printed as "Capital Market \& Data Science"; the correct programme name is "Capital Markets" (plural), per author.
+- **Judge — ACCEPT.** Author-stated fact about their own programme.
+- **Implementer.** Both occurrences → "Capital Markets \& Data Science".
+- **Reviewer — PASS.** `grep -i "capital market"` → only the two corrected plural forms remain; no other occurrence in manuscript or front matter.
+
+### 2026-06-10 — Table bolding audit: best-in-class convention (author request, screenshot of tab:arch-ablation)
+
+- **Location.** `tab:arch-ablation` rows `tex:1403-1409`, captions `tex:1390` (prose intro) and `tex:1413`; `tab:dcc-comparison` row `tex:1337`.
+- **Critic (minor).** Author's stated convention: bold = best-in-class. (a) GMV column bolded three cells (0.898/0.883/0.865) instead of the single column max 0.898. (b) Caption said "bold marking the leading deep GMV and HRP cells" while L_B 7.09 was also bolded (unmentioned). (c) Caption claimed "sorted by GMV Sharpe below the rule" but the horizon row (0.837) is deliberately listed last, breaking the sort as stated. (d) `tab:dcc-comparison` bolded DCC's GMV Sharpe 0.861 as column-best, visually asserting exactly the cross-harness deep-vs-DCC portfolio ranking the caption ("GMV Sharpe is panel-conditional") and manuscript refuse.
+- **Judge — ACCEPT.** Column bests verified against the table (GMV max 0.898; HRP max 0.885; L_B min 7.09, lower-is-better MSE); underlying values previously verified against registry/CSVs in the 2026-06-10 consistency pass.
+- **Implementer.** Unbolded 0.883 and 0.865 (GMV); kept 0.898 (GMV), 0.885 (HRP), 7.09 (L_B). Caption 1413 → "...sorted by GMV Sharpe below the rule with the horizon perturbation listed last; bold marks the column-best value (highest Sharpe, lowest $L_B$)". Prose intro 1390 → "with bold marking the column-best value on each metric". Removed the bold on 0.861 in `tab:dcc-comparison` (no bold remains there; the comparable cross-family surface is QLIKE, and no best-in-class is asserted on the panel-conditional Sharpe column).
+- **Reviewer — PASS.** Exactly three `\textbf` remain in `tab:arch-ablation` (one per metric column, each the column best); zero in `tab:dcc-comparison`; no other results table uses bold. Captions now describe the bolding exactly.
+
+### 2026-06-10 — Emphasis audit follow-ups (author-directed)
+
+- **Caption reversion.** Per author ("bold is just a visual aid"), removed the bold-explanation clauses added earlier today: `tex:1390` prose intro back to "values are pooled means across 33 (seed, fold) replications per row."; `tex:1413` caption keeps the sort note ("with the horizon perturbation listed last") but drops the bold legend. Bolding itself unchanged (one column-best per metric).
+- **Bold/italic sweep (report).** All seven bold uses structural and consistent (diagram labels, two run-in item lists, §5.5 cluster headers, table Total row, the three column-best cells); italics fall into four coherent families (Latin terms uniformly italicised, contrastive emphasis, definitional first-use, deliberate key-finding highlight). Two cosmetic roman/italic Latin variants ("ad-hoc" in the AI declaration, "post-hoc" at 1076) reported, author left as-is.
+- **`tex:1109` de-italicised.** Critic (author): italicising the long estimand names was questionable; the second wrapped a `Table~\ref` (italic table number mid-phrase). Judge — ACCEPT: long descriptive phrases, not coined terms; the sentence pair and `tab:inference-objects` carry the definitions. Implementer: removed both `\emph` wrappers, keeping the pair parallel. Reviewer — PASS: no other italicised instance of either phrase exists; later mentions were already roman.
+
+### 2026-06-10 — Title page restructure (author directive, template screenshot)
+
+- **Location.** `thesis_export_v1.tex:53-87` (titlepage block).
+- **Critic (author).** Title page should follow the SML template layout: bold "Master Thesis" header; "Zurich University of Applied Sciences / School of Management and Law"; ruled title; bold-label detail table. Corrections: programme is MSc Banking \& Finance (track), department is Wealth \& Asset Management (replacing the old "Department of Banking, Finance, Insurance" header line), matriculation number moves into parentheses after the author name, and Co-Supervisor Dr.\ Marcus Wunsch is added.
+- **Judge — ACCEPT.** Author-stated facts about their own programme/supervision; matriculation 15-808-439 retained from the previous title page.
+- **Implementer.** Rebuilt the titlepage: \LARGE bold "Master Thesis"; university + school block; 0.8pt rules around the title; left-aligned bold-label table with Author "Nicolas Alioth (15-808-439)", Program "MSc Banking \& Finance", Specialisation "Capital Markets \& Data Science" (kept as a sub-row of Program; not in the template but author-corrected earlier today), Supervisor "Prof.\ Dr.\ Peter Schwendner", Co-Supervisor "Dr.\ Marcus Wunsch", Department "Wealth \& Asset Management", "Submitted on: 10.06.2026" (template date format). Dropped the freestanding "Master's Thesis / MSc Banking and Finance / Specialisation / 2024--2026" block and the separate Matriculation row.
+- **Reviewer — PASS.** LaTeX braces/tabular balanced; \& escaped throughout; no other manuscript text mentions the old department name (grep "Banking, Finance, Insurance" → 0). Preface (`tex:104`) still says "Master of Science in Banking and Finance with specialisation in Capital Markets \& Data Science" — consistent with the title page. NOT changed: preface acknowledgement (`tex:106`) currently thanks only the supervisor; flagged to author whether Dr.\ Wunsch should be added there too. Author to eyeball the rebuilt title page in the compiled PDF.
+
+### 2026-06-10 — Declaration of Authorship reformat (author directive, SML template screenshot)
+
+- **Location.** `thesis_export_v1.tex` Declaration of Authorship (~1950) and Generative-AI declaration signature block (file end).
+- **Critic (author).** Declaration page should follow the SML "Declaration of Independence" template layout; declaration TEXT itself stays unchanged.
+- **Judge — ACCEPT.** Formatting only; the Clause-20 wording and the MoLeNa provenance comment are untouched.
+- **Implementer.** Added the template metadata table above the text: "Surname / First name: Alioth Nicolas", "Title of Thesis: <full title>", "Semester: 4th Semester"; inserted the inline bold "Declaration of Authorship" heading before the unchanged paragraph; replaced the old two-hrulefill signature row with the template block (left column "Alioth, Nicolas" / "Zürich, 10.06.2026", right column dotted signature line over "(Signature of student)"). Applied the same signature block to the Declaration on the Use of Generative AI for visual consistency (its text also unchanged).
+- **Reviewer — PASS.** Tabulars balanced; title string matches the title page verbatim; no body text touched. FLAG to author: "4th Semester" inferred from the 2024--2026 programme span with a June 2026 submission; confirm before the final build.
+
+### 2026-06-10 — Generative-AI declaration extended (author directive, template screenshot "List of AI Tools used")
+
+- **Location.** Declaration on the Use of Generative AI, itemize list (file end).
+- **Critic (author).** Extend the tool list using the SML appendix template as inspiration while keeping the prose-entry style: add Grammarly (sentence rewriting / prose edits) and Gemini (literature research).
+- **Judge — ACCEPT.** Author-confirmed tool usage; prose style retained; list reordered vendor-alphabetically (Anthropic, Google, Grammarly, OpenAI) to mirror the template's ordering.
+- **Implementer.** Added "Gemini (Google, Gemini 3 Pro family)" — literature research support with a sources-verified-before-citation caveat — and "Grammarly (Grammarly, Inc.)" — surface-level language editing with a no-substantive-content caveat. Existing Claude Code and ChatGPT entries untouched; closing "No AI tool was used to fabricate..." paragraph untouched.
+- **Reviewer — PASS.** Itemize balanced; each entry keeps the bold-tool-name + prose-purpose + verification-caveat pattern; British English. NOT added without author confirmation (signed declaration): DeepL, GitHub Copilot — offered to author as template-suggested candidates to include only if actually used.

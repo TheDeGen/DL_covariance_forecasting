@@ -1,0 +1,38 @@
+</div>
+</div>
+<script src="lib/reveal/reveal.js"></script>
+<script src="lib/reveal/notes.js"></script>
+<script src="deck.js"></script>
+<script src="slides_init.js"></script>
+<script>
+  Reveal.initialize({
+    width: 1280,
+    height: 720,
+    margin: 0.045,
+    center: false,
+    hash: true,
+    progress: true,
+    slideNumber: "c/t",
+    transition: "fade",
+    transitionSpeed: "fast",
+    backgroundTransition: "none",
+    controls: true,
+    controlsTutorial: false,
+    pdfSeparateFragments: false,
+    plugins: [RevealNotes]
+  });
+
+  if (/[?&]clean/.test(location.search)) {
+    document.documentElement.classList.add("clean");
+  }
+
+  document.getElementById("fs-toggle").addEventListener("click", function () {
+    if (document.fullscreenElement) {
+      document.exitFullscreen();
+    } else {
+      document.documentElement.requestFullscreen();
+    }
+  });
+</script>
+</body>
+</html>

@@ -1,0 +1,382 @@
+<!-- ============================================================
+     Part 3: Chapter 03 Methodology, how I evaluate (portfolios, protocol, metrics)
+     Concatenated into the deck between _head.html and _tail.html
+     ============================================================ -->
+
+<section id="slide-walkforward">
+  <h2 class="head">Train on the past, test on a year never seen</h2>
+
+  <div class="viz" style="max-width: 680px; margin: 0 auto;">
+    <svg viewBox="0 0 560 395" role="img" aria-label="Walk-forward evaluation: expanding training windows, 11 annual test folds 2015 to 2025, 120-day embargoes between train and test">
+      <defs>
+        <pattern id="p3-hatch-emb" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+          <rect width="6" height="6" fill="#fcfcfb"/>
+          <rect width="2.5" height="6" fill="#c3c2b7"/>
+        </pattern>
+      </defs>
+      <g class="fragment" data-fragment-index="1">
+        <text x="68" y="51" font-size="11" text-anchor="end" class="t-mut t-num">2015</text>
+        <rect x="75" y="42" width="169" height="10" fill="#d7d6cf"/>
+        <rect x="252" y="42" width="21" height="10" fill="var(--c-qd)"/>
+
+        <text x="68" y="80" font-size="11" text-anchor="end" class="t-mut t-num">2016</text>
+        <rect x="75" y="71" width="194" height="10" fill="#d7d6cf"/>
+        <rect x="277" y="71" width="21" height="10" fill="var(--c-qd)"/>
+
+        <text x="68" y="109" font-size="11" text-anchor="end" class="t-mut t-num">2017</text>
+        <rect x="75" y="100" width="219" height="10" fill="#d7d6cf"/>
+        <rect x="302" y="100" width="21" height="10" fill="var(--c-qd)"/>
+
+        <text x="68" y="138" font-size="11" text-anchor="end" class="t-mut t-num">2018</text>
+        <rect x="75" y="129" width="244" height="10" fill="#d7d6cf"/>
+        <rect x="327" y="129" width="21" height="10" fill="var(--c-qd)"/>
+
+        <text x="68" y="167" font-size="11" text-anchor="end" class="t-mut t-num">2019</text>
+        <rect x="75" y="158" width="269" height="10" fill="#d7d6cf"/>
+        <rect x="352" y="158" width="21" height="10" fill="var(--c-qd)"/>
+
+        <text x="68" y="196" font-size="11" text-anchor="end" class="t-mut t-num">2020</text>
+        <rect x="75" y="187" width="294" height="10" fill="#d7d6cf"/>
+        <rect x="377" y="187" width="21" height="10" fill="var(--c-qd)"/>
+
+        <text x="68" y="225" font-size="11" text-anchor="end" class="t-mut t-num">2021</text>
+        <rect x="75" y="216" width="319" height="10" fill="#d7d6cf"/>
+        <rect x="402" y="216" width="21" height="10" fill="var(--c-qd)"/>
+
+        <text x="68" y="254" font-size="11" text-anchor="end" class="t-mut t-num">2022</text>
+        <rect x="75" y="245" width="344" height="10" fill="#d7d6cf"/>
+        <rect x="427" y="245" width="21" height="10" fill="var(--c-qd)"/>
+
+        <text x="68" y="283" font-size="11" text-anchor="end" class="t-mut t-num">2023</text>
+        <rect x="75" y="274" width="369" height="10" fill="#d7d6cf"/>
+        <rect x="452" y="274" width="21" height="10" fill="var(--c-qd)"/>
+
+        <text x="68" y="312" font-size="11" text-anchor="end" class="t-mut t-num">2024</text>
+        <rect x="75" y="303" width="394" height="10" fill="#d7d6cf"/>
+        <rect x="477" y="303" width="21" height="10" fill="var(--c-qd)"/>
+
+        <text x="68" y="341" font-size="11" text-anchor="end" class="t-mut t-num">2025</text>
+        <rect x="75" y="332" width="419" height="10" fill="#d7d6cf"/>
+        <rect x="502" y="332" width="21" height="10" fill="var(--c-qd)"/>
+
+        <line x1="75" y1="352" x2="525" y2="352" class="axisline"/>
+        <text x="75" y="370" font-size="11" text-anchor="middle" class="t-mut t-num">2008</text>
+        <text x="175" y="370" font-size="11" text-anchor="middle" class="t-mut t-num">2012</text>
+        <text x="275" y="370" font-size="11" text-anchor="middle" class="t-mut t-num">2016</text>
+        <text x="375" y="370" font-size="11" text-anchor="middle" class="t-mut t-num">2020</text>
+        <text x="475" y="370" font-size="11" text-anchor="middle" class="t-mut t-num">2024</text>
+
+        <rect x="75" y="379" width="12" height="10" fill="#d7d6cf"/>
+        <text x="93" y="388" font-size="11">training (expanding)</text>
+        <rect x="240" y="379" width="12" height="10" fill="var(--c-qd)"/>
+        <text x="258" y="388" font-size="11">test fold</text>
+      </g>
+      <g class="fragment" data-fragment-index="2">
+        <text x="248" y="26" font-size="11" text-anchor="middle" class="t-mut">embargo</text>
+        <path d="M248,30 V40" stroke="var(--ink-3)" stroke-width="1"/>
+        <rect x="244" y="42" width="8" height="10" fill="url(#p3-hatch-emb)" stroke="var(--axis)" stroke-width="0.5"/>
+        <rect x="269" y="71" width="8" height="10" fill="url(#p3-hatch-emb)" stroke="var(--axis)" stroke-width="0.5"/>
+        <rect x="294" y="100" width="8" height="10" fill="url(#p3-hatch-emb)" stroke="var(--axis)" stroke-width="0.5"/>
+        <rect x="319" y="129" width="8" height="10" fill="url(#p3-hatch-emb)" stroke="var(--axis)" stroke-width="0.5"/>
+        <rect x="344" y="158" width="8" height="10" fill="url(#p3-hatch-emb)" stroke="var(--axis)" stroke-width="0.5"/>
+        <rect x="369" y="187" width="8" height="10" fill="url(#p3-hatch-emb)" stroke="var(--axis)" stroke-width="0.5"/>
+        <rect x="394" y="216" width="8" height="10" fill="url(#p3-hatch-emb)" stroke="var(--axis)" stroke-width="0.5"/>
+        <rect x="419" y="245" width="8" height="10" fill="url(#p3-hatch-emb)" stroke="var(--axis)" stroke-width="0.5"/>
+        <rect x="444" y="274" width="8" height="10" fill="url(#p3-hatch-emb)" stroke="var(--axis)" stroke-width="0.5"/>
+        <rect x="469" y="303" width="8" height="10" fill="url(#p3-hatch-emb)" stroke="var(--axis)" stroke-width="0.5"/>
+        <rect x="494" y="332" width="8" height="10" fill="url(#p3-hatch-emb)" stroke="var(--axis)" stroke-width="0.5"/>
+        <rect x="340" y="379" width="12" height="10" fill="url(#p3-hatch-emb)" stroke="var(--axis)" stroke-width="0.5"/>
+        <text x="358" y="388" font-size="11">120-day embargo</text>
+      </g>
+    </svg>
+  </div>
+  <p class="caption" style="text-align:center;">11 annual test folds, 2015-2025</p>
+  <div class="statement fragment" data-fragment-index="3" style="font-size: 0.58em; margin-top: 12px;">Nothing anywhere sees the future: clustering, training and selection all refit inside each fold.</div>
+
+  <aside class="notes">
+    <p><strong>~50s &middot; No look-ahead</strong></p>
+    <ul>
+      <li>The evaluation is walk-forward. The training window grows year by year.</li>
+      <li>Between train and test sits a <strong>120-day</strong> embargo, so nothing from the test period leaks backwards.</li>
+      <li>I judge on a completely unseen year, <strong>eleven folds</strong>, 2015 to 2025. Every test year is genuinely out of sample.</li>
+      <li>And nothing anywhere sees the future: the clustering, the training, the selection, all refit inside each fold only.</li>
+      <li><em>That's the protocol. Now, what a forecast has to do inside it to be worth anything: build a portfolio.</em></li>
+    </ul>
+  </aside>
+</section>
+
+<section id="slide-22">
+  <h2 class="head">Two ways to spend a covariance forecast</h2>
+
+  <div class="cols" style="margin-top: 20px;">
+    <div class="col fragment" data-fragment-index="0">
+      <div class="viz" style="padding:20px 24px; display:flex; flex-direction:column; min-height:230px;">
+        <div style="font-size:0.62em;font-weight:700;color:var(--ink);">GMV &#183; global minimum variance</div>
+        <div style="font-size:0.56em;color:var(--ink);line-height:1.4;margin-top:12px;">Depends only on the forecast &Sigma;&#770;, so it is <strong>the purest test of forecast quality</strong>: a better matrix should build a lower-variance portfolio.</div>
+        <div style="font-size:0.52em;color:var(--ink-2);line-height:1.35;margin-top:auto;">Long-only, capped at 15% per name.</div>
+      </div>
+    </div>
+    <div class="col fragment" data-fragment-index="1">
+      <div class="viz" style="padding:20px 24px; display:flex; flex-direction:column; min-height:230px;">
+        <div style="font-size:0.62em;font-weight:700;color:var(--ink);">HRP &#183; hierarchical risk parity</div>
+        <div style="font-size:0.56em;color:var(--ink);line-height:1.4;margin-top:12px;">Refits its own dendrogram at each rebalance and never inverts the matrix, so it is <strong>robust where the optimiser is fragile</strong>.</div>
+        <div style="font-size:0.52em;color:var(--ink-2);line-height:1.35;margin-top:auto;">Long-only by construction; weights from recursive bisection.</div>
+      </div>
+    </div>
+  </div>
+
+  <p class="caption fragment" data-fragment-index="2" style="text-align:center;margin-top:16px;">Both rebalance roughly quarterly with 10 bps transaction cost; every Sharpe reported is post-cost.</p>
+
+  <aside class="notes">
+    <p><strong>~45s &middot; Two allocators that matter</strong></p>
+    <ul>
+      <li>I judge every forecast two ways.</li>
+      <li>The headline is minimum-variance. Long-only, capped at <strong>15%</strong> a name, and it leans entirely on the forecast covariance, so it's the cleanest test of forecast quality. A better matrix should just show up as lower variance.</li>
+      <li>The second is Hierarchical Risk Parity. It refits its own tree each rebalance and never inverts the matrix, so it's robust exactly where the optimiser is fragile.</li>
+      <li>Both rebalance roughly quarterly, <strong>ten basis points</strong> of cost, and every number you'll see is after cost.</li>
+      <li><em>Those are the two scoreboards. Now, the size of the experiment, and the yardstick I read any gap against.</em></li>
+    </ul>
+  </aside>
+</section>
+
+<section id="slide-20">
+  <h2 class="head">A head-to-head with a fixed budget, and a yardstick for noise</h2>
+
+  <div class="cols">
+    <div class="col">
+      <div class="viz">
+        <svg viewBox="0 0 560 310" role="img" aria-label="Comparison tree: learned QD and ACG arms, the DCC-GARCH benchmark, 1/N, and floor and oracle references, all executed">
+          <!-- root -->
+          <rect x="185" y="12" width="190" height="38" rx="9" fill="#f2f1ed" stroke="var(--axis)"/>
+          <text x="280" y="36" font-size="13.5" font-weight="600" text-anchor="middle" class="t-ink">covariance forecast</text>
+
+          <!-- executed leaves -->
+          <g class="fragment" data-fragment-index="0">
+            <path d="M280,50 V76" fill="none" stroke="var(--axis)" stroke-width="1.5"/>
+            <path d="M70.5,76 H490.5" fill="none" stroke="var(--axis)" stroke-width="1.5"/>
+            <path d="M70.5,76 V103" fill="none" stroke="var(--axis)" stroke-width="1.5"/>
+            <path d="M210.5,76 V103" fill="none" stroke="var(--axis)" stroke-width="1.5"/>
+            <path d="M350.5,76 V103" fill="none" stroke="var(--axis)" stroke-width="1.5"/>
+            <path d="M490.5,76 V103" fill="none" stroke="var(--axis)" stroke-width="1.5"/>
+
+            <rect x="8" y="103" width="125" height="84" rx="9" fill="rgba(42,120,214,0.05)" stroke="var(--c-qd)" stroke-width="1.6"/>
+            <text x="70.5" y="126" font-size="11" text-anchor="middle" class="t-mut">learned arms</text>
+            <text x="70.5" y="147" font-size="12.5" font-weight="600" text-anchor="middle" class="t-ink">QD / ACG</text>
+            <text x="70.5" y="170" font-size="11" text-anchor="middle" fill="#0ca30c" font-weight="700">&#10003; executed</text>
+
+            <rect x="148" y="103" width="125" height="84" rx="9" fill="rgba(74,58,167,0.05)" stroke="var(--c-dcc)" stroke-width="1.6"/>
+            <text x="210.5" y="126" font-size="11" text-anchor="middle" class="t-mut">parametric</text>
+            <text x="210.5" y="147" font-size="12" font-weight="600" text-anchor="middle" class="t-ink">DCC-GARCH(1,1)</text>
+            <text x="210.5" y="170" font-size="11" text-anchor="middle" fill="#0ca30c" font-weight="700">&#10003; executed</text>
+            <text x="210.5" y="201" font-size="11" text-anchor="middle" class="t-mut">rebalances 4&times;/yr vs deep 5&times;/yr</text>
+
+            <rect x="288" y="103" width="125" height="84" rx="9" fill="rgba(237,161,0,0.06)" stroke="var(--c-1n)" stroke-width="1.6"/>
+            <text x="350.5" y="126" font-size="11" text-anchor="middle" class="t-mut">naive</text>
+            <text x="350.5" y="147" font-size="12.5" font-weight="600" text-anchor="middle" class="t-ink">1/N</text>
+            <text x="350.5" y="170" font-size="11" text-anchor="middle" fill="#0ca30c" font-weight="700">&#10003; executed</text>
+
+            <rect x="428" y="103" width="125" height="84" rx="9" fill="#f2f1ed" stroke="var(--axis)" stroke-width="1.6"/>
+            <text x="490.5" y="126" font-size="11" text-anchor="middle" class="t-mut">references</text>
+            <text x="490.5" y="147" font-size="12.5" font-weight="600" text-anchor="middle" class="t-ink">floor / oracle</text>
+            <text x="490.5" y="170" font-size="11" text-anchor="middle" fill="#0ca30c" font-weight="700">&#10003; executed</text>
+          </g>
+
+        </svg>
+      </div>
+    </div>
+
+    <div class="col vcenter">
+      <div class="numgrid" style="grid-template-columns: 1fr 1fr; gap: 14px 24px;">
+        <div class="numcard fragment" data-fragment-index="1">
+          <p class="n" style="font-size: 1.35em;">66</p>
+          <p class="t">trained models</p>
+          <p class="d">2 orderings &times; 3 seeds &times; 11 folds, same universe throughout</p>
+        </div>
+        <div class="numcard fragment" data-fragment-index="2">
+          <p class="n" style="font-size: 1.35em;">7</p>
+          <p class="t">live perturbations</p>
+          <p class="d">the frozen knobs from the pipeline slide, varied one at a time: these map the noise envelope</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="fragment" data-fragment-index="3">
+    <div class="statement fragment custom pulse-once" data-fragment-index="3" style="border-left-color: var(--c-accent); font-size: 0.58em; padding: 14px 22px; margin-top: 14px;">
+      The key move: wiggle the model's own knobs with the ordering held fixed, and measure how far Sharpe drifts. That drift is the <strong>noise envelope</strong>: ordering has to beat it to matter.
+    </div>
+  </div>
+
+  <aside class="notes">
+    <p><strong>~50s &middot; The budget, and the envelope</strong></p>
+    <ul>
+      <li>Here's the whole comparison budget. Two orderings, three seeds, eleven folds, <strong>66</strong> trained models.</li>
+      <li>DCC-GARCH runs alongside as a real benchmark, same folds. One caveat I'll flag now: its harness rebalances four times a year against the deep harness's five, and that one-rebalance drift matters when we read Sharpe later.</li>
+      <li>Plus two reference rungs, a no-forecast floor and a perfect-foresight ceiling: the results ladder is built on them.</li>
+      <li>Now the move that matters, the last card: the knob-wiggling I promised at the start of the chapter. I hold the ordering fixed and vary ordinary knobs, heads, width, kernel, one at a time, and watch how far Sharpe drifts for reasons that have nothing to do with ordering.</li>
+      <li>That drift is the noise envelope. For ordering to matter, it has to beat it, hold onto that.</li>
+      <li><em>That's the portfolio test rig. Now, the two scores for the forecast itself.</em></li>
+      <li><em>If asked (why "quarterly" makes five): the deep grid is built on the checkpoint-aligned date index, which lands five rebalance points in a 252-day window; the DCC harness uses calendar quarter-ends, which lands four.</em></li>
+    </ul>
+  </aside>
+</section>
+
+<section id="slide-losses">
+  <h2 class="head">Two losses, two jobs: train on Frobenius, judge on QLIKE</h2>
+
+  <div class="cols" style="margin-top: 10px;">
+    <div class="col vcenter">
+      <div class="viz fragment" data-fragment-index="0" style="padding: 16px 20px; border-left: 5px solid var(--c-qd); margin-bottom: 16px;">
+        <p style="font-size: 0.6em; font-weight: 650; margin: 0 0 8px 0;">Frobenius &middot; <span class="tag tag-blue">training loss</span></p>
+        <p class="mono-num" style="font-size: 0.62em; margin: 0 0 8px 0; color: var(--ink);">&#8214;L&#770; &minus; L*&#8214;&sup2;<sub>F</sub></p>
+        <p style="font-size: 0.52em; color: var(--ink-2); line-height: 1.4; margin: 0;">symmetric and smooth: weights every cell equally, a clean surface for the optimiser</p>
+      </div>
+      <div class="viz fragment" data-fragment-index="1" style="padding: 16px 20px; border-left: 5px solid var(--c-1n);">
+        <p style="font-size: 0.6em; font-weight: 650; margin: 0 0 8px 0;">QLIKE &middot; <span class="tag">reported metric</span></p>
+        <p class="mono-num" style="font-size: 0.62em; margin: 0 0 8px 0; color: var(--ink);">r &minus; log r &minus; 1, &nbsp; r = &sigma;*&sup2; / &sigma;&#770;&sup2;</p>
+        <p style="font-size: 0.52em; color: var(--ink-2); line-height: 1.4; margin: 0;">asymmetric: punishes under-predicted risk far harder than over-predicted risk</p>
+      </div>
+    </div>
+    <div class="col-wide">
+      <div class="viz viz-plain">
+        <svg viewBox="0 0 560 330" role="img" aria-label="Loss versus forecast error: a symmetric Frobenius bowl and an asymmetric QLIKE curve that climbs steeply where risk is under-predicted">
+          <defs>
+            <marker id="p3-arr-loss" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0,0 L10,5 L0,10 Z" fill="var(--ink-2)"/>
+            </marker>
+          </defs>
+          <line x1="40" y1="260" x2="540" y2="260" class="axisline"/>
+          <line x1="290" y1="50" x2="290" y2="268" class="gridline"/>
+          <text x="290" y="290" text-anchor="middle" font-size="12" class="t-mut">forecast matches</text>
+          <text x="48" y="290" text-anchor="start" font-size="12" class="t-mut">under-predict risk</text>
+          <text x="532" y="290" text-anchor="end" font-size="12" class="t-mut">over-predict</text>
+          <!-- Frobenius: symmetric bowl, lands with its card -->
+          <g class="fragment" data-fragment-index="0">
+            <path d="M90,70 Q290,410 490,70" fill="none" stroke="var(--c-qd)" stroke-width="2.5"/>
+            <text x="490" y="56" text-anchor="middle" font-size="12.5" font-weight="650" class="t-ink">Frobenius</text>
+          </g>
+          <!-- QLIKE: steep on the under-predict side, lands with its card -->
+          <g class="fragment" data-fragment-index="1">
+            <path d="M100,45 C 190,170 250,252 290,255 C 390,252 460,220 510,185" fill="none" stroke="var(--c-1n)" stroke-width="2.5"/>
+            <text x="512" y="171" text-anchor="middle" font-size="12.5" font-weight="650" class="t-ink">QLIKE</text>
+          </g>
+          <!-- the punchline -->
+          <g class="fragment" data-fragment-index="2">
+            <text x="172" y="94" font-size="12.5" font-weight="600" class="t-ink">the mistake a min-variance</text>
+            <text x="172" y="112" font-size="12.5" font-weight="600" class="t-ink">investor actually fears</text>
+            <path d="M166,100 Q155,102 152,108" fill="none" stroke="var(--ink-2)" stroke-width="1.5" marker-end="url(#p3-arr-loss)"/>
+          </g>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <aside class="notes">
+    <p><strong>~50s &middot; Two losses, two jobs</strong></p>
+    <ul>
+      <li>Two losses, two jobs.</li>
+      <li>Training loss is Frobenius: symmetric and smooth, weights every cell the same. A clean surface for the optimiser to slide down.</li>
+      <li>Reported metric is QLIKE, and it's deliberately lopsided. It punishes under-predicting risk far harder than over-predicting it: the Frobenius bowl is symmetric, QLIKE climbs steeply on the under-prediction side.</li>
+      <li>That's not academic. Under-predicted risk is exactly the mistake a minimum-variance investor actually fears.</li>
+      <li><em>Those are the scores. One last thing before the results: the one place I expect ordering to actually show up.</em></li>
+    </ul>
+  </aside>
+</section>
+
+<section id="slide-channels">
+  <h2 class="head">A covariance matrix holds three kinds of entry, and theory says ordering helps just one</h2>
+  <div class="cols">
+    <div class="col vcenter">
+      <ul class="bullets">
+        <li class="fragment" data-fragment-index="1"><strong>L<sub>D</sub></strong> &middot; the diagonal: each asset's own variance</li>
+        <li class="fragment" data-fragment-index="2"><strong>L<sub>W</sub></strong> &middot; within a group: assets that already sit side by side</li>
+        <li class="fragment" data-fragment-index="3"><strong>L<sub>B</sub></strong> &middot; between groups: the long-range links a small window struggles to see</li>
+      </ul>
+      <div class="statement fragment" data-fragment-index="4" style="border-left-color: var(--c-accent); font-size: 0.6em; padding: 14px 22px; margin-top: 20px;">
+        <strong>The falsifiable prediction:</strong> if ordering helps anywhere, it helps the between-group entries.
+      </div>
+    </div>
+    <div class="col-wide">
+      <div class="viz" style="max-width: 600px; margin: 0 auto;">
+        <svg id="p3-block-grid" viewBox="0 0 640 445" role="img" aria-label="Covariance matrix partitioned into diagonal, within-group and between-group entries, with ordering acting on the between-group region">
+          <defs>
+            <marker id="p3-arr-ch" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0,0 L10,5 L0,10 Z" fill="var(--ink-2)"/>
+            </marker>
+          </defs>
+
+          <!-- L_D: diagonal stripe -->
+          <g class="fragment" data-fragment-index="1">
+            <rect x="20" y="20" width="30" height="30" rx="1.5" fill="var(--c-qd)"/>
+            <rect x="52" y="52" width="30" height="30" rx="1.5" fill="var(--c-qd)"/>
+            <rect x="84" y="84" width="30" height="30" rx="1.5" fill="var(--c-qd)"/>
+            <rect x="116" y="116" width="30" height="30" rx="1.5" fill="var(--c-qd)"/>
+            <rect x="148" y="148" width="30" height="30" rx="1.5" fill="var(--c-qd)"/>
+            <rect x="180" y="180" width="30" height="30" rx="1.5" fill="var(--c-qd)"/>
+            <rect x="212" y="212" width="30" height="30" rx="1.5" fill="var(--c-qd)"/>
+            <rect x="244" y="244" width="30" height="30" rx="1.5" fill="var(--c-qd)"/>
+            <rect x="276" y="276" width="30" height="30" rx="1.5" fill="var(--c-qd)"/>
+            <rect x="308" y="308" width="30" height="30" rx="1.5" fill="var(--c-qd)"/>
+            <rect x="340" y="340" width="30" height="30" rx="1.5" fill="var(--c-qd)"/>
+            <rect x="372" y="372" width="30" height="30" rx="1.5" fill="var(--c-qd)"/>
+            <rect x="428" y="58" width="14" height="14" rx="3" fill="var(--c-qd)"/>
+            <text x="450" y="70" font-size="13" font-weight="600" class="t-ink">L<tspan dy="4" font-size="11">D</tspan><tspan dy="-4">: own variance</tspan></text>
+          </g>
+
+          <!-- L_W: within-block squares -->
+          <g class="fragment" data-fragment-index="2">
+            <rect x="20" y="20" width="94" height="94" rx="3" fill="var(--c-acg)" opacity="0.35"/>
+            <rect x="116" y="116" width="126" height="126" rx="3" fill="var(--c-acg)" opacity="0.35"/>
+            <rect x="244" y="244" width="94" height="94" rx="3" fill="var(--c-acg)" opacity="0.35"/>
+            <rect x="340" y="340" width="62" height="62" rx="3" fill="var(--c-acg)" opacity="0.35"/>
+            <rect x="428" y="158" width="14" height="14" rx="3" fill="rgba(27,175,122,0.35)"/>
+            <text x="450" y="170" font-size="13" font-weight="600" class="t-ink">L<tspan dy="4" font-size="11">W</tspan><tspan dy="-4">: within a group</tspan></text>
+          </g>
+
+          <!-- L_B: off-block remainder -->
+          <g class="fragment" data-fragment-index="3">
+            <rect x="116" y="20" width="126" height="94" rx="3" fill="var(--c-1n)" opacity="0.30"/>
+            <rect x="244" y="20" width="94" height="94" rx="3" fill="var(--c-1n)" opacity="0.30"/>
+            <rect x="340" y="20" width="62" height="94" rx="3" fill="var(--c-1n)" opacity="0.30"/>
+            <rect x="20" y="116" width="94" height="126" rx="3" fill="var(--c-1n)" opacity="0.30"/>
+            <rect x="244" y="116" width="94" height="126" rx="3" fill="var(--c-1n)" opacity="0.30"/>
+            <rect x="340" y="116" width="62" height="126" rx="3" fill="var(--c-1n)" opacity="0.30"/>
+            <rect x="20" y="244" width="94" height="94" rx="3" fill="var(--c-1n)" opacity="0.30"/>
+            <rect x="116" y="244" width="126" height="94" rx="3" fill="var(--c-1n)" opacity="0.30"/>
+            <rect x="340" y="244" width="62" height="94" rx="3" fill="var(--c-1n)" opacity="0.30"/>
+            <rect x="20" y="340" width="94" height="62" rx="3" fill="var(--c-1n)" opacity="0.30"/>
+            <rect x="116" y="340" width="126" height="62" rx="3" fill="var(--c-1n)" opacity="0.30"/>
+            <rect x="244" y="340" width="94" height="62" rx="3" fill="var(--c-1n)" opacity="0.30"/>
+            <rect x="428" y="258" width="14" height="14" rx="3" fill="rgba(237,161,0,0.30)"/>
+            <text x="450" y="270" font-size="13" font-weight="600" class="t-ink">L<tspan dy="4" font-size="11">B</tspan><tspan dy="-4">: between groups</tspan></text>
+          </g>
+
+          <!-- annotation arrow -->
+          <g class="fragment" data-fragment-index="4">
+            <text x="428" y="330" font-size="12" font-weight="600" class="t-ink">ordering acts here</text>
+            <path d="M455,318 Q420,308 396,292" fill="none" stroke="var(--ink-2)" stroke-width="1.5" marker-end="url(#p3-arr-ch)"/>
+          </g>
+        </svg>
+      </div>
+    </div>
+  </div>
+  <script>
+  (window.deckSetup = window.deckSetup || []).push(function () {
+    var Z = [], i, j;
+    for (i = 0; i < 12; i++) { Z.push([]); for (j = 0; j < 12; j++) Z[i].push(0); }
+    var svg = document.getElementById('p3-block-grid');
+    var g = deckViz.heatmap('p3-block-grid', Z, { x: 20, y: 20, size: 382, gap: 2 });
+    if (g && svg && svg.firstChild !== g) svg.insertBefore(g, svg.firstChild);
+  });
+  </script>
+  <aside class="notes">
+    <p><strong>~55s &middot; A sharp, falsifiable prediction</strong></p>
+    <ul>
+      <li>One last idea before the results, and it's the one that makes the whole locality story testable.</li>
+      <li>The matrix holds three kinds of number. The diagonal, each asset's own risk. The on-diagonal blocks, correlations within a group, assets that already sit together. And everything off the blocks, correlations between groups, the long-range links a small window struggles to see.</li>
+      <li>So the locality idea makes a sharp, falsifiable prediction: if reordering helps anywhere, it helps the between-group entries.</li>
+      <li><em>Hold that prediction. Now, the results.</em></li>
+    </ul>
+  </aside>
+</section>
+

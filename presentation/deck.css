@@ -1,0 +1,388 @@
+/* ============================================================
+   Deck design system: thesis presentation
+   Palette: validated dataviz reference palette (light mode)
+   ============================================================ */
+
+:root {
+  --surface: #fcfcfb;
+  --plane: #f9f9f7;
+  --ink: #0b0b0b;
+  --ink-2: #52514e;
+  --ink-3: #898781;
+  --grid: #e1e0d9;
+  --axis: #c3c2b7;
+  --border: rgba(11, 11, 11, 0.10);
+
+  /* Series colours: fixed assignment, never cycled */
+  --c-qd: #2a78d6;        /* quasi-diagonal (treatment) */
+  --c-qd-light: #9ec5f4;
+  --c-qd-dark: #184f95;
+  --c-acg: #1baf7a;       /* asset-class-grouped (control) */
+  --c-1n: #eda100;        /* 1/N equal weight */
+  --c-dcc: #4a3aa7;       /* DCC-GARCH */
+  --c-neg: #e34948;       /* negative pole of diverging scale */
+  --c-accent: #eb6834;    /* RESERVED: bottleneck funnel + "this thesis" */
+  --div-mid: #f0efec;     /* diverging midpoint */
+}
+
+/* ---------- base ---------- */
+.reveal {
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 30px;
+  color: var(--ink);
+}
+.reveal-viewport { background: var(--plane); }
+.reveal .slides section {
+  text-align: left;
+  padding: 18px 10px 0;
+}
+/* center:false top-aligns content so every slide title sits at the same height;
+   the full-bleed slides (title, dividers, hook) still centre vertically */
+.reveal .slides > section.title-slide.present,
+.reveal .slides > section.divider.present,
+.reveal .slides > section.hook.present {
+  height: 100% !important;
+  box-sizing: border-box;
+  display: flex !important;
+  flex-direction: column;
+  justify-content: center;
+  padding-top: 0;
+}
+
+/* Body centring: the title block (kicker + head + lens-tag pill) stays pinned
+   at the top; everything below it centres in the remaining slide height.
+   Auto margins on the first body element and on ::after split the free space. */
+.reveal .slides section.present:not(.title-slide):not(.divider):not(.hook) {
+  height: 100% !important;
+  box-sizing: border-box;
+  display: flex !important;
+  flex-direction: column;
+}
+.reveal .slides section.present:not(.title-slide):not(.divider):not(.hook)::after {
+  content: "";
+  margin-top: auto;
+}
+.reveal .slides section.present:not(.title-slide):not(.divider):not(.hook) > h2.head + *:not(:has(> .tag)) {
+  margin-top: auto;
+}
+.reveal .slides section.present:not(.title-slide):not(.divider):not(.hook) > h2.head + p:has(> .tag) + * {
+  margin-top: auto;
+}
+/* slides without a pinned title (thank-you) centre as a whole */
+.reveal .slides section.present:not(.title-slide):not(.divider):not(.hook):not(:has(> h2.head)) > *:first-child {
+  margin-top: auto;
+}
+.reveal a { color: var(--c-qd); text-decoration: none; }
+.reveal strong { font-weight: 650; }
+.reveal sub, .reveal sup { font-size: 0.62em; }
+
+/* ---------- headers ---------- */
+.reveal .kicker {
+  font-size: 0.48em;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+  margin: 0 0 6px 0;
+}
+.reveal h2.head {
+  font-size: 1.22em;
+  font-weight: 700;
+  letter-spacing: -0.012em;
+  line-height: 1.22;
+  color: var(--ink);
+  margin: 0 0 22px 0;
+}
+.reveal h2.head .accent { color: var(--c-qd); }
+
+/* ---------- bullets ---------- */
+.reveal ul.bullets {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 0.72em;
+  line-height: 1.42;
+  color: var(--ink-2);
+}
+.reveal ul.bullets li {
+  position: relative;
+  padding-left: 26px;
+  margin-bottom: 12px;
+}
+.reveal ul.bullets li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.52em;
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  background: var(--c-qd);
+  opacity: 0.85;
+}
+.reveal ul.bullets li strong { color: var(--ink); }
+.reveal ul.bullets ul {
+  list-style: none;
+  margin: 8px 0 0 0;
+  padding: 0;
+  font-size: 0.92em;
+}
+.reveal ul.bullets ul li { padding-left: 22px; margin-bottom: 6px; }
+.reveal ul.bullets ul li::before {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--axis);
+}
+
+/* ---------- layout ---------- */
+.cols { display: flex; gap: 34px; align-items: stretch; }
+.cols .col { flex: 1; min-width: 0; }
+.cols .col-wide { flex: 1.5; min-width: 0; }
+.cols .col-narrow { flex: 0.75; min-width: 0; }
+.vcenter { display: flex; flex-direction: column; justify-content: center; }
+
+/* ---------- viz containers ---------- */
+.viz {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 18px 20px;
+}
+.viz svg { display: block; width: 100%; height: auto; }
+.viz-plain { padding: 0; background: none; border: none; }
+.caption {
+  font-size: 0.46em;
+  color: var(--ink-3);
+  margin-top: 10px;
+  line-height: 1.35;
+}
+
+/* ---------- SVG text & chrome tokens ---------- */
+svg text {
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  fill: var(--ink-2);
+}
+svg .t-ink { fill: var(--ink); }
+svg .t-mut { fill: var(--ink-3); }
+svg .t-num { font-variant-numeric: tabular-nums; }
+svg .gridline { stroke: var(--grid); stroke-width: 1; }
+svg .axisline { stroke: var(--axis); stroke-width: 1; }
+svg .refline { stroke: var(--ink-3); stroke-width: 1.5; stroke-dasharray: 6 5; }
+
+/* ---------- tags, pills, verdicts ---------- */
+.tag {
+  display: inline-block;
+  font-size: 0.5em;
+  font-weight: 600;
+  padding: 4px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink-2);
+}
+.tag-accent { border-color: var(--c-accent); color: var(--c-accent); }
+.tag-blue { border-color: var(--c-qd); color: var(--c-qd-dark); }
+.tick { color: #0ca30c; font-weight: 700; }
+.cross { color: var(--c-neg); font-weight: 700; }
+.muted { color: var(--ink-3); }
+
+/* ---------- key statement / quote block ---------- */
+.statement {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 5px solid var(--c-qd);
+  border-radius: 10px;
+  padding: 20px 26px;
+  font-size: 0.78em;
+  line-height: 1.45;
+  color: var(--ink);
+}
+
+/* ---------- mini tables ---------- */
+table.mini {
+  border-collapse: collapse;
+  font-size: 0.56em;
+  line-height: 1.3;
+  width: 100%;
+}
+table.mini th {
+  text-align: left;
+  font-weight: 600;
+  color: var(--ink-3);
+  border-bottom: 1px solid var(--axis);
+  padding: 6px 14px 6px 0;
+}
+table.mini td {
+  padding: 7px 14px 7px 0;
+  border-bottom: 1px solid var(--grid);
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+}
+table.mini td:first-child { color: var(--ink); }
+table.mini tr.hl td { background: rgba(42, 120, 214, 0.07); }
+
+/* ---------- legend ---------- */
+.legend {
+  display: flex;
+  gap: 24px;
+  flex-wrap: wrap;
+  font-size: 0.5em;
+  color: var(--ink-2);
+  margin-top: 8px;
+}
+.legend .key { display: inline-flex; align-items: center; gap: 8px; }
+.legend .swatch {
+  width: 14px; height: 14px; border-radius: 4px; display: inline-block;
+}
+
+/* ---------- custom fragment effects ---------- */
+.fragment.custom.pulse-once.visible { animation: pulse-once 0.9s ease-out 1; }
+@keyframes pulse-once {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.06); }
+  100% { transform: scale(1); }
+}
+.fragment.custom.dim { opacity: 1; transition: opacity 0.4s; }
+.fragment.custom.dim.visible { opacity: 0.22; }
+
+/* sliding 5x5 convolution filter (locality slide). Base rect sits at the
+   top-left of a 340-unit heatmap; it steps down the diagonal blocks. */
+.filter-slide { animation: filter-slide 7s ease-in-out infinite; }
+@keyframes filter-slide {
+  0%, 11%   { transform: translate(0px, 0px); }
+  30%, 41%  { transform: translate(66px, 66px); }
+  56%, 67%  { transform: translate(133px, 133px); }
+  82%, 93%  { transform: translate(200px, 200px); }
+  100%      { transform: translate(0px, 0px); }
+}
+
+/* ---------- appendix ---------- */
+.appendix-fig {
+  background: #ffffff;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px;
+  text-align: center;
+}
+.appendix-fig img {
+  max-width: 100%;
+  max-height: 480px;
+  width: auto;
+  height: auto;
+  margin: 0 auto;
+}
+.qa-box {
+  font-size: 0.5em;
+  color: var(--ink-2);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--c-1n);
+  border-radius: 8px;
+  padding: 10px 16px;
+  margin-top: 12px;
+}
+.qa-box strong { color: var(--ink); }
+
+/* ---------- fullscreen toggle ---------- */
+#fs-toggle {
+  position: fixed;
+  top: 14px;
+  right: 16px;
+  z-index: 40;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--ink-3);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0.5;
+  transition: opacity 0.2s;
+}
+#fs-toggle:hover { opacity: 1; color: var(--ink); }
+@media print {
+  #fs-toggle, .deck-footer { display: none !important; }
+}
+.clean #fs-toggle { display: none !important; }
+
+/* ---------- footer ---------- */
+.deck-footer {
+  position: fixed;
+  bottom: 14px;
+  left: 26px;
+  z-index: 10;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+  color: var(--ink-3);
+  pointer-events: none;
+}
+.reveal .progress { color: var(--c-qd); height: 4px; }
+.reveal .slide-number {
+  background: none;
+  color: var(--ink-3);
+  font-size: 14px;
+  right: 18px; bottom: 12px;
+}
+
+/* ---------- chapter dividers ---------- */
+.reveal section.divider { text-align: left; }
+.divider .ch-num {
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 4.6em; font-weight: 700; line-height: 1;
+  color: var(--c-qd-light); margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.divider hr { border: 0; border-top: 1px solid var(--axis); margin: 18px 0 26px; width: 180px; }
+.divider .ch-thesis { font-size: 0.72em; color: var(--ink-2); max-width: 30ch; line-height: 1.4; }
+
+/* ---------- big one-number callout cards ---------- */
+.numgrid { display: grid; gap: 26px; }
+.numcard { border-top: 2px solid var(--c-qd); padding-top: 14px; }
+.numcard.dim-rule { border-top-color: var(--grid); }
+.numcard .n {
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 1.9em; font-weight: 700; color: var(--c-qd-dark);
+  font-variant-numeric: tabular-nums; line-height: 1;
+}
+.numcard .t { font-size: 0.62em; font-weight: 650; color: var(--ink); margin-top: 8px; }
+.numcard .d { font-size: 0.52em; color: var(--ink-2); line-height: 1.4; margin-top: 6px; }
+
+/* ---------- full-bleed hook statement ---------- */
+.hook h2 { font-size: 1.32em; font-weight: 700; line-height: 1.22; letter-spacing: -0.012em; max-width: 30ch; }
+.hook .so-what { font-size: 0.7em; color: var(--ink-2); margin-top: 30px; max-width: 46ch; }
+
+/* ---------- mono value labels in HTML text ---------- */
+.mono-num { font-family: ui-monospace, Menlo, monospace; font-variant-numeric: tabular-nums; }
+
+/* ---------- title slide ---------- */
+section.title-slide { text-align: left; }
+.title-slide .bg-heat {
+  position: absolute;
+  right: -40px; top: 30px;
+  width: 460px;
+  opacity: 0.13;
+  z-index: -1;
+}
+.title-slide h1 {
+  font-size: 1.55em;
+  font-weight: 750;
+  letter-spacing: -0.015em;
+  line-height: 1.18;
+  color: var(--ink);
+  margin: 0 0 10px 0;
+}
+.title-slide .subtitle {
+  font-size: 0.85em;
+  color: var(--c-qd-dark);
+  font-weight: 550;
+  margin-bottom: 46px;
+}
+.title-slide .meta {
+  font-size: 0.55em;
+  line-height: 1.75;
+  color: var(--ink-2);
+}
+.title-slide .meta strong { color: var(--ink); }

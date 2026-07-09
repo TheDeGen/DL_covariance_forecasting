@@ -1,12 +1,12 @@
 # Purpose
 A markdown record of the reveal.js defence deck: running order, on-screen intent, and speaker cues per slide. This file is the **benchmark** for the deck: `index.html` (via `slides_part*.html`) must match it, and the deck's `<aside class="notes">` mirror the cue blocks below.
 
-The main deck is **35 sections** (five chapters, each opening with a divider), then an appendix divider and 28 backup figures. The notes are cue cards for free speaking, not verbatim scripts: keyword bullets with the load-bearing terms bolded, and embedded advance markers (▶ = press for the next build on this slide, ▶▶ = press for the next slide; marker counts match each slide's fragments exactly). Cue targets sum to ~18:35; spoken freely this lands near **15-16 minutes**.
+The main deck is **30 sections** (five chapters, each opening with a divider), then an appendix divider and 28 backup figures. The notes are cue cards for free speaking, not verbatim scripts: keyword bullets with the load-bearing terms bolded, and embedded advance markers (▶ = press for the next build on this slide, ▶▶ = press for the next slide; marker counts match each slide's fragments exactly). Cue targets sum to ~18:30; spoken freely this lands near **15-16 minutes**.
 
 # Structure
-- **Five chapters, build the machine first, read the results second.** 01 The Problem, 02 Literature Review, 03 Methodology (which folds in the whole test-and-evaluation rig), 04 The Results, 05 Conclusion. All five open with a divider (the only chapter-navigation device; content slides carry no numbered kicker). Dividers are shown, not narrated: ~5s each, except the results divider, which keeps a one-sentence roadmap (~10s) because the results chapter runs five content slides.
+- **Five chapters, build the machine first, read the results second.** 01 The Problem, 02 Literature Review, 03 Methodology (which folds in the whole test-and-evaluation rig), 04 The Results, 05 Conclusion. All five open with a divider (the only chapter-navigation device; content slides carry no numbered kicker). Dividers are shown, not narrated: ~5s each, except the results divider, which keeps a one-sentence roadmap (~10s) because the results chapter runs four content slides.
 - **Methodology order (13-21):** an intro/roadmap slide (which also carries the 66-model budget and names the noise envelope), the data, then immediately the walk-forward protocol (folds are defined before anything is "refit per fold"), building the ordering, the full pipeline (CNN, funnel, LSTM-memory and attention-focus folded into one slide), then the rig: portfolios, target & loss, and the block-decomposition prediction, which ends the chapter and bridges into the results. The full 3D-CNN mechanics slide lives in the appendix (A-25).
-- **Results are five slides:** the accuracy tie with the executed DCC benchmark folded in as the final beat, the between-block trace, the value ladder (with the never-buried headline: the forecast clears the no-forecast floor on GMV, not on HRP), the benchmarks-in-context beat (1/N and the harness-conditional DCC edge), and the null made precise. Mechanism/Kendall-tau and the full DCC detail live in the appendix (A-15, A-24).
+- **Results are four slides:** the accuracy tie with the executed DCC benchmark folded in as the final beat, the between-block trace, the value ladder (with the never-buried headline: the forecast clears the no-forecast floor on GMV, not on HRP, and with the benchmarks-in-context beat, 1/N and the harness-conditional DCC edge, building onto the same chart), and the null made precise. Mechanism/Kendall-tau and the full DCC detail live in the appendix (A-15, A-24).
 - **Delivery rule:** one interpreted headline; in the results, describe what is *observed* rather than re-reading the on-screen figures. The headline ordering numbers appear once, labelled, on the null slide (pooled +0.034 / day-level +0.069); the 1/N harness drift is spoken in words, never as a bare "+0.069", because the thesis flags the numerical coincidence between the two as exactly that, a coincidence. Off-screen figures live in an "if asked" note or the appendix. The named significance tests (JKM/DSR) are not on the main deck; the results state significance in plain words.
 
 ---
@@ -40,14 +40,13 @@ The main deck is **35 sections** (five chapters, each opening with a divider), t
 | 23 | slide-23 | 04 The Results | The two orderings tie on accuracy, and both lead the executed benchmark |
 | 24 | slide-25 | 04 The Results | A directional trace where the theory said to look, but it does not separate |
 | 25 | slide-24 | 04 The Results | Both orderings land on the same rung, and the forecast pays only where the matrix is the whole game |
-| 26 | slide-bench | 04 The Results | Benchmarks in context: equal weight, and DCC on a different harness |
-| 27 | slide-27 | 04 The Results | The ordering gap sits inside the model's own noise |
-| 28 | slide-div06 | 05 Conclusion | Conclusion |
-| 29 | slide-29 | 05 Conclusion | Order the matrix for clarity, not for an edge |
-| 30 | slide-28 | 05 Conclusion | Limitations and Critical Appraisal |
-| 31 | slide-31 | 05 Conclusion | Thank you |
-| 32 | slide-appendix | Appendix | Back-pocket figures for Q&A (divider) |
-| 33-60 | slide-a01 … slide-a28 | Appendix | 28 reusable thesis figures and tables |
+| 26 | slide-27 | 04 The Results | The ordering gap sits inside the model's own noise |
+| 27 | slide-div06 | 05 Conclusion | Conclusion |
+| 28 | slide-29 | 05 Conclusion | Order the matrix for clarity, not for an edge |
+| 29 | slide-28 | 05 Conclusion | Limitations and Critical Appraisal |
+| 30 | slide-31 | 05 Conclusion | Thank you |
+| 31 | slide-appendix | Appendix | Back-pocket figures for Q&A (divider) |
+| 32-59 | slide-a01 … slide-a28 | Appendix | 28 reusable thesis figures and tables |
 
 ---
 
@@ -239,7 +238,7 @@ The main deck is **35 sections** (five chapters, each opening with a divider), t
 - The falsifiable prediction: if ordering helps anywhere, it helps between groups
 - Hold that. Now, the results ▶▶
 
-# 04 The Results (slides 22-27)
+# 04 The Results (slides 22-26)
 
 ## Slide 22: The results · DIVIDER
 **Cue:** ~10s · Chapter pivot with roadmap
@@ -274,25 +273,20 @@ The main deck is **35 sections** (five chapters, each opening with a divider), t
 **If asked :** , the fold-to-fold layout stability, the Kendall tau, is in the appendix.
 
 ## Slide 25: Both orderings land on the same rung, and the forecast pays only where the matrix is the whole game
-**Cue:** ~40s · The ladder, and the one clear positive
+**Cue:** ~70s · The ladder, the one clear positive, then context
 
 **Spoken (bulleted):**
 - ▶ The ladder: no-forecast floor up to perfect-foresight oracle, GMV and HRP ▶
 - Both arms: same rung, gap straddles zero
 - The one clear positive: GMV 0.827 / 0.793 clears 0.666; HRP does not clear 0.963
-- Forecast pays where the matrix is the whole game ▶▶
-
-**If asked (mechanism):** HRP's recursive bisection never inverts the matrix and does not convert covariance precision into Sharpe; even the perfect-foresight reference de-risks rather than lifts return on HRP, which is also why that reference is not a Sharpe ceiling.
-
-## Slide 26: Benchmarks in context: equal weight, and DCC on a different harness
-**Cue:** ~35s · Context, then back to the verdict
-
-**Spoken (bulleted):**
-- ▶ 1/N 0.898, above both arms; not resting the case on beating it ▶
+- Forecast pays where the matrix is the whole game ▶
+- 1/N 0.898, above both arms; not resting the case on beating it ▶
 - Dashed DCC: edges Sharpe, but 4 vs 5 rebalances, drift alone ≈ 0.07: no cross-harness ranking, either direction
 - Not a money machine; the controlled contrast is the point, and it is already answered ▶▶
 
-## Slide 27: The ordering gap sits inside the model's own noise
+**If asked (mechanism):** HRP's recursive bisection never inverts the matrix and does not convert covariance precision into Sharpe; even the perfect-foresight reference de-risks rather than lifts return on HRP, which is also why that reference is not a Sharpe ceiling.
+
+## Slide 26: The ordering gap sits inside the model's own noise
 **Cue:** ~50s · Inside the model's own noise
 
 **Spoken (bulleted):**
@@ -305,15 +299,15 @@ The main deck is **35 sections** (five chapters, each opening with a divider), t
 **If asked (isn't +0.069 just your harness drift?):** the numerical coincidence is exactly that, a coincidence between two unrelated quantities: the drift is a harness artefact on the 1/N reference path, the differential an ordering contrast on GMV returns inside one shared harness.
 **If asked (the 15% cap manufactures the 99.5%):** partly mechanical, yes: the cap forces boundary-saturated weight vectors and drives the correlation. But the cap-free matrix surface also shows no ordering separation, and it leans mildly the other way, so the cap is not hiding a positive effect the portfolio layer suppressed. Unconstrained GMV is a listed extension.
 
-# 05 Conclusion (slides 28-31)
+# 05 Conclusion (slides 27-30)
 
-## Slide 28: Conclusion · DIVIDER
+## Slide 27: Conclusion · DIVIDER
 **Cue:** ~5s · Chapter pivot
 
 **Spoken (bulleted):**
 - Chapter five: what it all means ▶▶
 
-## Slide 29: Order the matrix for clarity, not for an edge
+## Slide 28: Order the matrix for clarity, not for an edge
 **Cue:** ~50s · The answer, and what to do with it
 
 **Spoken (bulleted):**
@@ -321,7 +315,7 @@ The main deck is **35 sections** (five chapters, each opening with a divider), t
 - Accuracy: no gain ▶ portfolios: inside noise ▶
 - Three takeaways: hierarchy is a lens, not a lever · spend forecasting where the matrix is the whole game · match horizon to rebalancing ▶▶
 
-## Slide 30: Limitations and Critical Appraisal
+## Slide 29: Limitations and Critical Appraisal
 **Cue:** ~50s · What constrains the null
 
 **Spoken (bulleted):**
@@ -333,7 +327,7 @@ The main deck is **35 sections** (five chapters, each opening with a divider), t
 **If asked (why not remove the funnel?):** it was held fixed under the one-at-a-time focused-ablation budget, like every knob that isn't the ordering; sensitivity to the projection width is explicitly left to future work and the sweep is a named extension. The thesis names it as one of three compounding confounders, which is exactly why it refuses to adjudicate between a suppressed and an absent effect.
 **If asked (post-hoc power is circular):** the MDE is a design property, it comes from the arm correlation and the sample size alone and was knowable before any result; only the 12%-power figure uses the observed effect, and it is offered as transparency, not inference.
 
-## Slide 31: Thank you
+## Slide 30: Thank you
 **Cue:** ~40s · Close and questions
 
 **Spoken (bulleted):**
@@ -342,7 +336,7 @@ The main deck is **35 sections** (five chapters, each opening with a divider), t
 - “A null you can trust is worth more than a fragile positive”: thank you, questions
 - Appendix A-1 to A-28 behind this slide: jump via overview (ESC) or G + number
 
-# Appendix: reusable thesis figures (slides 32-60)
+# Appendix: reusable thesis figures (slides 31-59)
 
 Backup slides for Q&A, not presented in sequence.
 

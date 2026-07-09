@@ -34,10 +34,10 @@ Writes `thesis_presentation.pdf`: one page per slide, fragments in their final s
 - `slides_part1.html`: slides 1-12 (front matter, chapter 01 The Problem, chapter 02 Literature Review)
 - `slides_part2.html`: slides 13-18 (chapter 03 Methodology, the machine: experiment intro, data, walk-forward protocol, ordering, pipeline with CNN + temporal stages folded in)
 - `slides_part3.html`: slides 19-21 (chapter 03 Methodology, the rig: portfolios, target&loss, the prediction)
-- `slides_part4.html`: slides 22-31 (chapter 04 The Results: tie + executed benchmark, trace, ladder, benchmarks, envelope; chapter 05 Conclusion: takeaways, limitations, thank-you with the closing statement)
+- `slides_part4.html`: slides 22-30 (chapter 04 The Results: tie + executed benchmark, trace, ladder with benchmarks folded in, envelope; chapter 05 Conclusion: takeaways, limitations, thank-you with the closing statement)
 - `slides_part5.html`: appendix A-1 to A-28
 
-Section `id` attributes are historical and stable (e.g. the data slide keeps `id="slide-16"` although it is displayed as slide 15); new slides use semantic ids (`slide-question`, `slide-channels`, `slide-losses`, `slide-dccacc`, `slide-bench`, `slide-div01`..`slide-div06`). Displayed numbers come from reveal's slide counter; `outline.md`'s inventory table maps display numbers to ids. Content slides carry numbered chapter kickers ("01 · THE PROBLEM"); divider slides use the `.divider` class.
+Section `id` attributes are historical and stable (e.g. the data slide keeps `id="slide-16"` although it is displayed as slide 15); new slides use semantic ids (`slide-question`, `slide-channels`, `slide-losses`, `slide-div01`..`slide-div06`). Displayed numbers come from reveal's slide counter; `outline.md`'s inventory table maps display numbers to ids. Content slides carry numbered chapter kickers ("01 · THE PROBLEM"); divider slides use the `.divider` class.
 - `deck.css`: design system (colours, layout classes)
 - `deck.js`: seeded generators for the correlation-heatmap visuals
 

@@ -1289,12 +1289,12 @@
   </aside>
 </section>
 
-<!-- ===================== SLIDE 25: VALUE LADDER ===================== -->
+<!-- ===================== SLIDE 25: VALUE LADDER + BENCHMARKS ===================== -->
 <section id="slide-24">
   <h2 class="head">Both orderings land on the same rung, and the forecast pays only where the matrix is the whole game</h2>
   <p style="margin:-10px 0 12px 0;"><span class="tag tag-blue">Lens B &middot; portfolio performance</span></p>
   <div class="viz">
-    <svg viewBox="0 0 1140 400" role="img" aria-label="Value ladder: post-cost annualised Sharpe from a no-forecast floor to a perfect-foresight oracle, GMV and HRP panels">
+    <svg viewBox="0 0 1140 400" role="img" aria-label="Value ladder: post-cost annualised Sharpe from a no-forecast floor to a perfect-foresight oracle, GMV and HRP panels, with the equal-weight and DCC-GARCH benchmarks added as context">
       <!-- ===== base: axes, gridlines, titles ===== -->
       <text x="100" y="22" font-size="17" font-weight="650" class="t-ink">GMV</text>
       <text x="142" y="22" font-size="13" class="t-mut">post-cost annualised Sharpe</text>
@@ -1356,78 +1356,8 @@
         <text x="872" y="255.5" font-size="14" class="t-ink">QD <tspan class="t-num">0.813</tspan></text>
       </g>
 
-    </svg>
-  </div>
-  <p class="caption fragment" data-fragment-index="2" style="margin-top:8px; text-align:right;">QD vs ACG GMV gap +0.034, CI [&#8722;0.054, +0.123]; post-cost Sharpe, 11 folds.</p>
-  <aside class="notes">
-    <p><strong>~40s &middot; The ladder, and the one clear positive</strong></p>
-    <ul>
-      <li> <strong style="color:#eb6834;">&#9654;</strong> The ladder: <strong>no-forecast floor</strong> up to <strong>perfect-foresight oracle</strong>, GMV and HRP <strong style="color:#eb6834;">&#9654;</strong></li>
-      <li>Both arms: <strong>same rung</strong>, gap straddles zero</li>
-      <li>The one clear positive: GMV <strong>0.827 / 0.793 clears 0.666</strong>; HRP does <strong>not</strong> clear <strong>0.963</strong></li>
-      <li>Forecast pays where the <strong>matrix is the whole game</strong> <strong style="color:#2a78d6;">&#9654;&#9654;</strong></li>
-      <li><em>If asked (mechanism): HRP's recursive bisection never inverts the matrix and does not convert covariance precision into Sharpe; even the perfect-foresight reference de-risks rather than lifts return on HRP, which is also why that reference is not a Sharpe ceiling.</em></li>
-    </ul>
-  </aside>
-</section>
-
-<!-- ===================== SLIDE 26: BENCHMARKS IN CONTEXT ===================== -->
-<section id="slide-bench">
-  <h2 class="head">Benchmarks in context: equal weight, and DCC on a different harness</h2>
-  <p style="margin:-10px 0 12px 0;"><span class="tag tag-blue">Lens B &middot; benchmarks</span></p>
-  <div class="viz">
-    <svg viewBox="0 0 1140 400" role="img" aria-label="Value ladder with benchmarks: equal weight and the DCC-GARCH benchmark added to the GMV and HRP panels">
-      <!-- ===== base: axes, gridlines, titles ===== -->
-      <text x="100" y="22" font-size="17" font-weight="650" class="t-ink">GMV</text>
-      <text x="142" y="22" font-size="13" class="t-mut">post-cost annualised Sharpe</text>
-      <text x="680" y="22" font-size="17" font-weight="650" class="t-ink">HRP</text>
-      <!-- GMV panel chrome -->
-      <line x1="100" y1="38" x2="100" y2="368" class="axisline"/>
-      <line x1="100" y1="368" x2="540" y2="368" class="gridline"/>
-      <line x1="100" y1="258" x2="540" y2="258" class="gridline"/>
-      <line x1="100" y1="148" x2="540" y2="148" class="gridline"/>
-      <line x1="100" y1="38"  x2="540" y2="38"  class="gridline"/>
-      <text x="92" y="372" text-anchor="end" font-size="12" class="t-mut t-num">0.6</text>
-      <text x="92" y="262" text-anchor="end" font-size="12" class="t-mut t-num">0.8</text>
-      <text x="92" y="152" text-anchor="end" font-size="12" class="t-mut t-num">1.0</text>
-      <text x="92" y="42"  text-anchor="end" font-size="12" class="t-mut t-num">1.2</text>
-      <!-- HRP panel chrome -->
-      <line x1="680" y1="38" x2="680" y2="368" class="axisline"/>
-      <line x1="680" y1="368" x2="1120" y2="368" class="gridline"/>
-      <line x1="680" y1="258" x2="1120" y2="258" class="gridline"/>
-      <line x1="680" y1="148" x2="1120" y2="148" class="gridline"/>
-      <line x1="680" y1="38"  x2="1120" y2="38"  class="gridline"/>
-      <text x="672" y="372" text-anchor="end" font-size="12" class="t-mut t-num">0.6</text>
-      <text x="672" y="262" text-anchor="end" font-size="12" class="t-mut t-num">0.8</text>
-      <text x="672" y="152" text-anchor="end" font-size="12" class="t-mut t-num">1.0</text>
-      <text x="672" y="42"  text-anchor="end" font-size="12" class="t-mut t-num">1.2</text>
-
-      <!-- ===== context: floors + oracles, carried over ===== -->
-      <line x1="100" y1="331.7" x2="540" y2="331.7" class="refline"/>
-      <text x="110" y="325" font-size="13" class="t-mut">floor: no forecast&#160;&#160;<tspan class="t-num" fill="var(--ink-2)">0.666</tspan></text>
-      <line x1="100" y1="72.1" x2="540" y2="72.1" class="refline"/>
-      <text x="110" y="66" font-size="13" class="t-mut">oracle: perfect foresight&#160;&#160;<tspan class="t-num" fill="var(--ink-2)">1.138</tspan></text>
-      <line x1="680" y1="168.4" x2="1120" y2="168.4" class="refline"/>
-      <text x="690" y="162" font-size="13" class="t-mut">floor: no forecast&#160;&#160;<tspan class="t-num" fill="var(--ink-2)">0.963</tspan></text>
-      <line x1="680" y1="145.8" x2="1120" y2="145.8" class="refline"/>
-      <text x="690" y="140" font-size="13" class="t-mut">oracle: perfect foresight&#160;&#160;<tspan class="t-num" fill="var(--ink-2)">1.004</tspan></text>
-
-      <!-- ===== context: deep arms, carried over ===== -->
-      <line x1="100" y1="261.9" x2="260" y2="261.9" stroke="var(--c-acg)" stroke-width="2.5"/>
-      <circle cx="260" cy="261.9" r="5.5" fill="var(--c-acg)" stroke="var(--surface)" stroke-width="2"/>
-      <text x="272" y="266.5" font-size="14" class="t-ink">ACG <tspan class="t-num">0.793</tspan></text>
-      <line x1="100" y1="243.2" x2="330" y2="243.2" stroke="var(--c-qd)" stroke-width="2.5"/>
-      <circle cx="330" cy="243.2" r="5.5" fill="var(--c-qd)" stroke="var(--surface)" stroke-width="2"/>
-      <text x="342" y="247.8" font-size="14" class="t-ink">QD <tspan class="t-num">0.827</tspan></text>
-      <line x1="680" y1="263.5" x2="800" y2="263.5" stroke="var(--c-acg)" stroke-width="2.5"/>
-      <circle cx="800" cy="263.5" r="5.5" fill="var(--c-acg)" stroke="var(--surface)" stroke-width="2"/>
-      <text x="788" y="283" text-anchor="end" font-size="14" class="t-ink">ACG <tspan class="t-num">0.790</tspan></text>
-      <line x1="680" y1="250.9" x2="860" y2="250.9" stroke="var(--c-qd)" stroke-width="2.5"/>
-      <circle cx="860" cy="250.9" r="5.5" fill="var(--c-qd)" stroke="var(--surface)" stroke-width="2"/>
-      <text x="872" y="255.5" font-size="14" class="t-ink">QD <tspan class="t-num">0.813</tspan></text>
-
-      <!-- ===== fragment 1: 1/N ===== -->
-      <g class="fragment" data-fragment-index="1">
+      <!-- ===== fragment 3: 1/N ===== -->
+      <g class="fragment" data-fragment-index="3">
         <!-- GMV 1/N 0.898 -->
         <line x1="100" y1="204.1" x2="470" y2="204.1" stroke="var(--c-1n)" stroke-width="2.5"/>
         <circle cx="470" cy="204.1" r="5.5" fill="var(--c-1n)" stroke="var(--surface)" stroke-width="2"/>
@@ -1438,8 +1368,8 @@
         <text x="942" y="208.7" font-size="14" class="t-ink">1/N <tspan class="t-num">0.898</tspan></text>
       </g>
 
-      <!-- ===== fragment 2: DCC-GARCH benchmark, harness-conditional (dashed, hollow) ===== -->
-      <g class="fragment" data-fragment-index="2">
+      <!-- ===== fragment 4: DCC-GARCH benchmark, harness-conditional (dashed, hollow) ===== -->
+      <g class="fragment" data-fragment-index="4">
         <!-- GMV DCC 0.861 -->
         <line x1="100" y1="224.5" x2="400" y2="224.5" stroke="var(--c-dcc)" stroke-width="2.5" stroke-dasharray="6 4"/>
         <circle cx="400" cy="224.5" r="5.5" fill="var(--surface)" stroke="var(--c-dcc)" stroke-width="2.5"/>
@@ -1451,18 +1381,24 @@
       </g>
     </svg>
   </div>
-  <p class="caption fragment" data-fragment-index="2" style="margin-top:8px; text-align:right;"><strong>*DCC harness: 4 rebalances/yr vs deep 5</strong>; the drift alone &#8776; 0.07 Sharpe on the identical 1/N path, so DCC is not ranked against the deep cells, in either direction.</p>
+  <p class="caption" style="margin-top:8px; text-align:right;"><span class="fragment" data-fragment-index="2">QD vs ACG GMV gap +0.034, CI [&#8722;0.054, +0.123]; post-cost Sharpe, 11 folds.</span><br>
+  <span class="fragment" data-fragment-index="4"><strong>*DCC harness: 4 rebalances/yr vs deep 5</strong>; the drift alone &#8776; 0.07 Sharpe on the identical 1/N path, so DCC is not ranked against the deep cells, in either direction.</span></p>
   <aside class="notes">
-    <p><strong>~35s &middot; Context, then back to the verdict</strong></p>
+    <p><strong>~70s &middot; The ladder, the one clear positive, then context</strong></p>
     <ul>
-      <li> <strong style="color:#eb6834;">&#9654;</strong> <strong>1/N 0.898</strong>, above both arms; not resting the case on beating it <strong style="color:#eb6834;">&#9654;</strong></li>
+      <li> <strong style="color:#eb6834;">&#9654;</strong> The ladder: <strong>no-forecast floor</strong> up to <strong>perfect-foresight oracle</strong>, GMV and HRP <strong style="color:#eb6834;">&#9654;</strong></li>
+      <li>Both arms: <strong>same rung</strong>, gap straddles zero</li>
+      <li>The one clear positive: GMV <strong>0.827 / 0.793 clears 0.666</strong>; HRP does <strong>not</strong> clear <strong>0.963</strong></li>
+      <li>Forecast pays where the <strong>matrix is the whole game</strong> <strong style="color:#eb6834;">&#9654;</strong></li>
+      <li><strong>1/N 0.898</strong>, above both arms; not resting the case on beating it <strong style="color:#eb6834;">&#9654;</strong></li>
       <li>Dashed <strong>DCC</strong>: edges Sharpe, but <strong>4 vs 5 rebalances</strong>, drift alone &#8776; <strong>0.07</strong>: no cross-harness ranking, either direction</li>
       <li>Not a money machine; the <strong>controlled contrast</strong> is the point, and it is already answered <strong style="color:#2a78d6;">&#9654;&#9654;</strong></li>
+      <li><em>If asked (mechanism): HRP's recursive bisection never inverts the matrix and does not convert covariance precision into Sharpe; even the perfect-foresight reference de-risks rather than lifts return on HRP, which is also why that reference is not a Sharpe ceiling.</em></li>
     </ul>
   </aside>
 </section>
 
-<!-- ===================== SLIDE 27: NOISE ENVELOPE ===================== -->
+<!-- ===================== SLIDE 26: NOISE ENVELOPE ===================== -->
 <section id="slide-27">
   <h2 class="head">The ordering gap sits inside the model's own noise</h2>
   <p style="margin: 0 0 12px 0;"><span class="tag tag-blue">Lens B &middot; the null, made precise</span></p>
@@ -1606,7 +1542,7 @@
   </aside>
 </section>
 
-<!-- ===================== SLIDE 30: LIMITATIONS ===================== -->
+<!-- ===================== SLIDE 29: LIMITATIONS ===================== -->
 <section id="slide-28">
   <style>
     #slide-28 .p4-limit { display:flex; align-items:flex-start; gap:14px; margin-bottom:18px; font-size:0.58em; line-height:1.38; color:var(--ink-2); }
@@ -1650,7 +1586,7 @@
 </section>
 
 
-<!-- ===================== SLIDE 31: THANK YOU ===================== -->
+<!-- ===================== SLIDE 30: THANK YOU ===================== -->
 <section id="slide-31">
   <div class="vcenter" style="text-align:center; height:600px;">
     <div class="statement" style="align-self:center; text-align:left; font-size:0.7em; margin-bottom:54px;">A null you can trust is worth more than a fragile positive.</div>

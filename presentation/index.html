@@ -1522,29 +1522,23 @@
       <p class="caption" style="text-align:center;">Axis truncated (starts at 0.78); GMV Sharpe across within-QD ablation cells; band ACG 0.793 to QD 0.827.</p>
     </div>
     <div class="col vcenter">
-      <div class="numgrid fragment" data-fragment-index="3" style="grid-template-columns: 1fr; gap: 12px;">
-        <div class="numcard" style="border-top-color: var(--c-accent);">
-          <p class="n" style="font-size: 1.35em; color: var(--c-accent);">+0.034</p>
-          <p class="d">the ordering gap, pooled estimate</p>
-        </div>
-        <div class="numcard" style="border-top-color: var(--c-accent);">
-          <p class="n" style="font-size: 1.35em; color: var(--c-accent);">+0.069</p>
-          <p class="d">the same gap at day level; MDE &#8776; 0.25 &#8776; 4&#215; this estimate</p>
-        </div>
-        <div class="numcard">
-          <p class="n" style="font-size: 1.35em;">0.087</p>
-          <p class="d">the architecture spread, ordering held fixed: the envelope</p>
-        </div>
-      </div>
-      <p class="fragment" data-fragment-index="4" style="font-size: 0.56em; color: var(--ink); font-weight: 600; margin-top: 14px;">The two arms are <strong>99.5%</strong> correlated day to day. The ordering moves Sharpe by less than half the model's own noise, and no configuration clears the bar for a genuine edge.</p>
+      <p style="font-size: 0.6em; font-weight: 650; margin: 0 0 12px 0;">Why this reads as a null</p>
+      <ul class="bullets">
+        <li class="fragment" data-fragment-index="3">Reordering the inputs shifts GMV Sharpe by <strong>+0.034</strong> in QD's favour: a small nudge, not a jump</li>
+        <li class="fragment" data-fragment-index="4">Changing ordinary design knobs instead, ordering untouched, moves Sharpe by <strong>0.087</strong>: more than twice as much</li>
+        <li class="fragment" data-fragment-index="5">Even the most favourable read of the gap, <strong>+0.069</strong> at day level, is &#8776; 4&#215; smaller than the &#8776; <strong>0.25</strong> this design could reliably detect</li>
+      </ul>
+      <p class="fragment" data-fragment-index="6" style="font-size: 0.56em; color: var(--ink); font-weight: 600; margin-top: 14px;">The two arms are <strong>99.5%</strong> correlated day to day: nearly the same strategy. An effect this far inside the model's own noise cannot be called a genuine edge.</p>
     </div>
   </div>
   <aside class="notes">
     <p><strong>~50s &middot; Inside the model's own noise</strong></p>
     <ul>
-      <li> <strong style="color:#eb6834;">&#9654;</strong> The null, precise: light-blue bars = ordinary knobs, Sharpe swings &gt; <strong>2&times;</strong> the ordering move <strong style="color:#eb6834;">&#9654;</strong></li>
-      <li>The band: pooled gap sits <strong>inside the envelope</strong> <strong style="color:#eb6834;">&#9654;</strong></li>
-      <li><strong>+0.034</strong> pooled &middot; <strong>+0.069</strong> day-level &middot; envelope <strong>0.087</strong>; MDE &#8776; <strong>0.25</strong> &#8776; 4&times; day-level <strong style="color:#eb6834;">&#9654;</strong></li>
+      <li> <strong style="color:#eb6834;">&#9654;</strong> The null, precise: light-blue bars = ordinary knobs, wiggled one at a time <strong style="color:#eb6834;">&#9654;</strong></li>
+      <li>The band: pooled ordering gap <strong>0.034</strong>, sits <strong>inside</strong> the bar spread <strong style="color:#eb6834;">&#9654;</strong></li>
+      <li>Bullet 1: reordering = a <strong>small nudge</strong> for QD, +0.034 <strong style="color:#eb6834;">&#9654;</strong></li>
+      <li>Bullet 2: ordinary knobs move Sharpe <strong>0.087</strong>, over <strong>2&times;</strong> the nudge <strong style="color:#eb6834;">&#9654;</strong></li>
+      <li>Bullet 3: best case <strong>+0.069</strong> day-level, still <strong>4&times;</strong> below MDE &#8776; <strong>0.25</strong> <strong style="color:#eb6834;">&#9654;</strong></li>
       <li>Arms <strong>99.5%</strong> correlated: nearly the same strategy; nothing clears the bar <strong style="color:#2a78d6;">&#9654;&#9654;</strong></li>
       <li><em>If asked: the pooled and day-level estimates reconcile to the same conclusion, the regime split is in the appendix, and the full power arithmetic is appendix A-26.</em></li>
       <li><em>If asked (isn't +0.069 just your harness drift?): the numerical coincidence is exactly that, a coincidence between two unrelated quantities: the drift is a harness artefact on the 1/N reference path, the differential an ordering contrast on GMV returns inside one shared harness.</em></li>

@@ -319,10 +319,10 @@ The main deck is **30 sections** (five chapters, each opening with a divider), t
 **Cue:** ~50s · What constrains the null
 
 **Spoken (bulleted):**
-- ▶ The layout itself moves: refit each fold, least stable between blocks (median τ 0.794): the CNN chases a shifting arrangement ▶
+- ▶ Power: arms 99.5% correlated → MDE ≈ 0.25 Sharpe; at the observed +0.069 only ≈ 12% power: resolution, not absence ▶
 - The 144:1 funnel may crush the very signal ordering preserves
 - So: suppressed-but-real or truly absent, no overclaim either way ▶
-- Scope: one benchmark, two arms, survivor bias ▶ DCC edge harness-conditional ▶▶
+- Missing arms: lex + seeded-random never trained → QD tested only vs the asset-class prior; four-arm test is the sequel ▶ one universe, one frequency: survivor-biased ETFs, daily only ▶▶
 
 **If asked (why not remove the funnel?):** it was held fixed under the one-at-a-time focused-ablation budget, like every knob that isn't the ordering; sensitivity to the projection width is explicitly left to future work and the sweep is a named extension. The thesis names it as one of three compounding confounders, which is exactly why it refuses to adjudicate between a suppressed and an absent effect.
 **If asked (post-hoc power is circular):** the MDE is a design property, it comes from the arm correlation and the sample size alone and was knowable before any result; only the 12%-power figure uses the observed effect, and it is offered as transparency, not inference.

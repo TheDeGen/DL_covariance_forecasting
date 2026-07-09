@@ -1554,7 +1554,7 @@
     <div class="col">
       <div class="p4-limit fragment" data-fragment-index="1">
         <span class="p4-chip">1</span>
-        <span><strong>The layout itself moves.</strong> The quasi-diagonal permutation is refit each fold and is least stable exactly <strong>between blocks</strong> (median Kendall &tau; = 0.794, range 0.409&#8211;1.000), so the CNN must chase a shifting arrangement rather than exploit a fixed one.</span>
+        <span><strong>Underpowered for the effect observed.</strong> The two arms are 99.5% correlated day to day, so the design resolves only Sharpe gaps of &asymp; <strong>0.25</strong> at 80% power; at the observed +0.069 differential the test has &asymp; <strong>12% power</strong>. The null is a statement of resolution, not of absence.</span>
       </div>
       <div class="p4-limit fragment" data-fragment-index="2">
         <span class="p4-chip">2</span>
@@ -1564,21 +1564,21 @@
     <div class="col">
       <div class="p4-limit fragment" data-fragment-index="3">
         <span class="p4-chip">3</span>
-        <span><strong>Scope.</strong> One executed benchmark, not four (DCC-GARCH); two ordering arms, not four; and a survivor-biased ETF universe.</span>
+        <span><strong>Two ordering arms, not four.</strong> The lexicographic and seeded-random controls were specified but never trained, so quasi-diagonalisation is tested only against the asset-class-grouped prior; whether <strong>any</strong> structured ordering beats a structure-free one stays open. One executed benchmark (DCC-GARCH) narrows the scope further.</span>
       </div>
       <div class="p4-limit fragment" data-fragment-index="4">
         <span class="p4-chip">4</span>
-        <span><strong>DCC-HRP's edge is harness-conditional,</strong> not asserted as genuine outperformance.</span>
+        <span><strong>One universe, one frequency.</strong> A survivor-biased 32-instrument ETF universe at daily frequency; whether the null carries to broader universes, single names, or intraday data is untested.</span>
       </div>
     </div>
   </div>
   <aside class="notes">
     <p><strong>~50s &middot; What constrains the null</strong></p>
     <ul>
-      <li> <strong style="color:#eb6834;">&#9654;</strong> <strong>The layout itself moves</strong>: refit each fold, least stable <strong>between blocks</strong> (median &tau; <strong>0.794</strong>): the CNN chases a shifting arrangement <strong style="color:#eb6834;">&#9654;</strong></li>
+      <li> <strong style="color:#eb6834;">&#9654;</strong> <strong>Power</strong>: arms <strong>99.5%</strong> correlated &#8594; MDE &asymp; <strong>0.25</strong> Sharpe; at the observed +0.069 only &asymp; <strong>12% power</strong>: resolution, not absence <strong style="color:#eb6834;">&#9654;</strong></li>
       <li>The <strong>144:1 funnel</strong> may crush the very signal ordering preserves</li>
       <li>So: suppressed-but-real or truly absent, <strong>no overclaim</strong> either way <strong style="color:#eb6834;">&#9654;</strong></li>
-      <li><strong>Scope</strong>: one benchmark, two arms, survivor bias <strong style="color:#eb6834;">&#9654;</strong> DCC edge <strong>harness-conditional</strong> <strong style="color:#2a78d6;">&#9654;&#9654;</strong></li>
+      <li><strong>Missing arms</strong>: lex + seeded-random never trained &#8594; QD tested only vs the asset-class prior; four-arm test is the sequel <strong style="color:#eb6834;">&#9654;</strong> <strong>one universe, one frequency</strong>: survivor-biased ETFs, daily only <strong style="color:#2a78d6;">&#9654;&#9654;</strong></li>
       <li><em>If asked (why not remove the funnel?): it was held fixed under the one-at-a-time focused-ablation budget, like every knob that isn't the ordering; sensitivity to the projection width is explicitly left to future work and the sweep is a named extension. The thesis names it as one of three compounding confounders, which is exactly why it refuses to adjudicate between a suppressed and an absent effect.</em></li>
       <li><em>If asked (post-hoc power is circular): the MDE is a design property, it comes from the arm correlation and the sample size alone and was knowable before any result; only the 12%-power figure uses the observed effect, and it is offered as transparency, not inference.</em></li>
     </ul>

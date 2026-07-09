@@ -2049,39 +2049,45 @@
 </section>
 
 <section id="slide-a21">
+  <style>
+    #slide-a21 table.mini { font-size: 0.5em; }
+    #slide-a21 table.mini th { padding: 4px 12px 4px 0; }
+    #slide-a21 table.mini td { padding: 5px 12px 5px 0; }
+  </style>
   <p class="kicker">APPENDIX A-21</p>
   <h2 class="head">Portfolio master table</h2>
   <table class="mini">
     <thead>
-      <tr><th>Allocator</th><th>Cell</th><th>Sharpe</th><th>Sortino</th><th>Max DD</th><th>Turnover</th></tr>
+      <tr><th>Allocator</th><th>Cell</th><th>Sharpe</th><th>Vol (%)</th><th>Sortino</th><th>Max DD</th><th>Turnover</th></tr>
     </thead>
     <tbody>
-      <tr><td>GMV</td><td>No-forecast floor</td><td>0.666</td><td>n/a</td><td>n/a</td><td>n/a</td></tr>
-      <tr><td>GMV</td><td>Asset-class-grouped</td><td>0.793</td><td>1.280</td><td>&minus;4.53</td><td>0.31</td></tr>
-      <tr><td>GMV</td><td>Quasi-diagonal (primary)</td><td>0.827</td><td>1.354</td><td>&minus;4.55</td><td>0.30</td></tr>
-      <tr><td>GMV</td><td>DCC-GARCH(1,1)*</td><td>0.861</td><td>1.444</td><td>&minus;3.83</td><td>0.25</td></tr>
-      <tr><td>GMV</td><td>Perfect-foresight oracle</td><td>1.138</td><td>n/a</td><td>n/a</td><td>n/a</td></tr>
-      <tr><td>HRP</td><td>Asset-class-grouped</td><td>0.790</td><td>1.282</td><td>&minus;4.40</td><td>0.32</td></tr>
-      <tr><td>HRP</td><td>Quasi-diagonal (primary)</td><td>0.813</td><td>1.317</td><td>&minus;4.46</td><td>0.32</td></tr>
-      <tr><td>HRP</td><td>No-forecast floor</td><td>0.963</td><td>n/a</td><td>n/a</td><td>n/a</td></tr>
-      <tr><td>HRP</td><td>Perfect-foresight oracle</td><td>1.004</td><td>n/a</td><td>n/a</td><td>n/a</td></tr>
-      <tr><td>HRP</td><td>DCC-GARCH(1,1)*</td><td>1.062</td><td>1.710</td><td>&minus;1.42</td><td>0.25</td></tr>
-      <tr><td>1/N</td><td>Equal weight (deep harness)</td><td>0.898</td><td>1.351</td><td>&minus;7.52</td><td>0.20</td></tr>
+      <tr><td>GMV</td><td>No-forecast floor</td><td>0.666</td><td>3.75</td><td>1.067</td><td>&minus;4.44</td><td>0.58</td></tr>
+      <tr><td>GMV</td><td>Asset-class-grouped</td><td>0.793</td><td>4.03</td><td>1.280</td><td>&minus;4.53</td><td>0.31</td></tr>
+      <tr><td>GMV</td><td>Quasi-diagonal (primary)</td><td>0.827</td><td>4.01</td><td>1.354</td><td>&minus;4.55</td><td>0.30</td></tr>
+      <tr><td>GMV</td><td>DCC-GARCH(1,1)*</td><td>0.861</td><td>3.86</td><td>1.444</td><td>&minus;3.83</td><td>0.25</td></tr>
+      <tr><td>GMV</td><td>Perfect-foresight oracle</td><td>1.138</td><td>3.12</td><td>2.001</td><td>&minus;3.53</td><td>0.58</td></tr>
+      <tr><td>HRP</td><td>Asset-class-grouped</td><td>0.790</td><td>3.94</td><td>1.282</td><td>&minus;4.40</td><td>0.32</td></tr>
+      <tr><td>HRP</td><td>Quasi-diagonal (primary)</td><td>0.813</td><td>3.94</td><td>1.317</td><td>&minus;4.46</td><td>0.32</td></tr>
+      <tr><td>HRP</td><td>No-forecast floor</td><td>0.963</td><td>1.96</td><td>1.656</td><td>&minus;2.06</td><td>0.39</td></tr>
+      <tr><td>HRP</td><td>Perfect-foresight oracle</td><td>1.004</td><td>1.95</td><td>1.700</td><td>&minus;2.03</td><td>0.40</td></tr>
+      <tr><td>HRP</td><td>DCC-GARCH(1,1)*</td><td>1.062</td><td>1.77</td><td>1.710</td><td>&minus;1.42</td><td>0.25</td></tr>
+      <tr><td>1/N</td><td>Equal weight (deep harness)</td><td>0.898</td><td>7.92</td><td>1.351</td><td>&minus;7.52</td><td>0.20</td></tr>
     </tbody>
   </table>
-  <p class="caption">Abridged: post-cost annualised metrics, pooled over 33 (seed, fold) replications per deep cell. *DCC runs on a separate rebalancing harness and is not ranked against the deep cells. Floor and oracle are reference Sharpes from the value ladder.</p>
+  <p class="caption">Abridged: post-cost annualised metrics, pooled over 33 (seed, fold) replications per deep cell. *DCC runs on a separate rebalancing harness and is not ranked against the deep cells. Floor and oracle are deterministic reference paths recomputed on the same deep-side schedule (means over 11 folds; Sharpes reproduce the value ladder to &plusmn;0.001).</p>
   <div class="cols">
     <div class="col-wide">
       <ul class="bullets">
         <li>1/N posts 0.898 on the deep harness, above every primary deep cell, consistent with DeMiguel et al. (2009).</li>
         <li>The deep case rests on matrix accuracy and the floor-clearing GMV result, not on beating 1/N.</li>
+        <li>The references' HRP edge is a volatility story: floor and oracle HRP run at &asymp;2% vol against &asymp;3.9% for the deep cells; they de-risk rather than lift return.</li>
       </ul>
     </div>
     <div class="col-narrow">
       <div class="qa-box"><p><strong>Q:</strong> "Can I see the complete set of portfolio metrics, and why should anyone use this if it does not beat 1/N?"</p><p><strong>A:</strong> 1/N wins on raw Sharpe (0.898); the deep case rests on matrix accuracy and the floor-clearing GMV result, not on beating equal weight.</p></div>
     </div>
   </div>
-  <aside class="notes"><p><strong>Backup &middot; Portfolio master table</strong></p><p>The full table is in the thesis; this abridged view shows the ladder rows plus 1/N, and the DeMiguel framing for why not beating equal weight is expected.</p></aside>
+  <aside class="notes"><p><strong>Backup &middot; Portfolio master table</strong></p><p>The full table is in the thesis; this abridged view shows the ladder rows plus 1/N, and the DeMiguel framing for why not beating equal weight is expected.</p><p>Floor/oracle risk metrics recomputed on the deep-side ladder harness; Sharpe gate reproduces 0.666/0.963/1.138/1.004 to &plusmn;0.001. Read the vol column: floor and oracle HRP sit near <strong>2%</strong> vol (they de-risk), the deep cells near <strong>3.9%</strong>; the references also turn over more on GMV (<strong>0.58</strong> vs 0.30).</p></aside>
 </section>
 
 <section id="slide-a22">
